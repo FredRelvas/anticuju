@@ -1,0 +1,22 @@
+# Baseline A — "PPO padrão": do zero, contra a IA do jogo (0,05), 4 jogadores controlados,
+# política compartilhada, recompensa scoring + checkpoints do GRF, sem shaping extra.
+# É o run que responde "por que não simplesmente usar um treino padrão do PPO?".
+nome: cpu_A_ppo_zero
+seed: 1
+agentes: 4
+n_envs: 160          # 16 por thread no M4 (10 núcleos) — ver experimentos/scripts/sonda_velocidade.py
+T: 128
+passos_totais: 25000000
+gamma: 0.993
+lam: 0.95
+lr: 0.0005
+lr_final: 0.00005
+epocas: 4
+minibatches: 64       # 64 x 1.280 amostras: com 4 minibatches (A0) o KL por update era 0,001 e a política não saía do aleatório
+clip: 0.2
+ent: 0.005
+r_gol: 1.0
+r_checkpoints: 1.0
+avaliar_cada: 50     # ~1M passos
+partidas_avaliacao: 32
+ckpt_cada: 250

@@ -1,0 +1,40 @@
+# Ciclo de gerações (baterias/geracoes.py) — o "self-play que vai sempre melhorando".
+#
+#   python -m baterias.geracoes baterias/geracoes.yml --gpus 0 1 --por-gpu 2 --diario
+#
+# Começa do campeão das baterias (runs/campeao.pt). Cada geração treina os candidatos abaixo a partir
+# do campeão atual, com os campeões anteriores + especialistas no pool de adversários, e só promove
+# quem passar no portão. Saídas em runs/geracoes/liga/: estado.json, historico.csv, RELATORIO.md,
+# campeoes/gNNN.pt. Retomável: rodar o mesmo comando continua de onde parou.
+nome: liga
+campeao_inicial: runs/campeao.pt
+max_geracoes: 10
+parar_apos_sem_promocao: 3          # 3 gerações seguidas sem promover -> para (a liga estagnou)
+device: auto                        # portão na GPU se houver
+
+# redes que entram SEMPRE no pool de adversários, além dos campeões anteriores — ex.: os
+# especialistas da b5 (descomente depois que a b5 rodar)
+especialistas: []
+#  - runs/b5_estilos/b5_def_x_atq_s1/final.pt
+#  - runs/b5_estilos/b5_atq_x_def_s1/final.pt
+
+treino:
+  base: configs/cuju/gpu_base.yml
+  checkpoint: final                 # o portão usa o final.pt (o melhor.pt tem viés de seleção)
+  candidatos:                       # 2 seeds da mesma receita: o portão escolhe o que passar melhor
+    - nome: liga_s1
+      hipotese: "50% self-play (60% contra o pool fixo, 40% snapshots próprios), 20% template, 30% IA."
+      set: {seed: 1, passos_totais: 50000000, frac_selfplay: 0.5, frac_template: 0.2, pool_p_fixos: 0.6,
+            criterio_melhor: soma}
+    - nome: liga_s2
+      hipotese: "Mesma receita, outra seed."
+      set: {seed: 2, passos_totais: 50000000, frac_selfplay: 0.5, frac_template: 0.2, pool_p_fixos: 0.6,
+            criterio_melhor: soma}
+
+promocao:
+  partidas: 64                      # por lado, em cada confronto (128 partidas contra o campeão)
+  seed: 4321
+  exige_vencer_campeao: true        # IC 95% do saldo contra o campeão atual tem de ficar acima de zero
+  tolerancia_anteriores: 0.0        # saldo médio >= 0 contra cada campeão anterior (contra o esquecimento)
+  tolerancia_template: 0.25         # pode piorar no máximo 0,25 gol/partida contra o template...
+  tolerancia_ia: 0.25               # ...e contra a IA, em relação ao campeão atual

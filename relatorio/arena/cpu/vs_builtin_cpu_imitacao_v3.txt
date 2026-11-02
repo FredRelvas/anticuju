@@ -1,0 +1,5 @@
+[8/10] builtin 1-0 cpu_imitacao_v3  (seed 1169568242, 3001 steps)
+[9/10] cpu_imitacao_v3 0-1 builtin  (seed 1717260815, 3001 steps)
+[10/10] builtin 1-0 cpu_imitacao_v3  (seed 361637624, 3001 steps)
+
+cpu_imitacao_v3: 0 W  6 D  4 L   goals 0-4

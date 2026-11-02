@@ -1,0 +1,202 @@
+# anticuju — projeto final de RL: Google Research Football 5 contra 5
+
+Projeto do semestre da disciplina de Aprendizado por Reforço (BIA, 6º período). Equipe de 4.
+Este repositório é autocontido: tudo o que o projeto usa está aqui.
+Duas entregas:
+
+1. **Um agente** (a pasta `my_team/`) que joga um torneio todos contra todos com as outras equipes,
+   no cenário `5_vs_5` do Google Research Football (GRF). Só entra no torneio se o verificador do
+   professor (`arena.check`) disser `PASS`.
+2. **Um relatório** com a modelagem, o pipeline de treino reproduzível e **todos** os experimentos,
+   inclusive os que não deram certo, cada resultado com dado e cada decisão com motivo observado.
+
+Os documentos do professor para esta atividade (versão de 20/10/2026, o mesmo commit da arena
+que usamos):
+
+- [Enunciado](https://github.com/BrunoBSM/t-zero-learning/blob/6729aa1cf97aebd7be3b774b0462755210f247f3/assignments/gfootball.md): as duas entregas e o que o relatório cobra.
+- [Ambiente GRF](https://github.com/BrunoBSM/t-zero-learning/blob/6729aa1cf97aebd7be3b774b0462755210f247f3/docs/gfootball-environment.md): cenários, observações, ações, recompensas.
+- [Arena](https://github.com/BrunoBSM/t-zero-learning/blob/6729aa1cf97aebd7be3b774b0462755210f247f3/docs/arena.md) e [regras](https://github.com/BrunoBSM/t-zero-learning/blob/6729aa1cf97aebd7be3b774b0462755210f247f3/arena/rules.py): verificador, partidas, torneio, limites.
+
+## A ideia em uma figura
+
+```
+  treino (rápido)                          avaliação oficial (fiel ao torneio)
+  ───────────────                          ───────────────────────────────────
+  cuju: o GRF reimplementado em lote  ──►  exportar (numpy + probe)  ──►  arena do professor
+  CPU do Mac / RTX 4090 via SSH            treino/exportar.py              GRF real, no Docker
+  treino/, configs/cuju/, baterias/                                         arena.check / match / tournament
+```
+
+O [cuju](https://github.com/AndreKoraleski/cuju) roda o **mesmo jogo** do GRF, bit a bit, mas com
+milhares de partidas por vez: 6,5× mais rápido por núcleo de CPU, e muito mais na GPU. Treinamos
+nele. A medida que vale é sempre a arena com o GRF real.
+
+## Onde estamos (01/11/2026)
+
+O relatório da fase de preparação é **[`relatorio/RELATORIO_PREPARACAO.md`](relatorio/RELATORIO_PREPARACAO.md)**.
+Leia o resumo (§0) antes de qualquer coisa.
+
+**Para acompanhar os treinos ao vivo:** as curvas de todos os runs das 4090 vão para o W&B, num
+projeto público (qualquer um vê, sem login), agrupadas por bateria e com a hipótese de cada run:
+**[wandb.ai/fredrelvas-ceia/gfootball-projeto](https://wandb.ai/fredrelvas-ceia/gfootball-projeto)**.
+Hoje ele está vazio; enche quando as baterias começarem. O projeto é público só para facilitar a
+visualização dentro da equipe: as configs e as hipóteses de cada run ficam visíveis lá, então **não
+divulgue o link fora do grupo**.
+
+Em uma tabela:
+
+| Agente | Contra a IA do jogo (GRF real) | Torneio local (rating) |
+|---|---|---|
+| **Template scripted** (o `my_team/` atual: corre para a bola, conduz, chuta perto) | saldo +1,83 por partida (6 partidas) | **1416** |
+| **v0** = B: imitação da IA do GRF + PPO (25M passos, ~1 h de CPU) | 11V 7E 12D em 30 partidas (57–59); contra o template: 0V 10D (34–75) | 1023 |
+| A: PPO do zero (25M passos) | 0V 7E 3D (1–5) | 891 |
+
+Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
+
+**Ainda nenhum agente treinado vence o template.** Um agente só substitui o `my_team/` quando
+vencê-lo no torneio local. As hipóteses para chegar lá estão nas **baterias** (`baterias/`), que
+vamos rodar nas RTX 4090 do professor.
+
+## O plano
+
+"IA 0,05" é a IA do próprio jogo na dificuldade 0,05, a do cenário do torneio: fraca e passiva. É a
+referência fixa de dificuldade. Os adversários de verdade no torneio são os agentes das outras
+equipes.
+
+```
+ 1. EXPLORAR         2. CONFIRMAR        3. ESPECIALISTAS        4. GERAÇÕES (self-play / liga)
+ b1: PPO do zero ─┐  b1b: os melhores    b5: defensor e        ┌─► candidatos treinam a partir do campeão
+ b2: imitação ────┴► com 3 seeds e   ──► atacante, a partir ──►│   contra campeões anteriores + especialistas
+ (recompensa,        combinados          do campeão; um          │   + template + IA
+  observação,        = CAMPEÃO           "principal" treina      │   portão: só promove quem VENCE o campeão
+  hiperparâmetros)                       contra eles             └── (IC 95%) sem piorar contra os anteriores,
+                                                                     o template e a IA ─► novo campeão ─► repete
+ em paralelo: b3 (contra quem treinar, runs avulsos) e b4 (planejar com modelo de mundo, por cima do campeão)
+ marcos: os campeões vão para a ARENA (GRF original) no Mac; o my_team/ só muda se o campeão vencer o template
+```
+
+1. **Explorar** (`b1_ppo`, `b2_imitacao`): runs de 100M passos contra a IA, cada um mudando **uma**
+   coisa: de onde partir (do zero, imitando a IA ou o template), recompensa (só gol, posse, defesa),
+   observação (`obs_v2`), γ, entropia, passos de gradiente, rede.
+2. **Confirmar** (`b1b_confirma`): os 2–3 melhores e a combinação deles, com 3 seeds. O vencedor vira
+   o **campeão** (`runs/campeao.pt`).
+3. **Especialistas** (`b5_estilos`): um defensor (sofrer gol custa caro) e um atacante (só fazer gol
+   importa) partem do campeão e treinam um contra o outro. Um agente **principal** treina contra os
+   dois, o template e a IA. Um controle sem os especialistas mede o efeito deles.
+4. **Gerações** (`python -m baterias.geracoes baterias/geracoes.yml`): o ciclo que "vai sempre
+   melhorando". A cada geração, candidatos treinam a partir do campeão atual contra todos os campeões
+   anteriores. Um candidato só é promovido se **vencer o campeão atual** (intervalo de 95% acima de
+   zero, partidas jogadas dos dois lados) sem perder para nenhum campeão anterior e sem piorar contra
+   o template e a IA. Isso evita o defeito clássico do self-play: esquecer como vencer versões
+   antigas. Também produz o que o relatório cobra: cada geração é uma fase com critério de passagem
+   explícito, e o agente final é comparado com as próprias versões anteriores.
+
+Detalhes, orçamento em GPU-horas e prioridades estão em [`baterias/README.md`](baterias/README.md).
+
+### O que fica registrado (para saber o que testamos e repetir ou descartar)
+
+Cada run grava em `runs/<bateria>/<run>/`:
+
+| Arquivo | O que tem |
+|---|---|
+| `hipotese.json` | o que o run testa, de que bateria veio e quais mudanças |
+| `config.yml` | todos os hiperparâmetros |
+| `meta.json` | o commit do git (e se havia mudança não commitada), a máquina, a GPU e as versões |
+| `progresso.csv` | as curvas de treino |
+| `avaliacao.csv` | placar **e comportamento** a cada avaliação, contra a IA, o template e os rivais: posse de cada time e da bola sem dono (em voo, dividida, solta), disputa física, pressão sobre a posse de cada lado, trocas de posse, duração média das posses, bola parada nos pés do adversário, território, chutes e passes |
+| checkpoints | os `.pt` |
+
+No W&B (público) os runs ficam agrupados por bateria, com a hipótese nas notas.
+
+Para consolidar:
+
+- `python -m baterias.resumir runs/<bateria> --diario` monta a tabela comparativa da bateria em
+  `relatorio/dados/<bateria>/` (versionada) e escreve um rascunho curto no diário, com a linha do
+  índice. Os números que decidem e a decisão são preenchidos por quem analisou.
+- O ciclo de gerações mantém `runs/geracoes/<nome>/RELATORIO.md` com a história de promoções e os
+  motivos de cada reprovação.
+
+## Organização
+
+| Pasta | O que tem |
+|---|---|
+| `treino/` | o nosso código: PPO, ambiente, imitação, modelo de mundo, avaliação, exportação (ver `treino/LEIAME.md`) |
+| `configs/cuju/` | configs do treino: baselines de CPU e a base de GPU |
+| `baterias/` | **as hipóteses para as 4090** em YAML, o lançador multi-GPU e a avaliação na arena (ver `baterias/README.md`) |
+| `remoto/` | setup e roteiro das máquinas com 4090 via SSH |
+| `experimentos/DIARIO.md` | **o diário de bordo.** Todo run, decisão ou experimento que deu errado entra aqui, com data, comando, tempo e números. O relatório é escrito a partir dele. Para ler rápido, o índice "Em uma tela" no topo |
+| `experimentos/scripts/` | sondas e medições (vazão, professores, tempo estimado) |
+| `relatorio/` | relatórios, figuras, resultados da arena e, em `relatorio/dados/`, os dados versionados por trás de cada resultado |
+| `my_team/` | a submissão |
+| `docker/`, `docker-compose.yml` | a imagem da arena (GRF original + verificador oficial) |
+| `ferramentas/` | gráficos (SVG → PNG) e Markdown → PDF |
+| `CLAUDE.md` | contexto completo do projeto (escrito para o Claude Code, mas útil para humanos: armadilhas, regras da arena) |
+| `runs/`, `teams/`, `.venv/` | saídas de treino, submissões exportadas e venv: **não versionados** |
+
+## Instalação
+
+**Treino** (Mac ou Linux; Python 3.12 via [uv](https://docs.astral.sh/uv/)):
+
+```bash
+git clone https://github.com/FredRelvas/anticuju.git && cd anticuju   # repositório privado: precisa ser colaborador
+uv venv --python 3.12 .venv && source .venv/bin/activate
+uv pip install -r requirements-treino.txt
+python -m cuju.check          # autoteste do cuju: tem que terminar em PASSED
+python -m treino.testes       # a observação do treino == a da submissão, bit a bit
+```
+
+**Arena** (só para avaliar; precisa de Docker). A imagem é construída a partir deste repositório:
+o motor original do GRF (o do torneio) mais o verificador oficial do professor, fixado num commit
+(`docker/Dockerfile.arena`).
+
+```bash
+docker compose build arena                                   # ~4 min na primeira vez
+docker compose run --rm arena python -m arena.check my_team  # tem que dizer PASS
+```
+
+## Comandos do dia a dia
+
+```bash
+source .venv/bin/activate
+python -m treino.ppo --config configs/cuju/ppo_base.yml --set nome=meu_teste passos_totais=5000000
+python -m treino.avaliacao runs/meu_teste/melhor.pt --partidas 64              # contra a IA, no cuju
+python -m treino.exportar runs/meu_teste/melhor.pt --saida teams/meu_teste    # submissão + probe
+docker compose run --rm arena python -m arena.check teams/meu_teste        # portão da entrega
+bash baterias/avaliar_arena.sh rotulo runs/a/melhor.pt runs/b/melhor.pt        # check + partidas + torneio
+python -m baterias.lancar baterias/b1_ppo.yml --dry-run                        # o que uma bateria rodaria
+```
+
+Cada run grava em `runs/<nome>/` a config, o `meta.json` (commit do git, máquina, GPU, versões),
+as curvas em CSV e os checkpoints. Com `wandb: true` as curvas também vão para o W&B, num projeto
+**público**: [wandb.ai/fredrelvas-ceia/gfootball-projeto](https://wandb.ai/fredrelvas-ceia/gfootball-projeto).
+
+## Regras do grupo
+
+1. **Todo experimento tem uma hipótese e entra no `experimentos/DIARIO.md`**, incluindo os que
+   deram errado: o que motivou, o que rodou (comando, commit), quanto tempo levou, o que os números
+   mostraram e a decisão. O enunciado cobra isso, e não dá para reconstruir no fim.
+2. **Todo agente passa por `arena.check` antes de ser comparado.** O probe pega bugs de exportação
+   que o treino não mostra.
+3. **Tempo que vai para o relatório vem de run sozinho na máquina.** Runs em paralelo dividem a
+   CPU/GPU e distorcem o relógio.
+4. **Rode a partir de código commitado** sempre que possível. O `meta.json` marca o run como "sujo"
+   se houver mudanças não commitadas.
+5. **O `.env` (chave do W&B) nunca vai para o git.** `runs/` e `teams/` também não; os resultados que
+   importam vão para o diário e para `relatorio/`.
+
+## Máquinas com RTX 4090
+
+O código chega às máquinas por `git clone`/`git pull`, as baterias rodam lá dentro de um `tmux`, e
+os resultados voltam por `rsync`. O roteiro está em [`remoto/README.md`](remoto/README.md). A ordem
+das baterias, o orçamento em GPU-horas e o critério de passagem estão em
+[`baterias/README.md`](baterias/README.md).
+
+## Resultados iniciais em vídeo
+
+O v0 (imitação da IA do jogo + PPO, 25M passos, ~1 h de CPU) perdendo de **3–6 para o template** no
+GRF original, o motor do torneio. O nosso time é o **FRQ** (azul-claro), que ataca para a direita. Dá
+para ver o que os números mostram: ele chuta muito, quase não passa e não pressiona quem tem a bola.
+
+[![Partida do v0 contra o template: clique para assistir no Google Drive](https://lh3.googleusercontent.com/d/1q6ic-ulKqAf4icHUumebbZAn-aknqcc_=w1000)](https://drive.google.com/file/d/1q6ic-ulKqAf4icHUumebbZAn-aknqcc_/view?usp=sharing)
+
+*Clique na imagem para assistir no Google Drive.*

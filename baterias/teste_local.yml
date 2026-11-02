@@ -1,0 +1,21 @@
+bateria: teste_local
+descricao: >
+  Teste de fumaça do lançador na CPU (≈1 min): seeds, dependência entre runs, módulo que não é PPO,
+  `requer` de arquivo, resumo. Rodar antes de confiar uma bateria às 4090:
+    python -m baterias.lancar baterias/teste_local.yml --gpus cpu --por-gpu 2 && python -m baterias.resumir runs/teste_local
+base: configs/cuju/ppo_base.yml
+seeds: [1, 2]
+runs:
+  - nome: t_sonda
+    hipotese: "módulo que não é PPO"
+    modulo: experimentos.scripts.sonda_velocidade
+    gpu: false
+    args: [--cenarios, 5_vs_5_l4_r0, --threads, "2", --envs-por-thread, "2"]
+  - nome: t_ppo
+    hipotese: "PPO minúsculo, 2 seeds, depende da sonda"
+    depende: [t_sonda]
+    set: {n_envs: 8, T: 16, passos_totais: 512, threads: 2, minibatches: 2, escalonar: false, avaliar_cada: 2, partidas_avaliacao: 2, ckpt_cada: 2}
+  - nome: t_ppo_filho
+    hipotese: "parte do final.pt do t_ppo do mesmo seed (dependência por seed + init)"
+    depende: [t_ppo]
+    set: {n_envs: 8, T: 16, passos_totais: 512, threads: 2, minibatches: 2, escalonar: false, avaliar_cada: 2, partidas_avaliacao: 2, init: runs/teste_local/t_ppo_s1/final.pt}

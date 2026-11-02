@@ -1,0 +1,32 @@
+bateria: b0_infra
+descricao: >
+  Primeira hora na máquina. Antes de qualquer hipótese, medir: (1) a vazão crua do cuju na 4090 por
+  tamanho de lote; (2) a vazão do NOSSO treino (rede + update) por tamanho de lote; (3) se o mesmo PPO
+  do baseline de CPU aprende igual com lote grande (paridade CPU x GPU). Os números daqui definem o
+  n_envs de todas as baterias seguintes e o orçamento de passos por hora.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b0_sonda_gpu
+    hipotese: "Vazão crua do cuju: 1k/4k/8k/16k ambientes (o autor mede 9,9k/22,7k/—/32,6k passos/s)."
+    modulo: experimentos.scripts.sonda_velocidade
+    args: [--device, cuda, --envs, "1024", "4096", "8192", "16384", --cenarios, 5_vs_5_l4_r0, 5_vs_5_l4_r4]
+
+  - nome: b0_vazao_1k
+    hipotese: "Vazão do treino PPO com 1.024 ambientes."
+    depende: [b0_sonda_gpu]
+    set: {n_envs: 1024, T: 128, passos_totais: 5000000, avaliar_cada: 1000, wandb: false}
+  - nome: b0_vazao_4k
+    hipotese: "Vazão do treino PPO com 4.096 ambientes (default das baterias)."
+    depende: [b0_sonda_gpu]
+    set: {n_envs: 4096, T: 64, passos_totais: 10000000, avaliar_cada: 1000, wandb: false}
+  - nome: b0_vazao_8k
+    hipotese: "Vazão do treino PPO com 8.192 ambientes (cabe 1 processo por GPU)."
+    depende: [b0_sonda_gpu]
+    set: {n_envs: 8192, T: 32, passos_totais: 10000000, avaliar_cada: 1000, wandb: false}
+
+  - nome: b0_paridade
+    hipotese: >
+      O baseline A da CPU (30M passos, 160 ambientes) repetido com 4.096 ambientes. Se a curva de saldo
+      por passo for parecida, os resultados de CPU e GPU são comparáveis e só o relógio muda.
+    depende: [b0_vazao_4k]
+    set: {passos_totais: 30000000}

@@ -1,0 +1,42 @@
+# Segredos (chave do W&B). O modelo sem segredo, .env.example, vai para o repo.
+.env
+.env.*
+!.env.example
+
+# Saídas: treino (runs/), submissões exportadas (teams/), logs locais do W&B
+runs/
+teams/
+wandb/
+
+# Cópias locais dos documentos do professor (não sobem; os originais estão no repositório oficial —
+# links no README.md)
+referencia/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Checkpoints soltos fora de runs/ (a submissão tem limite de 100 MB; versionar só se necessário)
+*.pt
+*.ckpt
+!my_team/**/*.pt
+!relatorio/dados/**/*.pt
+
+# Vídeos de partidas e folhas de contato: ficam locais (o que ilustra o projeto está no Google Drive,
+# com link no fim do README)
+*.mp4
+relatorio/video/
+
+# macOS
+.DS_Store
+
+# Saídas da arena que não são resultado: o PASS do check fica no diário, e entrants/excluded são
+# metadados do torneio (o resultado está em ratings, standings, pairwise_gd e matches)
+relatorio/arena/**/check_*
+relatorio/arena/**/entrants.json
+relatorio/arena/**/excluded.json
+
+# Pacotes de resultados de outras máquinas (baterias.empacotar): vão por fora do git
+resultados/

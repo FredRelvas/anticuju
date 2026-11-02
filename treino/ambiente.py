@@ -1,0 +1,203 @@
+"""Ambiente de treino: um lote do cuju visto pelo nosso time (os agentes da esquerda).
+
+Responsabilidades:
+- montar o lote (contra a IA do jogo, self-play, ou os dois misturados no mesmo lote);
+- converter observações para obs_v1 (treino/features.py);
+- calcular a recompensa de treino (gol, checkpoints e shaping opcional);
+- jogar o lado adversário quando ele é uma rede (self-play / liga);
+- contabilizar gols por partida para o log.
+
+Fim de partida: em 5_vs_5 todo `done` é o fim do relógio (`steps_left == 0`). Como a obs_v1
+carrega o relógio, tratamos o fim como TERMINAL de um MDP com tempo no estado (Pardo et al.,
+2018). A opção `fim='bootstrap'` existe para comparação: aí o alvo usa V(obs final).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import torch
+import cuju
+
+from treino.features import obs_torch, VERSAO_POR_DIM
+
+
+@dataclass
+class ConfigRecompensa:
+    gol: float = 1.0
+    gol_contra: float | None = None   # peso do gol SOFRIDO; None = igual a `gol` (simétrico)
+    checkpoints: float = 1.0      # escala do checkpoint do GRF (0 desliga)
+    posse: float = 0.0            # +w por passo com a bola no nosso time, -w no deles
+    avanco: float = 0.0           # w * dx da bola (no nosso referencial) com posse nossa
+    perda_bola: float = 0.0       # -w quando a posse passa de nós para eles
+
+
+@dataclass
+class ConfigAmbiente:
+    cenario: str = "5_vs_5"
+    agentes: int = 4                      # jogadores de linha que controlamos (1..4)
+    n_envs: int = 160
+    threads: int = 0                      # 0 = todos os núcleos
+    device: str = "cpu"
+    seed: int = 0
+    frac_selfplay: float = 0.0            # fração do lote em self-play (o resto contra a IA)
+    frac_template: float = 0.0            # fração do lote contra o agente scriptado do template (1 jogador
+                                          # dele + IA; no torneio local ele venceu todos os nossos agentes)
+    dificuldade_ia: float | list | None = None   # None = a do cenário (0,05 em 5_vs_5); lista = mistura no lote
+    action_set: str = "default"
+    obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141)
+    recompensa: ConfigRecompensa = field(default_factory=ConfigRecompensa)
+
+
+class Ambiente:
+    def __init__(self, cfg: ConfigAmbiente):
+        self.cfg = cfg
+        A, E = cfg.agentes, cfg.n_envs
+        n_sp = int(round(E * cfg.frac_selfplay))
+        n_tp = int(round(E * cfg.frac_template))
+        bundles, assignment, dif = [], [], []
+        if E - n_sp - n_tp > 0:
+            difs = cfg.dificuldade_ia if isinstance(cfg.dificuldade_ia, (list, tuple)) else [cfg.dificuldade_ia]
+            n_ia = E - n_sp - n_tp
+            for i, dv in enumerate(difs):     # divide os ambientes contra a IA entre as dificuldades
+                n_i = n_ia // len(difs) + (1 if i < n_ia % len(difs) else 0)
+                if n_i == 0:
+                    continue
+                bundles.append(f"{cfg.cenario}_l{A}_r0")
+                assignment += [len(bundles) - 1] * n_i
+                dif.append((None, dv))
+        if n_tp > 0:
+            bundles.append(f"{cfg.cenario}_l{A}_r1")
+            assignment += [len(bundles) - 1] * n_tp
+            dif.append((None, None))
+        if n_sp > 0:
+            bundles.append(f"{cfg.cenario}_l{A}_r{A}")
+            assignment += [len(bundles) - 1] * n_sp
+            dif.append((None, None))
+        rc = cfg.recompensa
+        self.b = cuju.BatchEnvironment(
+            bundles, environment_count=E, assignment=torch.tensor(assignment), difficulty=dif,
+            rewards="scoring,checkpoints" if rc.checkpoints else "scoring",
+            with_raw=True, seed=cfg.seed, threads=cfg.threads, device=cfg.device,
+            action_set=cfg.action_set,
+        )
+        self.E, self.A = E, A
+        self.dev = self.b.torch_device
+        self.selfplay = torch.zeros(E, dtype=torch.bool, device=self.dev)
+        self.selfplay[E - n_sp:] = n_sp > 0
+        self.n_selfplay = n_sp
+        self.template = torch.zeros(E, dtype=torch.bool, device=self.dev)
+        self.template[E - n_sp - n_tp:E - n_sp] = n_tp > 0
+        self.n_template = n_tp
+        self.acoes = torch.zeros((E, self.b.agents), dtype=torch.int32, device=self.dev)
+        self.adversario = None          # rede (AtorCritico) que joga o lado direito no self-play
+        self.adv_deterministico = False
+        self.gols_pro = torch.zeros(E, device=self.dev)
+        self.gols_contra = torch.zeros(E, device=self.dev)
+        self.partidas = []              # (gols_pro, gols_contra, selfplay?) das partidas encerradas
+        self._obs_esq = None
+        self._obs_dir = None
+
+    # -- observações ------------------------------------------------------------------------
+    def _obs(self, simple, raw):
+        f = obs_torch(simple, raw, self.cfg.obs_versao)
+        A = self.A
+        self._obs_esq = f[:, :A]
+        self._obs_dir = f[:, A:2 * A] if self.b.agents >= 2 * A else None
+        self._raw = raw
+        self._simple = simple          # buffers do cuju: valem até o próximo b.step (usados antes dele)
+        self._raw_bola = raw["ball"][:, 0, :2].clone()
+        self._raw_dono = raw["ball_owned_team"][:, 0].clone()
+        return self._obs_esq
+
+    def reset(self):
+        simple = self.b.reset()
+        return self._obs(simple, self.b.raw()).clone()
+
+    def escalonar(self, grupos: int = 16, politica=None):
+        """Desencontra as partidas do lote: sem isto todas começam e terminam juntas, e cada
+        rollout do PPO veria uma única fase do jogo (só saída de bola, só fim de partida...).
+        Joga uma partida inteira (com `politica`, ou parado) e reinicia o grupo g no passo
+        g * 3001 / grupos. Custa ~3001 passos de lote, antes do treino."""
+        obs = self.reset()
+        grupo = torch.arange(self.E, device=self.dev) % grupos
+        alvo = {int(g * 3001 / grupos): g for g in range(1, grupos)}
+        for t in range(3001):
+            a = (torch.zeros((self.E, self.A), dtype=torch.int32, device=self.dev) if politica is None
+                 else politica.age(obs).to(torch.int32))
+            obs, _, _, _ = self.step(a)
+            if t in alvo:
+                simple = self.b.reset(mask=(grupo == alvo[t]))
+                obs = self._obs(simple, self.b.raw()).clone()
+                self.gols_pro[grupo == alvo[t]] = 0
+                self.gols_contra[grupo == alvo[t]] = 0
+        self.partidas.clear()
+        return obs
+
+    def set_adversario(self, rede, deterministico: bool = False):
+        self.adversario = rede
+        self.adv_deterministico = deterministico
+
+    # -- passo ------------------------------------------------------------------------------
+    def step(self, acoes_esq: torch.Tensor):
+        A = self.A
+        self.acoes[:, :A] = acoes_esq.to(torch.int32)
+        if self.n_selfplay and self._obs_dir is not None:
+            if self.adversario is None:
+                adv = torch.zeros((self.E, A), dtype=torch.int32, device=self.dev)
+            else:
+                o_adv = self._obs_dir
+                dim_adv = self.adversario.config["dim_obs"]
+                if dim_adv != o_adv.shape[-1]:   # adversário de outro run, com outra versão de observação
+                    o_adv = obs_torch(self._simple, self._raw, VERSAO_POR_DIM[dim_adv])[:, A:2 * A]
+                adv = self.adversario.age(o_adv, self.adv_deterministico).to(torch.int32)
+            self.acoes[:, A:2 * A] = torch.where(self.selfplay[:, None], adv, torch.zeros_like(adv))
+        if self.n_template:
+            from treino.imitacao import acao_template
+            sl = {k: v[:, A:A + 1] for k, v in self._raw.items()}      # o agente da direita (visão espelhada)
+            tpl = acao_template(sl)[:, 0].to(torch.int32)
+            self.acoes[:, A] = torch.where(self.template, tpl, self.acoes[:, A])
+        bola_antes, dono_antes = self._raw_bola, self._raw_dono
+
+        simple, r_cuju, done, info = self.b.step(self.acoes)
+        raw = self.b.raw()
+        gol = info["score_reward"].float()                      # visão do time da esquerda
+        r_gol = gol[:, None].expand(-1, A)
+        r_ck = r_cuju[:, :A] - r_gol                            # o resto é checkpoint
+        rc = self.cfg.recompensa
+        peso_contra = rc.gol if rc.gol_contra is None else rc.gol_contra
+        r = torch.where(r_gol < 0, peso_contra * r_gol, rc.gol * r_gol) + rc.checkpoints * r_ck
+
+        obs = self._obs(simple, raw)
+        vivo = (done == 0).float()
+        if rc.posse or rc.avanco or rc.perda_bola:
+            dono = self._raw_dono
+            if rc.posse:
+                r = r + rc.posse * ((dono == 0).float() - (dono == 1).float())[:, None] * vivo[:, None]
+            if rc.avanco:
+                # Num gol a bola "teletransporta" para o centro: depois de SOFRER um gol nós saímos
+                # com a bola de x≈-1 para 0, e sem esta máscara isso pagaria +avanço por levar gol.
+                # O clamp tira outros saltos (reposições); a bola não anda > 0,05 por passo em jogo.
+                sem_gol = (gol == 0).float()
+                dx = (self._raw_bola[:, 0] - bola_antes[:, 0]).clamp(-0.05, 0.05)
+                dx = dx * (dono == 0).float() * vivo * sem_gol
+                r = r + rc.avanco * dx[:, None]
+            if rc.perda_bola:
+                perdeu = ((dono_antes == 0) & (dono == 1)).float() * vivo
+                r = r - rc.perda_bola * perdeu[:, None]
+
+        self.gols_pro += (gol > 0).float()
+        self.gols_contra += (gol < 0).float()
+        d = done.bool()
+        if bool(d.any()):
+            for e in torch.nonzero(d).flatten().tolist():
+                self.partidas.append((float(self.gols_pro[e]), float(self.gols_contra[e]), bool(self.selfplay[e])))
+            self.gols_pro[d] = 0
+            self.gols_contra[d] = 0
+        return obs.clone(), r, done.clone(), info
+
+    def obs_final(self, info):
+        """obs_v1 da última observação de cada partida encerrada (para fim='bootstrap')."""
+        return obs_torch(info["final_observation"], self.b.final_raw(), self.cfg.obs_versao)[:, :self.A]
+
+    def close(self):
+        self.b.close()

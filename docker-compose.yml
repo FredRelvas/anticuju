@@ -1,0 +1,32 @@
+# A ARENA do projeto: o motor original do Google Research Football (o do torneio) + o verificador
+# oficial do professor. O treino NÃO roda aqui: roda no cuju, no venv (.venv/) ou nas 4090.
+#
+# A imagem é construída a partir DESTE repositório (docker/Dockerfile.arena), sem depender de
+# nenhuma outra pasta. Esta pasta é montada em /projeto, e é o working_dir: teams/, relatorio/ e
+# my_team/ são lidos e escritos aqui.
+#
+# Primeira vez (compila o motor C++ do GRF; ~4 min num Mac M4, ~3,5 GB):
+#   docker compose build arena
+#
+# Depois:
+#   docker compose run --rm arena python -m arena.check my_team
+#   docker compose run --rm arena python -m arena.match teams/<nome> builtin -n 10
+#   docker compose run --rm arena python -m arena.tournament teams/<pasta> --out relatorio/<x> -n 6
+#
+# Se der erro de permissão ao escrever em /projeto (Linux), rode `export UID GID=$(id -g)` antes,
+# ou comente a linha `user:`.
+services:
+  arena:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.arena
+    image: anticuju-arena:latest
+    working_dir: /projeto
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - HOME=/tmp/home
+      - PYTHONPATH=/opt/arena:/projeto
+    volumes:
+      - .:/projeto
+    tty: true
+    stdin_open: true

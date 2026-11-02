@@ -1,0 +1,7 @@
+name,rating,low,high
+template-scripted,1415.6,1304.0,1612.6
+[builtin],1060.2,975.8,1147.9
+cpu_cpu_B_ppo_bc,1023.0,951.4,1107.4
+cpu_imitacao_v3,914.8,855.2,964.7
+cpu_cpu_A_ppo_zero,890.5,823.3,973.5
+[random],696.0,587.7,755.7

@@ -1,0 +1,19 @@
+bateria: b1b_confirma
+descricao: >
+  Confirmação da triagem b1 com 3 seeds. ANTES DE LANÇAR: troque os `set` abaixo pelos 3-4 melhores
+  runs de b1 (python -m baterias.resumir runs/b1_ppo). Uma diferença de saldo só entra no relatório
+  se aparecer nas 3 seeds — a avaliação de 64 partidas tem erro-padrão de ~0,1-0,2 gol.
+base: configs/cuju/gpu_base.yml
+seeds: [11, 12, 13]
+runs:
+  - nome: b1b_ref
+    hipotese: "Referência com 3 seeds."
+  - nome: b1b_candidato_1
+    hipotese: "PREENCHER com o melhor de b1."
+    set: {gamma: 0.997}
+  - nome: b1b_candidato_2
+    hipotese: "PREENCHER com o 2º melhor de b1."
+    set: {r_posse: 0.001, r_avanco: 0.5, r_perda_bola: 0.05}
+  - nome: b1b_combinado
+    hipotese: "PREENCHER: a combinação dos ganhos que se confirmarem."
+    set: {gamma: 0.997, r_posse: 0.001, r_avanco: 0.5, r_perda_bola: 0.05}

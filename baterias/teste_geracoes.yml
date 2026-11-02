@@ -1,0 +1,28 @@
+# Teste de fumaça do ciclo de gerações na CPU (~3 min): 2 gerações minúsculas, portão com 2 partidas.
+# Precisa de um runs/campeao.pt (qualquer .pt do treino.ppo serve).
+#   python -m baterias.geracoes baterias/teste_geracoes.yml --gpus cpu
+# Com o portão afrouxado (não exige vencer o campeão), o caminho de PROMOÇÃO é exercitado; troque
+# `exige_vencer_campeao: true` e `nome` para exercitar a REPROVAÇÃO.
+nome: teste
+campeao_inicial: runs/campeao.pt
+max_geracoes: 2
+parar_apos_sem_promocao: 2
+device: cpu
+especialistas: []
+treino:
+  base: configs/cuju/ppo_base.yml
+  checkpoint: final
+  candidatos:
+    - nome: a
+      set: {seed: 1, n_envs: 12, T: 16, threads: 2, minibatches: 4, passos_totais: 768, escalonar: false,
+            avaliar_cada: 1000, partidas_avaliacao: 2, frac_selfplay: 0.5, frac_template: 0.2, pool_p_fixos: 0.6}
+    - nome: b
+      set: {seed: 2, n_envs: 12, T: 16, threads: 2, minibatches: 4, passos_totais: 768, escalonar: false,
+            avaliar_cada: 1000, partidas_avaliacao: 2, frac_selfplay: 0.5, frac_template: 0.2, pool_p_fixos: 0.6}
+promocao:
+  partidas: 2
+  seed: 4321
+  exige_vencer_campeao: false
+  tolerancia_anteriores: -99
+  tolerancia_template: 99
+  tolerancia_ia: 99

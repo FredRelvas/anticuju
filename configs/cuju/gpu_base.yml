@@ -1,0 +1,25 @@
+# Config base dos runs na RTX 4090 (baterias/). Mesmo PPO do baseline de CPU (configs/cuju/ppo_base.yml),
+# com lote grande: 4.096 ambientes x 64 passos = 262.144 passos de ambiente por update (1M amostras com
+# 4 agentes). Na 4090 o autor do cuju mede 22,7 mil passos/s com 4.096 ambientes (5_vs_5, 4x4); o nosso
+# número, com a rede e o update no meio, vem da bateria b0.
+nome: gpu_base
+seed: 1
+device: cuda
+agentes: 4
+n_envs: 4096
+T: 64
+passos_totais: 100000000
+gamma: 0.993
+lam: 0.95
+lr: 0.0003
+lr_final: 0.00003
+epocas: 4
+minibatches: 64        # 64 x 16k amostras = 256 passos de gradiente por update (com 8, o PPO quase não move a política — ver A0 no DIARIO)
+clip: 0.2
+ent: 0.005
+r_gol: 1.0
+r_checkpoints: 1.0
+avaliar_cada: 20          # ~5M passos
+partidas_avaliacao: 64
+ckpt_cada: 20             # ~5M passos (também é o intervalo do retomada.pt)
+wandb: true               # sem rede na máquina: o ppo.py segue só com CSV

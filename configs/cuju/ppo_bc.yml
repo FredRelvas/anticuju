@@ -1,0 +1,26 @@
+# Baseline B — imitação da IA padrão do GRF (BC sobre rótulos do IDM, runs/imitacao_v3) + PPO.
+# Igual ao A em tudo, exceto: começa dos pesos do BC, aquece o crítico por 10 updates
+# (o crítico do BC é aleatório) e penaliza KL(π_BC || π) com β = 0,2 decaindo a zero em 10M passos.
+nome: cpu_B_ppo_bc
+seed: 1
+agentes: 4
+n_envs: 160
+T: 128
+passos_totais: 25000000
+gamma: 0.993
+lam: 0.95
+lr: 0.0005
+lr_final: 0.00005
+epocas: 4
+minibatches: 64       # 64 x 1.280 amostras: com 4 minibatches (A0) o KL por update era 0,001 e a política não saía do aleatório
+clip: 0.2
+ent: 0.005
+r_gol: 1.0
+r_checkpoints: 1.0
+init: runs/imitacao_v3/bc.pt
+aquecer_critico: 10
+kl_ref: 0.2
+kl_passos: 10000000
+avaliar_cada: 50
+partidas_avaliacao: 32
+ckpt_cada: 250

@@ -1,0 +1,64 @@
+bateria: b2_imitacao
+descricao: >
+  Imitar a IA padrão do GRF vale como ponto de partida do PPO? No Mac o IDM rotulou mal os chutes e
+  passes (11-35% de acerto) e os rótulos da IA mudaram de distribuição entre variantes — sinal de que
+  os dados do IDM (bot + aleatório) cobrem mal o jogo da IA. Aqui: 8x mais dados, IDM maior e a
+  comparação PPO-do-BC x PPO-do-zero com o mesmo orçamento, e a força da âncora KL.
+  Os passos de imitação rodam na CPU da máquina (gpu: false).
+base: configs/cuju/gpu_base.yml
+seeds: [1]          # triagem com 1 seed; os 3-4 melhores vão para b1b_confirma.yml com 3 seeds
+runs:
+  - nome: b2_idm_k8
+    hipotese: "IDM com 512 ambientes de dados, janela 8, perda balanceada (freq^-0,5), 20 épocas."
+    modulo: treino.imitacao
+    gpu: false
+    args: [tudo, --envs-idm, "512", --envs-ia, "512", --janela, "8", --balancear, "0.5", --epocas-idm, "20", --epocas-bc, "15"]
+  - nome: b2_idm_k4
+    hipotese: "Mesmo volume, janela 4 (controle da janela)."
+    modulo: treino.imitacao
+    gpu: false
+    args: [tudo, --envs-idm, "512", --envs-ia, "512", --janela, "4", --balancear, "0.5", --epocas-idm, "20", --epocas-bc, "15"]
+
+  - nome: b2_bc_kl02
+    hipotese: "PPO a partir do BC (IDM k8), KL 0,2 decaindo em 20M passos, crítico aquecido 5 updates."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2_bc_kl0
+    hipotese: "PPO a partir do BC sem âncora KL (o PPO pode desaprender a imitação logo no início)."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, aquecer_critico: 5}
+  - nome: b2_bc_kl1
+    hipotese: "Âncora forte: KL 1,0 decaindo em 50M passos."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, kl_ref: 1.0, kl_passos: 50000000, aquecer_critico: 5}
+  - nome: b2_zero
+    hipotese: "Controle: PPO do zero, mesmo orçamento (igual a b1_ref; repetido aqui para ficar na mesma tabela)."
+
+  # --- professor scriptado (o agente do template vence a IA; rótulos exatos, sem IDM)
+  - nome: b2_tpl_bc4
+    hipotese: "BC do template nos 4 jogadores (enxame: todos correm para a bola), coleta com ruído DART 0,2."
+    modulo: treino.imitacao
+    gpu: false
+    args: [template, --agentes, "4", --envs-template, "256", --eps, "0.2", --epocas-bc, "15"]
+  - nome: b2_tpl_bc1
+    hipotese: "BC do template com 1 jogador (como o template joga na arena)."
+    modulo: treino.imitacao
+    gpu: false
+    args: [template, --agentes, "1", --envs-template, "256", --eps, "0.2", --epocas-bc, "15"]
+  - nome: b2_tpl_ppo4
+    hipotese: "PPO a partir do BC-template (4 jogadores), KL 0,2 em 20M: o PPO aprende a NÃO fazer enxame?"
+    depende: [b2_tpl_bc4]
+    set: {init: runs/b2_imitacao/b2_tpl_bc4/bc.pt, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2_tpl_ppo1
+    hipotese: "PPO a partir do BC-template com 1 jogador."
+    depende: [b2_tpl_bc1]
+    set: {init: runs/b2_imitacao/b2_tpl_bc1/bc.pt, agentes: 1, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2_tpl_bc1_v2
+    hipotese: "BC do template (1 jogador) com obs_v2 — no Mac: 93% de acerto e saldo 0,00 (estoc.) contra 85% e -0,95 na v1."
+    modulo: treino.imitacao
+    gpu: false
+    args: [template, --agentes, "1", --envs-template, "256", --eps, "0.2", --epocas-bc, "20", --obs-versao, "2"]
+  - nome: b2_tpl_ppo1_v2
+    hipotese: "PPO (obs_v2, 1 jogador) a partir do BC-template v2."
+    depende: [b2_tpl_bc1_v2]
+    set: {init: runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt, agentes: 1, obs_versao: 2, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}

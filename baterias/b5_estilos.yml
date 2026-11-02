@@ -1,0 +1,63 @@
+bateria: b5_estilos
+descricao: >
+  Especialistas de estilo como sparrings (ideia do Fred, 01/11; parecido com as ligas do WeKick e do
+  AlphaStar). Um DEFENSOR (recompensa só de não sofrer gol e ter a bola) e um ATACANTE (só fazer gol,
+  sofrer não custa nada) partem do campeão; numa rodada de COEVOLUÇÃO cada um treina contra o outro
+  (o atacante aprende a furar a defesa, o defensor a pará-lo). O PRINCIPAL — o agente que importa —
+  treina contra um pool com os quatro especialistas + snapshots próprios + template + IA, com a
+  recompensa "verdadeira" (saldo). O CONTROLE tem a mesma mistura de adversários SEM os especialistas:
+  a diferença principal x controle é o efeito dos especialistas. Medida final: torneio entre eles
+  (avaliar_arena.sh) — o principal tem de vencer o controle, o campeão anterior e o template.
+  Riscos a observar: o defensor "estacionar o ônibus" (impasse seguro que não vence ninguém, como a
+  IA — olhar `parada`/`posse` no resumir) e o atacante virar só um kamikaze (serve de sparring mesmo assim).
+base: configs/cuju/gpu_base.yml
+seeds: [1]
+runs:
+  # --- 1. especialistas, a partir do campeão
+  - nome: b5_defensor
+    hipotese: >
+      Defensor: gol sofrido pesa 3, gol marcado só 0,2, sem checkpoints, posse +0,002/passo, perder a bola
+      -0,1. 20% do lote contra o template (que ataca muito) para ter o que defender.
+    requer: [runs/campeao.pt]
+    set: {init: runs/campeao.pt, passos_totais: 100000000, r_gol: 0.2, r_gol_contra: 3.0, r_checkpoints: 0.0,
+          r_posse: 0.002, r_perda_bola: 0.1, frac_template: 0.2, criterio_melhor: soma}
+  - nome: b5_atacante
+    hipotese: >
+      Atacante: só gols marcados (sofrer não custa: r_gol_contra 0), checkpoints em dobro e avanço com a bola.
+    requer: [runs/campeao.pt]
+    set: {init: runs/campeao.pt, passos_totais: 100000000, r_gol: 1.0, r_gol_contra: 0.0, r_checkpoints: 2.0,
+          r_avanco: 1.0, criterio_melhor: ia}
+
+  # --- 2. uma rodada de coevolução: cada especialista contra o outro (80% do self-play contra ele)
+  - nome: b5_def_x_atq
+    hipotese: "Defensor treinando contra o atacante (60% do lote em self-play; 80% desse contra o atacante)."
+    depende: [b5_defensor, b5_atacante]
+    set: {init: runs/b5_estilos/b5_defensor_s1/final.pt, passos_totais: 100000000,
+          r_gol: 0.2, r_gol_contra: 3.0, r_checkpoints: 0.0, r_posse: 0.002, r_perda_bola: 0.1,
+          frac_selfplay: 0.6, pool_fixos: [runs/b5_estilos/b5_atacante_s1/final.pt], pool_p_fixos: 0.8,
+          avaliar_contra: [runs/b5_estilos/b5_atacante_s1/final.pt], criterio_melhor: soma}
+  - nome: b5_atq_x_def
+    hipotese: "Atacante treinando contra o defensor (60% do lote em self-play; 80% desse contra o defensor)."
+    depende: [b5_defensor, b5_atacante]
+    set: {init: runs/b5_estilos/b5_atacante_s1/final.pt, passos_totais: 100000000,
+          r_gol: 1.0, r_gol_contra: 0.0, r_checkpoints: 2.0, r_avanco: 1.0,
+          frac_selfplay: 0.6, pool_fixos: [runs/b5_estilos/b5_defensor_s1/final.pt], pool_p_fixos: 0.8,
+          avaliar_contra: [runs/b5_estilos/b5_defensor_s1/final.pt], criterio_melhor: ia}
+
+  # --- 3. o principal e o seu controle
+  - nome: b5_principal
+    hipotese: >
+      Principal: recompensa de saldo (gol ±1 + checkpoints), a partir do campeão. 50% self-play (60% contra
+      os 4 especialistas, 40% contra snapshots próprios), 20% contra o template, 30% contra a IA.
+    depende: [b5_def_x_atq, b5_atq_x_def]
+    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.5, frac_template: 0.2,
+          pool_fixos: [runs/b5_estilos/b5_defensor_s1/final.pt, runs/b5_estilos/b5_atacante_s1/final.pt,
+                       runs/b5_estilos/b5_def_x_atq_s1/final.pt, runs/b5_estilos/b5_atq_x_def_s1/final.pt],
+          pool_p_fixos: 0.6,
+          avaliar_contra: [runs/b5_estilos/b5_def_x_atq_s1/final.pt, runs/b5_estilos/b5_atq_x_def_s1/final.pt],
+          criterio_melhor: soma}
+  - nome: b5_controle
+    hipotese: "Controle do principal: mesma mistura (50% self-play só com snapshots próprios, 20% template, 30% IA), sem especialistas."
+    requer: [runs/campeao.pt]
+    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.5, frac_template: 0.2,
+          criterio_melhor: soma}

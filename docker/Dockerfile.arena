@@ -1,0 +1,63 @@
+# Imagem da ARENA: o motor original do Google Research Football (o mesmo do torneio) + o verificador
+# oficial do professor (`arena/`: check, match, tournament). O treino NÃO roda aqui — roda no cuju,
+# no venv ou nas 4090 (ver README.md).
+#
+#   docker compose build arena        # ~4 min (compila o motor C++ do GRF), ~3,5 GB
+#   docker compose run --rm arena python -m arena.check my_team
+#   bash experimentos/scripts/video_partida.sh teams/v0 builtin relatorio/video/   # partida em mp4
+#                                  (renderiza com OpenGL num display virtual Xvfb dentro do contêiner)
+#
+# Fidelidade ao ambiente da correção:
+# - GRF no commit 3d9e754 (o `master` atual do google-research/football e o commit de referência
+#   do cuju) — partidas com o mesmo motor em que treinamos.
+# - `arena/` baixada do repositório oficial do professor, FIXADA num commit (ARENA_REF): é o mesmo
+#   código que a correção roda. Quando o professor atualizar a arena, troque o ARENA_REF e reconstrua.
+# - numpy, torch (CPU) e pyyaml nas MESMAS versões que a imagem oficial oferece aos agentes — uma
+#   submissão que passa aqui importa exatamente o que vai encontrar no torneio.
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore \
+    PYGAME_HIDE_SUPPORT_PROMPT=1
+
+RUN apt-get update && apt-get install -yq --no-install-recommends \
+    git cmake build-essential python3-pip python3-dev python-is-python3 \
+    libgl1-mesa-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
+    libboost-all-dev libdirectfb-dev libst-dev mesa-utils \
+    ffmpeg libegl1 libglfw3 libglew2.2 xvfb xauth \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m pip install --upgrade pip setuptools wheel psutil
+
+# Motor do GRF. --no-deps pula o pino morto gym<=0.21; --no-build-isolation porque o build importa
+# psutil; o setup.py marca a extensão como opcional (um build que falha "passaria"), daí o assert.
+ARG GFOOTBALL_REF=3d9e754720a95621bba6475c4d3b0d56fe919014
+RUN mkdir /opt/football && cd /opt/football && git init -q \
+    && git fetch -q --depth 1 https://github.com/google-research/football.git ${GFOOTBALL_REF} \
+    && git checkout -q FETCH_HEAD \
+    && python3 -m pip install --no-deps --no-build-isolation /opt/football \
+    && python3 -c "import gfootball_engine, glob, os; assert glob.glob(os.path.dirname(gfootball_engine.__file__) + '/_gameplayfootball*'), 'motor do gfootball não foi compilado'" \
+    && rm -rf /opt/football/third_party/gfootball_engine/CMakeFiles
+
+# Dependências de execução do gfootball: gym 0.23.1 é o gym antigo mais novo cuja API de Wrapper
+# ainda bate com o gfootball e que instala no pip moderno; six é importado e falta no upstream.
+RUN python3 -m pip install "gym==0.23.1" absl-py six pygame "opencv-python-headless>=4.10"
+
+# O que a imagem oficial oferece aos agentes (requirements.txt do professor no commit ARENA_REF).
+# moviepy traz o imageio + ffmpeg que o `arena.match --video` usa; numpy fica re-fixado no mesmo pip.
+RUN python3 -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.9.1" \
+    && python3 -m pip install "numpy==2.2.6" "pyyaml==6.0.3" "moviepy==2.2.1"
+
+# O verificador oficial: só a pasta arena/ do repositório do professor, no commit fixado.
+ARG ARENA_REPO=https://github.com/BrunoBSM/t-zero-learning.git
+ARG ARENA_REF=6729aa1cf97aebd7be3b774b0462755210f247f3
+RUN mkdir /tmp/fonte && cd /tmp/fonte && git init -q \
+    && git fetch -q --depth 1 ${ARENA_REPO} ${ARENA_REF} && git checkout -q FETCH_HEAD \
+    && mkdir -p /opt/arena && cp -r /tmp/fonte/arena /opt/arena/arena \
+    && echo "${ARENA_REPO}@${ARENA_REF}" > /opt/arena/ORIGEM \
+    && rm -rf /tmp/fonte
+
+ENV PYTHONPATH=/opt/arena:/projeto
+WORKDIR /projeto
+VOLUME ["/projeto"]

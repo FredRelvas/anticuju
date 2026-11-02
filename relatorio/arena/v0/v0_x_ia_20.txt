@@ -1,0 +1,27 @@
+ Container gfootball-projeto-arena-run-42ffaf68a854 Creating 
+ Container gfootball-projeto-arena-run-42ffaf68a854 Created 
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[1/20] anticuju-v0 0-0 builtin  (seed 958948275, 3001 steps)
+[2/20] builtin 4-3 anticuju-v0  (seed 701880279, 3001 steps)
+[3/20] anticuju-v0 1-3 builtin  (seed 203834737, 3001 steps)
+[4/20] builtin 3-1 anticuju-v0  (seed 744756748, 3001 steps)
+[5/20] anticuju-v0 1-3 builtin  (seed 152055030, 3001 steps)
+[6/20] builtin 4-2 anticuju-v0  (seed 128021758, 3001 steps)
+[7/20] anticuju-v0 1-0 builtin  (seed 899220181, 3001 steps)
+[8/20] builtin 3-2 anticuju-v0  (seed 1737478146, 3001 steps)
+[9/20] anticuju-v0 1-0 builtin  (seed 594847643, 3001 steps)
+[10/20] builtin 3-1 anticuju-v0  (seed 962114082, 3001 steps)
+[11/20] anticuju-v0 2-1 builtin  (seed 1966205088, 3001 steps)
+[12/20] builtin 2-2 anticuju-v0  (seed 1975224053, 3001 steps)
+[13/20] anticuju-v0 2-1 builtin  (seed 373926064, 3001 steps)
+[14/20] builtin 1-2 anticuju-v0  (seed 916865099, 3001 steps)
+[15/20] anticuju-v0 4-1 builtin  (seed 1162962390, 3001 steps)
+[16/20] builtin 1-0 anticuju-v0  (seed 2011707403, 3001 steps)
+[17/20] anticuju-v0 2-2 builtin  (seed 123393751, 3001 steps)
+[18/20] builtin 1-3 anticuju-v0  (seed 159000019, 3001 steps)
+[19/20] anticuju-v0 3-3 builtin  (seed 1453770243, 3001 steps)
+[20/20] builtin 2-1 anticuju-v0  (seed 1937990841, 3001 steps)
+
+anticuju-v0: 7 W  4 D  9 L   goals 34-38

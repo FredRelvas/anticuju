@@ -1,0 +1,17 @@
+ Container gfootball-projeto-arena-run-225dc47cbace Creating 
+ Container gfootball-projeto-arena-run-225dc47cbace Created 
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[1/10] anticuju-v0 2-7 template-scripted  (seed 1107992485, 3001 steps)
+[2/10] template-scripted 11-4 anticuju-v0  (seed 1396854659, 3001 steps)
+[3/10] anticuju-v0 4-8 template-scripted  (seed 1746381272, 3001 steps)
+[4/10] template-scripted 8-5 anticuju-v0  (seed 1326548843, 3001 steps)
+[5/10] anticuju-v0 6-8 template-scripted  (seed 573588649, 3001 steps)
+[6/10] template-scripted 6-4 anticuju-v0  (seed 233818667, 3001 steps)
+[7/10] anticuju-v0 3-8 template-scripted  (seed 179641496, 3001 steps)
+[8/10] template-scripted 7-3 anticuju-v0  (seed 1563085586, 3001 steps)
+[9/10] anticuju-v0 3-6 template-scripted  (seed 710019412, 3001 steps)
+[10/10] template-scripted 6-0 anticuju-v0  (seed 1489953543, 3001 steps)
+
+anticuju-v0: 0 W  0 D  10 L   goals 34-75

@@ -1,0 +1,593 @@
+# Diário de bordo — projeto gfootball
+
+**Para ler rápido:** a tabela abaixo tem uma linha por entrada. As entradas completas, mais abaixo,
+são a matéria-prima do relatório (o enunciado cobra quanto durou cada fase, o que motivou cada
+mudança e os experimentos descartados) e o registro que o Claude consulta. Ninguém precisa ler tudo:
+procure pela data ou pelo título.
+
+## Em uma tela
+
+<!-- indice -->
+| Data | Entrada | Resultado e decisão |
+|---|---|---|
+| 31/10 | Repositório criado | Documentos do professor e template em `my_team/`. |
+| 31/10 | cuju como motor de treino | `cuju.check` PASS (24/24); arena PASS com o template (2–0 contra a IA). Treino no cuju, avaliação na arena. |
+| 31/10 | Vazão do cuju no M4 | Medição contaminada pelo build do Docker; refeita em "GRF original × cuju". |
+| 31/10 | Quem é o melhor professor? | A IA 0,05 quase não faz gol nem contra time parado, e nenhum professor do Google a vence. Imitar a IA via IDM. |
+| 31/10 | `obs_v1` e fim de partida | 127 floats (+ sticky, relógio, saldo); fim terminal com o relógio no estado. |
+| 31/10 | Imitação da IA (IDM v1–v3) | O IDM não reconhece chutes e passes; melhor BC −0,91 contra a IA. O BC v3 inicializa o B. |
+| 31/10 | Trainer PPO | ~10.700 passos/s no M4; 160 × 128 para a CPU. |
+| 31/10 | Exportação e probe | O probe pegou o bug do buffer do cuju (66/800 → 800/800). Toda exportação passa pelo `arena.check`. |
+| 31/10 | **A0, descartado** | Com 4 minibatches o KL fica em 0,001 e a política não sai do aleatório. 64 minibatches daqui em diante. |
+| 31/10 | O Mac dorme no treino | O Idle Sleep congela o run. `caffeinate`; o tempo do relatório é o cronometrado. |
+| 31/10 | Baselines A e B | A (PPO do zero) estaciona em −0,5; B (BC + PPO) chega a +1,00 no cuju. A inicialização importa. |
+| 31/10 | Arena e torneio local | Template 1416 > IA 1060 > B 1023 > A 891. O template vira o adversário de referência. |
+| 31/10 | `obs_v2` | O acerto do BC do template vai de 85% a 93%. `obs_versao: 2` implementada. |
+| 31/10 | Modelo de mundo | MPC com modelo aprendido piora (+0,56 → −0,59); com o simulador, H=16, melhora (+1,06). Próximo: destilar o oráculo. |
+| 31/10 | GRF original × cuju | GRF 568 passos/s; cuju 3.687 por thread (6,5×) e 19.865 com 10; o treino faz ~7.200. |
+| 01/11 | Repositório para o grupo | Requirements fixos, `meta.json`, W&B público, fluxo das 4090. |
+| 01/11 | O v0 jogando de verdade | Arena: −0,07 por partida contra a IA (30 partidas) e 0V 10D contra o template. O +1,00 do cuju era viés de seleção. |
+| 01/11 | Imagem própria da arena | Repositório autocontido; arena fixada no commit `6729aa1`; PASS. |
+| 01/11 | Registro, b5 e gerações | `hipotese.json`, métricas de comportamento, especialistas, ciclo com portão. Incidente: testes no W&B público. |
+| 01/11 | Repositório privado; posse e disputa | O v0 não pressiona (2,9% da posse da IA) e as posses dela duram 22 s; chuta muito, não passa. |
+| 01/11 | Portabilidade (RTX 50, Windows) | RTX 50 exige compilar o cuju; 44 `open()` passaram a usar utf-8. |
+| 02/11 | Revisão para o primeiro commit | Só o mínimo da preparação versionado (`v0.pt` + 2 curvas); vídeo do 3–6 no Drive, com link no README; `CLAUDE.md` para quem estiver operando; este índice; fluxo para colaborador com outra GPU (setup que compila o cuju, pacote de resultados, W&B offline). |
+<!-- /indice -->
+
+<details>
+<summary><b>Como escrever uma entrada</b> (modelo e lembretes de medição)</summary>
+
+Escreva a entrada **antes** de passar para a próxima coisa, e acrescente a linha dela na tabela
+acima. Um experimento abandonado vale tanto quanto um que funcionou. Seja curto: tabela grande de
+bateria vai para `relatorio/dados/<bateria>/` e aqui fica só o link, os números que decidem e a
+decisão.
+
+```
+## AAAA-MM-DD — título curto
+
+**O que motivou.** O comportamento observado que levou a isto, com o dado ou a figura.
+**O que foi rodado.** Config, seeds, caminho do run, link do W&B, comando.
+**Quanto tempo levou.** Tempo de relógio e se havia outros runs em paralelo.
+**O que os números mostraram.** Com os valores, não a impressão.
+**Decisão.** O que entra, o que sai, o que vem a seguir.
+```
+
+- Tempo de relógio só é comparável entre runs feitos **um de cada vez** (um teste curto rodado em
+  paralelo derrubou um treino de ~10 mil para ~5 mil passos/s). Se o número vai para o relatório,
+  rode isolado e anote que estava isolado.
+- Progresso contra adversário móvel (self-play) **não** se mede pela recompensa de treino. Meça com
+  `arena.match` contra `random`, `builtin` e snapshots antigos, e com `arena.tournament` entre as
+  nossas versões.
+- Cada partida da arena usa seed nova: jogue o suficiente para ver tendência e use os intervalos
+  do `ratings.csv`.
+
+</details>
+
+---
+
+## 2026-10-31 — repositório do projeto criado
+
+**O que motivou.** O enunciado (reescrito em 20/10/2026) cobra a duração de cada fase do treino e os
+experimentos descartados — registro que só existe se for feito durante o trabalho.
+
+**O que foi feito.** Repositório do projeto criado com os documentos do professor para esta
+atividade em `referencia/`, `my_team/` partindo do agente scriptado de referência do professor, o
+`docker-compose.yml` da arena e o `CLAUDE.md` com o contexto do projeto.
+
+**Estado.** Nada rodado. A imagem da arena ainda não existe nesta máquina — construí-la é o caminho
+crítico.
+
+**Próximo.** Construir a imagem da arena, depois `arena.check my_team` até dar `PASS`.
+
+## 2026-10-31 — cuju como motor de treino; ambiente montado
+
+**O que motivou.** O professor recomendou o cuju (github.com/AndreKoraleski/cuju, v0.1.0 de
+27/10/2026): reimplementação bit-exata do GRF 2.10.3 commit `3d9e754` em C++/CUDA, com milhares de
+partidas em lote. O treino vai rodar em máquinas com RTX 4090 via SSH. Conferido: o `master` do GRF,
+que a nossa imagem compila, é exatamente o `3d9e754`. O jogo é o mesmo, mas as partidas não batem
+bit a bit, porque a imagem é Ubuntu 22.04/glibc 2.35 em arm64, não o build de referência do cuju.
+
+**O que foi feito.** `uv venv --python 3.12 .venv` + `uv pip install cuju` (torch 2.15, numpy 2.5;
+o `uv` não teve o erro de SSL do `pip`). `python -m cuju.check`: **PASSED, 24/24 casos na CPU**
+(`runs/logs/cuju_check.log`). Primeira imagem da arena: **3 min 26 s** de build, arm64,
+3,36 GB (`runs/logs/docker_build.log`; substituída em 01/11 pela imagem própria, ver abaixo). `arena.check my_team` (template scripted, 1 jogador):
+**PASS**, 12–0 contra `random` e **2–0 contra `builtin`**, GRF real a ~600 passos/s.
+
+**Decisão.** Treino no cuju (CPU no Mac, GPU nas 4090) e avaliação oficial na arena com o GRF real.
+
+## 2026-10-31 — vazão do cuju no M4
+
+**O que foi rodado.** `experimentos/scripts/sonda_velocidade.py` (100 passos de aquecimento + 1.000
+cronometrados, ações aleatórias). Resultado em `runs/logs/sonda_velocidade.csv`.
+
+**O que os números mostraram.** `5_vs_5_l4_r0`: 1.664 passos/s com 1 thread e 1 ambiente, 9.056
+com 4 threads e 64 ambientes, **16.377 com 10 threads e 160 ambientes**. `5_vs_5_l1_r0`: 3.109 com
+1 thread e 15.370 com 10 threads. **Contaminado:** o build do Docker rodava em paralelo. O GRF real
+na arena faz ~600 passos/s num processo.
+
+## 2026-10-31 — a IA do jogo não deixa rótulo; quem é o melhor professor?
+
+**O que motivou.** O pedido é treinar um baseline por imitação do "modelo padrão do Google". Para
+clonar comportamento é preciso a ação do professor a cada passo.
+
+**O que foi rodado.** `experimentos/scripts/sonda_ia.py`: com a ação 19 (`builtin_ai`, action_set
+v2) as `sticky_actions` ficam **zeradas em 100% dos passos**. A IA não expõe o que "apertou".
+`experimentos/scripts/sonda_professores.py`: 32 partidas completas por candidato, controlando os
+4 jogadores de linha contra a IA 0,05 (`runs/logs/sonda_professores.csv`):
+
+| candidato | gols pró | gols contra | saldo | V/E/D |
+|---|---|---|---|---|
+| IA × IA (`l0_r0`) | 0,03 | 0,00 | +0,03 | 1/31/0 |
+| ação 19 (IA nos nossos 4) | 0,03 | 0,16 | −0,12 | 1/27/4 |
+| `bot` do GRF (action_set full) | 0,19 | 0,53 | −0,34 | 2/20/10 |
+| `bot` só com ações 0..18 | 0,09 | 1,59 | −1,50 | 1/6/25 |
+| aleatório | 0,00 | 2,53 | −2,53 | 0/1/31 |
+| **parado** (idle) | 0,00 | 0,00 | 0,00 | **0/32/0** |
+
+**O que os números mostraram.** Na dificuldade 0,05 a IA **quase não faz gol, nem contra um time
+parado**. Defender contra a IA é trivial e o problema é marcar. Nenhum professor do Google vence a
+IA. O `bot` depende de `pressure` (ação 21), que a arena não aceita, e sem ela piora muito.
+
+**Decisão.** Imitar a IA (o "modelo padrão") com rótulos inferidos por um modelo de dinâmica
+inversa (IDM, método do VPT). Expectativa realista: no máximo empatar, e o ganho tem de vir do RL.
+
+## 2026-10-31 — observação obs_v1 e fim de partida (modelagem do MDP)
+
+**Decisão.** `obs_v1` = `simple115v2` (115) + `sticky_actions` (10) + `steps_left/3001` (1) +
+`tanh(saldo/2)` (1) = 127 floats (`treino/features.py`). Motivos: sem as sticky a política não
+sabe que direção ou sprint estão ligados (e `idle` não para o jogador). Sem o relógio, a função de
+valor não prevê o fim. **Fim de partida = terminal** com o relógio no estado (MDP com tempo no
+estado, Pardo et al. 2018). Em 5_vs_5 todo `done` é o relógio, e o fim conta para o placar.
+`fim: bootstrap` fica como hipótese em `b1_bootstrap`.
+
+**Verificado.** `python -m treino.testes`: `obs_np` (numpy, dict do GRF, o que roda na submissão)
+== `obs_torch` (cuju em lote) **bit a bit**, inclusive para agentes da direita.
+
+## 2026-10-31 — imitação da IA via IDM (v1, v2, v3)
+
+**O que foi rodado.** `python -m treino.imitacao tudo`. Dados do IDM: 64 partidas com o `bot`
+(pressure → correr para a bola) + trechos aleatórios, 767 mil amostras em 16 s. IDM MLP 3×512.
+Rótulos da IA: 96 partidas com ação 19, 1,15 milhão de amostras em 21 s. BC MLP 256×256. A
+pipeline inteira leva ~2 min na CPU.
+
+| variante | acc IDM | chute / passe curto / passe alto | rótulos da IA | BC det × IA | BC estoc. × IA |
+|---|---|---|---|---|---|
+| v1: janela 4 | 83,6% | 30% / 11% / 0% | 64% "direita" | −1,33 (3/28/33) | −2,36 |
+| v2: janela 8 | 83,8% | 31% / 12% / 0% | 58% "direita" | −1,81 (5/17/42) | −2,28 |
+| v3: janela 8 + perda balanceada | 82,4% | 36% / 17% / 5% | 60% "parado" | **−0,91** (0/36/28) | −1,91 |
+
+**O que os números mostraram.** O IDM acerta direções (79–95%), mas não reconhece chutes e passes.
+A distribuição dos rótulos da IA muda de figura entre variantes ("direita" contra "parado"), sinal
+de **mudança de distribuição**: os dados do IDM (bot + aleatório) cobrem mal o jogo da IA. Os BC
+ficam abaixo da própria IA (−0,12).
+
+**Decisão.** O BC v3 (`runs/imitacao_v3/bc.pt`) é a inicialização do baseline B. Melhorar o IDM
+(8× mais dados, janela, professor scriptado) vai para a bateria `b2_imitacao`.
+
+## 2026-10-31 — trainer PPO sobre o cuju; vazão do treino no M4
+
+**O que foi feito.** `treino/ppo.py`: PPO-clip, GAE, política compartilhada pelos 4 jogadores,
+normalização de observação dentro da rede, avaliação periódica (32 partidas, seeds fixas, det. e
+estoc.), self-play com pool, âncora KL e aquecimento do crítico.
+`treino/ambiente.py` **escalona** as partidas do lote antes do treino. Sem isso, as 160 partidas
+começam juntas e cada rollout veria uma única fase do jogo.
+
+**O que os números mostraram.** Vazão do treino completo (rollout + update): **~10.700 passos/s**
+com 160 × 128, ~10.700 com 320 × 64, ~10.100 com 480 × 64, e limitar o torch a 4 threads não
+ajudou. O rollout sozinho faz ~17.500/s, e a atualização leva ~40% do tempo.
+
+**Decisão.** 160 ambientes × 128 passos para os baselines de CPU.
+
+## 2026-10-31 — exportação para a arena; o probe pegou um bug
+
+**O que foi feito.** `treino/exportar.py` gera `agent.py` em numpy puro (com `obs_np` copiada
+literalmente), os pesos em `.npz`, o manifest e o `probe.pkl`.
+
+**O que aconteceu.** O primeiro `arena.check` deu **FAIL no probe: 66/800 ações (8,2%)**. O forward
+numpy batia com o torch (diferença de 3e-8). O erro estava na gravação: os tensores do cuju são
+buffers reaproveitados a cada passo, e `tensor.numpy()` na CPU não copia, então as observações
+gravadas mudavam sozinhas. Com `.copy()` em `raw_para_dicts`: **800/800 (100%) e PASS**, com
+`act` médio de 0,12 ms (o limite é 20 ms).
+
+**Decisão.** Toda exportação passa pelo probe e pelo `arena.check`. Este bug teria passado
+silencioso sem o probe.
+
+## 2026-10-31 — A0 (descartado): o PPO "de livro" com lote grande não sai do aleatório
+
+**O que foi rodado.** O primeiro baseline A (`runs/cpu_A0_ppo_zero_mb4`, log
+`runs/logs/cpu_A0_ppo_zero_mb4.log`): PPO do zero com 160 × 128 = 20.480 passos por update
+(81.920 amostras com 4 agentes), **4 minibatches**, 4 épocas, lr 3e-4. Interrompido em **6,9M
+passos (14,6 min cronometrados)**.
+
+**O que os números mostraram.** Saldo contra a IA (32 partidas) de −2,66 em 1M, −1,25 em 2M e
+depois **parado entre −1,0 e −1,6** até 6,6M, sem fazer gol. A entropia ficou em ~2,6 (o máximo,
+uniforme, é 2,94), o **KL por update em ~0,001 e o clipfrac em ~0,3%**, quando um PPO saudável roda
+com KL ~0,01 e clipfrac ~10%. A política quase não muda a cada update. Causa: com 4 minibatches
+de 20 mil amostras são só 16 passos de gradiente para 82 mil amostras, ~10× menos passos por
+amostra que o PPO do paper do GRF (8.192 amostras, 8 minibatches, 2 épocas).
+
+**Calibração** (`runs/fumaca/calib_*`, 20–40 updates cada, lr constante):
+
+| minibatches | lr | KL por update | clipfrac | passos/s |
+|---|---|---|---|---|
+| 4 (A0) | 3e-4 | 0,001 | 0,3% | ~10.000 |
+| 32 | 3e-4 | 0,004 | 4% | ~8.300 |
+| 64 | 3e-4 | 0,006 | 6–9% | 8.100 |
+| 32 | 6e-4 | 0,007 | 8–12% | 7.600 |
+| 64 | 6e-4 | 0,009 | 10–15% | 7.200 |
+
+**Decisão.** A e B relançados com **64 minibatches e lr 5e-4 → 5e-5**, 25M passos cada (antes 30M,
+para caber no tempo). A config de GPU (`gpu_base.yml`) tinha o mesmo defeito, pior: 8 minibatches
+de 131 mil amostras. Passou para 64. **Este é o primeiro dado para "por que não um PPO padrão?":**
+o PPO com os valores de costume, aplicado a um lote 10–100× maior que o usual (o que o cuju
+permite), mal atualiza a política.
+
+## 2026-10-31 — o Mac dorme no meio do treino
+
+**O que aconteceu.** O run A avançou só 25 updates entre 19:16 e 19:32, embora o cronômetro interno
+desse ~4 s por update. `pmset -g log`: **"Entering Sleep state due to 'Idle Sleep'" às 18:33:26
+(DarkWake 18:48, FullWake 18:53) e às 19:16:32 (até 19:31)**. Isso explica os ~15 min que faltavam
+no A0. Com 15 min sem teclado ou mouse o macOS dorme mesmo com a CPU a 100%, e o processo congela.
+
+**Decisão.** `caffeinate -is -w <pid do script>` a partir de 19:33, e o `baseline_cpu.sh` passou a
+chamar o `caffeinate` sozinho. Para o relatório vale o **tempo cronometrado** (`perf_counter`, que
+para durante o sono e portanto mede só computação) mais o tempo de avaliação. O tempo de relógio
+do A inclui ~15 min de sono e não serve como medida.
+
+## 2026-10-31 — baselines de CPU (A: PPO do zero; B: PPO a partir do BC)
+
+**O que foi rodado.** `bash experimentos/scripts/baseline_cpu.sh`, **um de cada vez** (A
+recomeçou às ~19:10). Configs `configs/cuju/ppo_base.yml` e `configs/cuju/ppo_bc.yml`: 25M passos
+de ambiente cada (100M amostras de agente), 160 × 128, 64 minibatches, 4 épocas, γ = 0,993,
+λ = 0,95, lr 5e-4 → 5e-5, entropia 0,005. B parte do BC v3, aquece o crítico por 10 updates e
+usa KL(π_BC‖π) com β = 0,2 decaindo a zero em 10M passos. Sem nada pesado em paralelo.
+
+**Resultado A (PPO do zero).** `runs/cpu_A_ppo_zero`. 25,0M passos em **58,7 min de computação**
+(média de 7.092 passos/s: ~10 mil no começo e ~6,5 mil no fim, o M4 perde vazão aquecido), mais
+7,6 min de avaliação (25 avaliações de 2 × 32 partidas) e 28 s de escalonamento. Relógio: 90 min,
+dos quais ~22 min de sono do Mac. Saldo contra a IA (det./estoc.): −1,84 em 1M; −0,91 em 3M;
+**estaciona entre −0,5 e −1,2 de ~5M a 25M**; melhor −0,28 em 19,5M; final −0,50 (0,56 marcados,
+1,06 sofridos; 4V 14E 14D em 32). A entropia foi de 2,94 a ~2,0. **Ele aprende a marcar (0,3–0,7
+gols por partida, enquanto o A0 nunca marcou), mas entrega a bola e sofre 1–1,8 gols** de uma IA
+que não marca nem num time parado.
+Marcos (`experimentos/scripts/tempo_estimado.py`): saldo ≥ −1 em 3,1M passos (8 min no M4);
+≥ −0,5 em 13,3M (29 min). **Não chegou a 0 em 25M passos.**
+
+**Decisão.** Nova hipótese `b1_defesa` (gol sofrido com peso 2 + custo de perder a bola). O B vai
+dizer se começar da imitação da IA, que defende bem, ajuda.
+
+**Resultado B (BC da IA + PPO).** `runs/cpu_B_ppo_bc`. 25,0M passos em **56,5 min de computação**
+(7.366 passos/s), mais 6,9 min de avaliação. Relógio: 64 min, sem sono. Começa defensivo (sofre 0,69
+em 1M), mas sem marcar. A entropia inicial é 0,54, porque a política do BC é muito concentrada. Saldo
+det. −0,09 em 5M, **+0,19 em 10M** (quando a âncora KL chega a zero), +0,59 em 16M, **melhor +1,00 em
+23,6M** (2,50 a 1,50; 20V 9E 3D) e final +0,09 det. / +0,53 estoc. A entropia subiu para ~2,0 depois
+que a âncora acabou. Marcos: saldo ≥ 0 em 10,2M passos (26 min no M4) e ≥ +0,5 em 16,4M (39 min).
+
+**Decisão.** A imitação da IA (mesmo com rótulos ruins) + PPO bate o PPO do zero com o mesmo
+orçamento: +1,00 contra −0,28 no melhor ponto. A inicialização importa.
+
+## 2026-10-31 — arena (GRF real) e torneio: o template scripted ganha de todos
+
+**O que foi rodado.** `bash baterias/avaliar_arena.sh cpu runs/cpu_A_ppo_zero/melhor.pt
+runs/cpu_B_ppo_bc/melhor.pt runs/imitacao_v3/bc.pt` (relatórios em `relatorio/arena/cpu/`). Os três
+passam no `arena.check` (probe 800/800, `act` ~0,1 ms). Contra o `builtin` no GRF real, 10
+partidas cada: **A 0V 7E 3D (1–5); B 4V 3E 3D (23–21); BC da IA 0V 6E 4D (0–4)**. Torneio todos
+contra todos, 6 partidas por par, Bradley–Terry com IC 95%:
+
+| # | time | rating [IC] | V/E/D | saldo |
+|---|---|---|---|---|
+| 1 | template scripted | 1416 [1304, 1613] | 28/1/1 | +141 |
+| 2 | builtin | 1060 [976, 1148] | 13/10/7 | +6 |
+| 3 | B | 1023 [951, 1107] | 10/13/7 | +4 |
+| 4 | BC da IA | 915 [855, 965] | 3/18/9 | −45 |
+| 5 | A | 891 [823, 974] | 4/14/12 | −32 |
+| 6 | random | 696 [588, 756] | 0/8/22 | −74 |
+
+**O que os números mostraram.** A ordem do cuju se mantém no GRF real (o treino transfere). O agente
+scriptado de 10 linhas (1 jogador: correr para a bola, conduzir, chutar perto) vence o B por 2,67 e o
+A por 5,17 gols por partida. No cuju, em 64 partidas contra a IA, ele faz **+2,73** (3,81 a 1,08; 59V
+2E 3D) com 1 jogador e +0,78 com 4 (enxame). Contra ele, no cuju, A faz −6,31 e B −3,72.
+
+**Decisão.** O template é o adversário de referência. Implementei (1) o template como adversário de
+treino (`frac_template`, lote `5_vs_5_l4_r1`, ações vetorizadas, 7,5 gols por partida contra um time
+parado) e (2) a avaliação periódica contra ele no `ppo.py` (`avaliar_template`). Hipóteses
+`b3_template30` e `b3_liga`. A submissão mais forte que temos hoje é o próprio `my_team/` (o template).
+
+## 2026-10-31 — professor scriptado e a observação egocêntrica (obs_v2)
+
+**O que foi rodado.** `python -m treino.imitacao template` (BC do template, coleta com ruído DART
+eps = 0,2, 64 partidas, 8 épocas):
+
+| variante | acerto do BC | det. × IA | estoc. × IA |
+|---|---|---|---|
+| 4 jogadores, obs_v1 | 90,1% | −1,70 | −1,42 |
+| 1 jogador, obs_v1 | 85,3% | −0,98 | −0,95 |
+| **1 jogador, obs_v2** | **93,0%** | −0,59 | **0,00** |
+| (o próprio template, 1 jogador) | — | +2,73 | — |
+
+**O que os números mostraram.** Uma regra trivial (direção para a bola ou para o gol, chutar perto)
+não é aprendida direito com a obs_v1. A posição do *meu* jogador não é uma feature: a MLP precisa
+multiplicar o one-hot do ativo pelas 5 posições. Com 14 features egocêntricas (`obs_v2`: minha
+posição e velocidade, bola e gol relativos, posse, adversário mais próximo) o acerto sobe 8 pontos e
+o saldo estocástico vai de −0,95 a 0,00. Ainda falta muito para os +2,73 do professor: erro composto
+e o chute, que é raro.
+
+**Decisão.** `obs_versao: 2` implementada em todo o caminho (features numpy e torch testadas bit a bit,
+ambiente, PPO, avaliação, exportação). Hipóteses `b1_obs_v2` e `b2_tpl_bc1_v2` / `b2_tpl_ppo1_v2`.
+
+## 2026-10-31 — modelo de mundo: o MPC com modelo aprendido destrói a política; com o simulador, melhora
+
+**O que foi rodado.** `python -m treino.mundo tudo --politica runs/cpu_B_ppo_bc/melhor.pt` (384 mil
+transições de 128 partidas da política B com 10% de ações aleatórias; MLP 3×512; 15 épocas; ~90 s no
+total) e `python -m treino.mundo oraculo` (MPC com o próprio cuju como modelo, via
+`get_state`/`set_state`). Todos os MPC jogam as mesmas 32 partidas (seed 4242).
+
+Erro em malha aberta (posição da bola, unidades do campo): modelo × velocidade constante = 0,008 ×
+0,004 (h=1), 0,041 × 0,044 (h=5), 0,106 × 0,167 (h=16), 0,261 × 0,606 (h=50). Em jogo corrido, num
+passo, o modelo erra **4–18× mais que a física ingênua** (mediana 0,00107 × 0,00025 nos jogadores). As
+reposições (2,4% das transições, saltos de até 1 unidade) dominam a MSE. O acerto de quem tem a bola
+cai de 96% (h=1) para 73% (h=16) e 56% (h=50). A versão **residual** (prevê a correção à física, MSE
+só em jogo corrido) melhora o passo único 2,6–3×, mas não o MPC.
+
+| planejador (32 partidas × IA) | saldo | gols | V/E/D | decisões trocadas |
+|---|---|---|---|---|
+| política pura (B) | +0,56 | 2,25–1,69 | 21/8/3 | — |
+| MPC modelo aprendido H=4 / 8 | −1,62 / −1,62 | 0,00–1,62 | 0/8/24 | 87% / 88% |
+| MPC modelo residual H=4 / 8 / 16 | −1,44 / −2,09 / −1,56 | ~0–1,5–2,1 | ~0/5/27 | ~89% |
+| MPC residual + margem 0,05, H=8 / 16 | −0,59 / −1,19 | 0,72–1,31 / 0,50–1,69 | 4/13/15 / 2/8/22 | **0,9% / 1,5%** |
+| **MPC oráculo** H=4 | −1,59 | 0,03–1,63 | 0/5/27 | 36% |
+| **MPC oráculo** H=8 | −0,28 | 1,09–1,38 | 11/7/14 | 17% |
+| **MPC oráculo** H=16 | **+1,06** | **2,47–1,41** | **23/8/1** | 15% |
+
+**O que os números mostraram.** (1) **Com um modelo perfeito e horizonte de 1,6 s, planejar melhora o
+agente** (+1,06 × +0,56): a ideia funciona. (2) Com horizonte curto, até o oráculo piora, porque o
+crítico do PPO não julga bem consequências de 0,4 s. **O valor é o elo fraco em horizonte curto.**
+(3) O modelo aprendido engana o planejador: mesmo trocando só 0,9% das decisões (margem), o saldo cai
+de +0,56 para −0,59. As poucas trocas "confiantes" são justamente os lances em que o modelo mais erra
+(maldição do otimizador). O custo foi 0,7–2,9 ms por decisão com o modelo aprendido (cabe nos 20 ms
+da arena) e 22–37 ms com o oráculo (não cabe, e a arena não tem o cuju).
+
+**Decisão.** Bateria `b4` reorientada: oráculo com 64 partidas e margem, e modelo aprendido com margem.
+Próximo passo de maior valor, ainda sem código: **destilar as escolhas do MPC-oráculo (H=16) na
+política** (iteração de especialista, estilo AlphaZero). Isso leva o ganho do planejamento para uma
+rede barata e dispensa o modelo aprendido. Para o modelo aprendido: ensemble com incerteza (não trocar
+onde ele não sabe), treino com perda em vários passos, dados com mais diversidade de ação (chutes e
+passes) e modelo por entidades.
+
+## 2026-10-31 — GRF original × cuju nesta máquina (medição limpa)
+
+`experimentos/scripts/sonda_grf.py` (Docker, GRF real, 1 processo): **568 passos/s com 4 agentes**,
+586 com 1. `sonda_velocidade.py` com a máquina parada: cuju **3.687 passos/s em 1 thread (6,5×)** e
+**19.865 com 10 threads e 160 partidas**. O treino PPO completo rende ~7.100–7.400 passos/s (a
+atualização da rede consome ~45%).
+
+## 2026-11-01 — repositório organizado para o grupo e para as 4090
+
+**O que motivou.** O repositório vai ser lido pelos outros 3 membros da equipe antes de mandarmos as
+baterias para as 4090, e o código vai chegar às máquinas por `git clone`.
+
+**O que foi feito.**
+- **Material de outras atividades da disciplina apagado** (scripts de figuras, config, módulos e
+  resultados que não eram deste projeto).
+- **`README.md` reescrito** como porta de entrada do grupo: estado atual, instalação dos dois
+  ambientes (treino com o cuju, arena com o Docker), comandos e regras do grupo.
+- **`requirements-treino.txt`** com versões fixas (cuju 0.1.0, torch 2.15.0, numpy 2.5.4, pyyaml
+  6.0.3, wandb 0.31.0). O `remoto/setup.sh` usa esse arquivo.
+- **`meta.json` em todo run** (`treino/meta.py`): commit do git, mudanças não commitadas, máquina,
+  GPU, versões e comando. O commit também vai para a config do W&B.
+- **Projeto do W&B público** (`fredrelvas-ceia/gfootball-projeto`, acesso `USER_READ`, criado pela API).
+  Conferido com uma consulta anônima à API GraphQL, que devolve o projeto, enquanto um projeto
+  privado da mesma entity devolve `null`.
+- **Fluxo das 4090 decidido:** código por git, bateria num `tmux` na própria máquina, resultados de
+  volta por `rsync`, operação a partir do Mac por `ssh`. Motivo: o Mac dorme e derruba processos
+  presos à sessão, e cada run fica ligado a um commit (`remoto/README.md`).
+- `CLAUDE.md` atualizado: o Claude escreve o código direto; equipe de 4 com nomes em aberto.
+
+**Verificado.** `python -m treino.testes` (features v1 e v2 bit a bit, reconstrução da obs), imports
+de todos os módulos, dry-run das 7 baterias (61 runs + 5 do teste local), `bash -n` dos scripts,
+`docker compose config`. O caminho do W&B no `ppo.py` foi testado em modo offline.
+
+**Próximo.** Primeiro commit e push (Fred).
+
+## 2026-11-01 — o v0 jogando "de verdade": vídeos, mais partidas e um impasse
+
+**O que foi rodado.** O modelo B (`runs/cpu_B_ppo_bc/melhor.pt`) exportado como `teams/v0` (time
+`anticuju-v0`, probe 800/800). Na arena (GRF original), sem vídeo: 20 partidas contra a IA
+(`relatorio/arena/v0/v0_x_ia_20.txt`) e 10 contra o template (`v0_x_template_10.txt`). Com vídeo
+(`bash experimentos/scripts/video_partida.sh`): 1 partida contra cada um, mp4 em `relatorio/video/`
+(locais, fora do git; em 02/11 o 3–6 contra o template foi para o Google Drive, com link no README) e folhas de contato `folha.png` (12 quadros, um a cada 25 s de vídeo).
+
+**O que os números mostraram.**
+- Contra a IA: **7V 4E 9D (34–38)** nas 20 novas; somando as 10 de 31/10, **11V 7E 12D em 30
+  (57–59), saldo −0,07 por partida** — empate técnico com a IA no motor real, em jogos abertos (~2 gols
+  de cada lado). No cuju o mesmo checkpoint marcou +1,00 em 32 partidas: era o MELHOR de 25
+  avaliações, e escolher o máximo de avaliações ruidosas infla o número (viés de seleção). A medida
+  honesta do v0 é a da arena.
+- Contra o template: **0V 0E 10D (34–75), −4,1 por partida.**
+- Vídeos: 0–1 contra a IA e 3–6 contra o template.
+- **Impasse visto no vídeo contra a IA:** de 18:01 a 36:01 do relógio de jogo a cena é idêntica — um
+  jogador com a bola na entrada da nossa área, um nosso parado ao lado, ninguém se mexe. Medido no
+  cuju (32 partidas, v0 × IA): a bola fica **imóvel com o adversário em 13,4% de todos os passos**
+  (com a gente, 0,3%); em 7 de 32 partidas há trechos ≥ 30 s seguidos, o maior de 2.258 passos
+  (3,8 min). A IA a 0,05 não chuta e o nosso agente não disputa a bola: para o PPO o impasse é
+  "seguro" (não custa gol), mas desperdiça tempo de ataque.
+
+**Decisão.** O motivo observado foi anotado na hipótese `b1_shaping` (recompensa de posse). Script
+de vídeo criado (o `xvfb-run` trava dentro do contêiner; o script sobe o Xvfb à mão) e a imagem da
+arena ganhou `moviepy` (o `imageio` do `--video`, como na imagem oficial) e `xvfb`. Depois os dados de acesso às 4090 e `remoto/setup.sh`.
+
+## 2026-11-01 — repositório autocontido: imagem própria da arena
+
+**O que motivou.** O repositório tem de ser só deste projeto, sem depender de outros repositórios
+nem citar outras atividades da disciplina. A arena era montada a partir de um checkout externo do
+framework da disciplina, ao lado desta pasta.
+
+**O que foi feito.**
+- **`docker/Dockerfile.arena`** (serviço `arena` no `docker-compose.yml`, imagem
+  `anticuju-arena:latest`, 2,8 GB): GRF compilado no commit `3d9e754` (o mesmo do cuju), a pasta
+  `arena/` do repositório oficial do professor **fixada no commit `6729aa1`** (o código que a
+  correção roda; a origem fica gravada em `/opt/arena/ORIGEM`) e numpy 2.2.6, torch 2.9.1 CPU e
+  pyyaml 6.0.3, as versões que a imagem oficial oferece aos agentes. O `.dockerignore` deixa só
+  `docker/` no contexto do build.
+- `referencia/` reduzida aos 4 documentos do futebol (enunciado, ambiente, arena, regras), com a
+  origem oficial no cabeçalho e um `LEIAME.md`.
+- `CLAUDE.md` reescrito sem referências externas; `.env.example` do projeto; o `treino.ppo` passou a
+  ler o `.env` (antes só o lançador lia), com o `.env` valendo sobre o shell.
+
+**Verificado.** Build em 1 min 29 s (camadas de sistema já em cache). `arena.check` dá **PASS** com a
+imagem nova para o `my_team/` (template), para o B (`teams/cpu_cpu_B_ppo_bc`, probe 800/800) e para
+o BC do template com `obs_v2` (probe 200/200). Com `WANDB_PROJECT=projeto-errado` exportado no shell,
+o `ppo.py` usou o projeto do `.env`.
+
+**Depois, no mesmo dia.** `referencia/` passou para o `.gitignore`: as cópias ficam só locais, e os
+arquivos versionados (README, CLAUDE.md) apontam para os documentos oficiais do professor no mesmo
+commit da arena. A imagem antiga da arena foi apagada do Docker. Motivo de tudo isto, nas palavras
+do Fred: organizar o trabalho final como uma entrega própria, separada das atividades menores do
+semestre — não ignorar o repositório delas.
+
+**Próximo.** Primeiro commit e push (Fred).
+
+## 2026-11-01 — registro completo, especialistas (b5) e o ciclo de gerações
+
+**O que motivou.** Três pedidos do Fred: (1) tudo o que as baterias testam tem de ficar registrado,
+para saber o que foi tentado e repetir ou descartar com base nos gráficos; (2) a ideia de treinar um
+time defensivo e um ofensivo e usá-los como adversários; (3) o self-play que "vai sempre melhorando"
+a partir do melhor resultado das baterias.
+
+**O que foi feito.**
+- **Registro.** O lançador grava `hipotese.json` em cada run (bateria, hipótese, mudanças, YAML,
+  hora). `bateria` e `hipotese` também vão para o `meta.json` e para o W&B (runs agrupados por
+  bateria, hipótese nas notas). A avaliação periódica passou a medir **comportamento**: posse, bola
+  parada com cada time, maior impasse, território, chutes e passes de quem está com a bola. O
+  `resumir` mostra hipótese e comportamento no **fim** do run (o "melhor" tem viés de seleção) e, com
+  `--diario`, escreve um rascunho de entrada aqui.
+- **Adversários de outros runs** no `ppo.py`: `pool_fixos` (redes fixas, inclusive com outra versão
+  de observação), `pool_p_fixos`, `avaliar_contra` e `criterio_melhor` (ia/template/soma).
+- **`baterias/b5_estilos.yml`:** defensor (gol sofrido ×3, gol marcado 0,2, posse +, perder a bola −),
+  atacante (só gols, sofrer não custa, checkpoints ×2, avanço), uma rodada de coevolução, o principal
+  (pool com os 4 + snapshots, 20% template, 30% IA) e um controle sem especialistas.
+- **`baterias/geracoes.py` + `geracoes.yml`:** ciclo treinar → portão → promover → repetir. O portão
+  roda no cuju: confronto dos dois lados contra o campeão atual (IC 95% tem de ficar acima de zero)
+  e contra cada campeão anterior (saldo ≥ 0), e não pode piorar mais que 0,25 contra o template nem
+  contra a IA. Usa o `final.pt` dos candidatos. Gera `estado.json` (retomável), `historico.csv`,
+  `RELATORIO.md` e, com `--diario`, uma entrada por geração.
+
+**Verificado (no Mac, em miniatura).**
+- PPO com pool fixo misturando uma rede `obs_v1` e uma `obs_v2`: o adversário trocou a cada update
+  entre os dois fixos e os snapshots próprios.
+- `b5` inteira pelo lançador: especialistas → coevolução → principal e controle, com as dependências
+  e os caminhos entre runs.
+- Gerações: caminho de promoção (2 gerações, o pool da 2ª com os campeões g000 e g001), caminho de
+  reprovação com o portão de verdade (motivos registrados) e retomada.
+
+**Incidente.** No 1º teste da b5 em miniatura esqueci de trocar `device`/`wandb` da `gpu_base`. Três
+runs falharam e chegaram a ser criados no projeto público do W&B; foram apagados pela API e o
+projeto voltou a ficar vazio.
+
+`runs/campeao.pt` no Mac = v0 (provisório, para os testes).
+
+## 2026-11-01 — repositório privado; posse, disputa e o "jogo físico" medidos
+
+**Repositório.** `github.com/FredRelvas/anticuju` passou a **privado** (ainda vazio). O Fred vai
+convidar os membros como colaboradores. Na máquina remota, o clone precisa de credencial (deploy
+key só de leitura recomendada, ver `remoto/README.md`). O projeto do W&B continua público, e o link
+foi para o topo do README.
+
+**Métricas novas na avaliação** (`treino/avaliacao.py`), além da posse de cada time:
+- **bola sem dono** dividida em *em voo* (> 0,5 m de altura ou > 8 m/s), *disputada* (no chão, com um
+  jogador de cada time a < 2 m) e *solta*;
+- **disputa física**: um de cada time a < 2 m da bola, com ou sem dono;
+- **pressão** sobre a posse de cada lado;
+- **trocas de posse** por partida e **duração média** das posses de cada time.
+
+Conferido: posse nossa + deles + sem dono = 1, e em voo + disputada + solta = sem dono.
+
+**v0 (`runs/campeao.pt`), 32 partidas no cuju contra cada adversário:**
+
+| | x IA | x template |
+|---|---|---|
+| posse nossa / deles / sem dono | 25% / 48% / 27% | 26% / 48% / 26% |
+| sem dono: em voo / disputada / solta | 20% / 0,4% / 6,5% | 16% / 1,1% / 9,0% |
+| disputa física | 5,5% | 13,8% |
+| nossa posse sob pressão / a deles sob pressão | 14,5% / **2,9%** | **37,6%** / 6,3% |
+| trocas de posse por partida | 17 | 34 |
+| duração média da posse: nossa / deles | 11 s / **22 s** | 6,6 s / 10,7 s |
+| chutes / passes por partida (de quem está com a bola) | 21 / 0,1 | 37 / 1,3 |
+
+**O que isso mostra.** Contra a IA quase não há jogo físico (disputa em 5,5% do tempo), e o v0
+**não pressiona**: quando a IA tem a bola, em só 2,9% do tempo há um jogador nosso a menos de 2 m
+dela. Por isso as posses dela duram 22 s em média e aparece o impasse do vídeo. Contra o template o
+jogo é bem mais disputado (13,8%, 34 trocas de posse por partida) e é o v0 que sofre pressão (37,6%
+da nossa posse). O v0 chuta muito e quase não passa: é um time de chutador solitário. (O saldo deste
+teste, +1,00 contra a IA, usa as mesmas seeds da avaliação que escolheu o checkpoint, então tem viés
+de seleção; a medida honesta é a da arena, −0,07.)
+
+## 2026-11-01 — portabilidade: rodar fora das 4090 (Windows, RTX 50)
+
+**O que motivou.** Um amigo do Fred com uma RTX da série 50 no Windows talvez rode baterias. O
+modelo exato ainda não foi confirmado (02/11); o roteiro vale para qualquer RTX 50, porque todas são
+sm_120 e só a memória muda.
+
+**O que foi verificado e feito.**
+- **4090 + Ubuntu:** o wheel do cuju traz kernels para sm_89, e o `remoto/setup.sh` vale como está.
+- **RTX 50 (sm_120):** o wheel do cuju 0.1.0 só traz kernels de 7.5/8.0/8.6/8.9 (sem PTX) e falha com
+  "no kernel image". O cuju precisa ser compilado do código-fonte com CUDA ≥ 12.8 e passar no
+  `cuju.check --long` e no `pytest`. O torch tem de ser uma build CUDA ≥ 12.8.
+- **Windows:** o torch do PyPI é só CPU (instalar a build CUDA do pytorch.org antes), os scripts `.sh`
+  não rodam, e no WDDM a memória a mais da GPU transborda para a RAM (~10× mais lento). Recomendado o WSL2.
+- **Bug de portabilidade corrigido:** 44 `open()` de texto do nosso código não fixavam a codificação.
+  No Windows o padrão é cp1252, e os YAML/JSON/diário com acentos sairiam embaralhados ou quebrariam.
+  Agora todos usam `encoding="utf-8"`, e o lançador força `PYTHONUTF8=1` nos runs. Testes, lançador,
+  `resumir`, exportação (probe 800/800) e ciclo de gerações verificados de novo depois da mudança.
+- Roteiro em `remoto/README.md`, seção "Outras máquinas". A chave do W&B não sai do grupo: o amigo
+  roda com `WANDB_MODE=offline` e manda a pasta do run.
+
+## 2026-11-02 — revisão para o primeiro commit
+
+**O que motivou.** Revisão de tudo o que vai para o GitHub antes de convidar o grupo.
+
+**O que foi verificado.** 84 arquivos (4,4 MB) copiados sozinhos para uma pasta limpa: `treino.testes`
+passa, a sintaxe de todos os `.py`/`.sh`/`.yml` está ok e o `--dry-run` das 7 baterias monta todos os
+comandos. Nenhuma chave, caminho local ou e-mail nos arquivos. `arena.check my_team`: **PASS** (7–0
+contra `random`, 5–3 contra a IA, `act` médio 0,01 ms).
+
+**O que mudou.**
+- **Dados da preparação: só o mínimo vai para o git** (`relatorio/dados/preparacao/`, 0,8 MB, 3
+  arquivos): o `v0.pt`, porque o enunciado pede o agente final contra as versões anteriores, e o
+  `avaliacao.csv` do A e do B, as curvas de "PPO do zero × imitação + PPO" para redesenhar a figura no
+  relatório final. Primeiro copiei tudo (CSVs, resumos e logs de todos os runs, 47 arquivos, 1,8 MB),
+  mas o Fred pediu para não inflar o repositório: o resto já está aqui no diário em forma de números, e
+  os runs completos continuam no `runs/` do Mac. Regra que ficou: tentativa se registra no diário;
+  arquivo só entra em `relatorio/dados/` se sustentar uma figura ou tabela do relatório que o diário não
+  substitui.
+- **Vídeo:** o do v0 perdendo de 3–6 para o template, que ilustra até onde chegamos, foi para o
+  Google Drive do Fred (8 MB a menos no git), com miniatura clicável no fim do README. As folhas de
+  contato e o vídeo contra a IA ficam locais.
+- **Mais 12 arquivos fora do git** (continuam no Mac): os `check_*` da arena (só dizem PASS e probe
+  800/800, já anotados aqui), o `entrants.json`/`excluded.json` do torneio, o `relatorio/tempo_estimado.json`
+  (os marcos já estão neste diário) e 2 figuras que o relatório da preparação não usa. O `.gitignore`
+  passou a ignorar `check_*`, `entrants.json` e `excluded.json` em `relatorio/arena/`, e o
+  `figuras_preparacao.py` deixou de gerar as 2 figuras.
+- **`CLAUDE.md` para quem estiver operando**: qualquer um dos 4 pode usar o Claude Code no repositório,
+  e as regras de trabalho (git só quando a pessoa pedir, commits sem co-autoria) valem para todos.
+- **Este diário ganhou o índice "Em uma tela"**: o Fred notou que, do jeito que estava, ninguém do
+  grupo ia ler. Os rascunhos automáticos (`baterias.resumir --diario`, `baterias.geracoes --diario`)
+  passaram a ser curtos, com a tabela completa em `relatorio/dados/<bateria>/`, e acrescentam a linha
+  do índice sozinhos.
+- O amigo com placa da série 50: o roteiro de `remoto/README.md` vale para qualquer RTX 50 (todas
+  sm_120); só muda a memória.
+- **Fluxo para um colaborador com outra GPU** (o amigo do Fred, RTX 5070 Ti de 16 GB, Windows com
+  WSL2). Ele vai entrar no repositório para rodar baterias, e a ideia é que só precise rodar comandos:
+  - o `remoto/setup.sh` detecta a capacidade da placa e, fora do wheel (sm_120), confere o nvcc ≥ 12.8,
+    compila o cuju `v0.1.0` para ela e roda o `cuju.check --long` e o pytest do cuju;
+  - sem chave do W&B na máquina, o `treino.ppo` grava offline dentro do run (`wandb.init(dir=pasta)`;
+    testado num clone sem chave: `runs/<b>/<run>/wandb/offline-run-*`);
+  - `baterias.empacotar` gera um `.tar.gz` sem checkpoints periódicos nem `retomada.pt` (nem links);
+    `baterias.receber` extrai em `runs/` sem sobrescrever run terminado e sobe as curvas com
+    `wandb sync`. Testado ida e volta (o `wandb sync` não foi testado, para não criar runs no projeto
+    público);
+  - `baterias.lancar --set chave=valor` vale para todos os runs de PPO (ex.: `n_envs=2048`) e fica no
+    `hipotese.json`.
+
+  **Não testado:** o caminho da compilação do cuju numa RTX 50 (não há uma aqui). A primeira execução
+  do `setup.sh` na máquina dele é o teste.

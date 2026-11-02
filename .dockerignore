@@ -1,0 +1,4 @@
+# O contexto do build é a raiz do repo, mas a imagem só usa docker/Dockerfile.arena.
+# Sem isto o Docker enviaria .venv/, runs/ e teams/ (centenas de MB) a cada build.
+*
+!docker/

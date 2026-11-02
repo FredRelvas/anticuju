@@ -1,0 +1,5 @@
+[8/10] builtin 1-3 cpu_cpu_B_ppo_bc  (seed 1013353356, 3001 steps)
+[9/10] cpu_cpu_B_ppo_bc 4-3 builtin  (seed 1454566125, 3001 steps)
+[10/10] builtin 2-1 cpu_cpu_B_ppo_bc  (seed 764983676, 3001 steps)
+
+cpu_cpu_B_ppo_bc: 4 W  3 D  3 L   goals 23-21

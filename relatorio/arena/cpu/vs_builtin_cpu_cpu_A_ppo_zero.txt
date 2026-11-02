@@ -1,0 +1,5 @@
+[8/10] builtin 0-0 cpu_cpu_A_ppo_zero  (seed 1066972117, 3001 steps)
+[9/10] cpu_cpu_A_ppo_zero 0-0 builtin  (seed 2075981187, 3001 steps)
+[10/10] builtin 1-1 cpu_cpu_A_ppo_zero  (seed 1192893102, 3001 steps)
+
+cpu_cpu_A_ppo_zero: 0 W  7 D  3 L   goals 1-5

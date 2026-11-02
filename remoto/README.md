@@ -1,0 +1,190 @@
+# Trabalhar nas máquinas com RTX 4090 (SSH)
+
+## O fluxo combinado
+
+**O código vai por git, roda na máquina dentro de um `tmux`, e os resultados voltam por `rsync`.**
+
+```
+ Mac (ou qualquer um do grupo)                   máquina com 4090
+ ─────────────────────────────                   ────────────────
+ git commit + git push      ──── GitHub ────►    git pull
+                                                 tmux: python -m baterias.lancar baterias/bN.yml
+ rsync (CSV, JSON, .pt finais) ◄──────────────   runs/<bateria>/<run>/
+ bash baterias/avaliar_arena.sh  (GRF real)
+```
+
+Por que não rodar "daqui" (um `ssh maquina python ...` preso ao terminal):
+
+- **O treino não pode depender do Mac.** Se ele dormir (dormiu duas vezes em 31/10) ou a conexão
+  cair, um processo preso à sessão SSH morre junto. Dentro do `tmux`, na máquina, ele continua.
+- **Cada run fica ligado a um commit.** O `meta.json` de cada run grava o hash e marca o run como
+  "sujo" se havia mudança não commitada. É o "runs identificados" que o relatório exige.
+- **O grupo vê e participa.** Qualquer um dos 4 pode dar `git pull` e lançar ou acompanhar uma bateria.
+
+Os dois jeitos não se excluem. Do Mac dá para (e o Claude Code consegue) **operar a máquina por
+comandos `ssh`** (atualizar o código, abrir a bateria num `tmux`, ler os logs, trazer os
+resultados), enquanto os processos vivem e morrem lá.
+
+**Plano B, para iterar rápido sem commitar cada correção:** sincronize a árvore de trabalho com
+`rsync -av --exclude runs/ --exclude .venv/ --exclude teams/ --exclude .git/ ./ maquina:anticuju/`.
+Os runs saem marcados como sujos no `meta.json`. Antes de qualquer resultado ir para o relatório,
+commite e rode de novo a partir do commit.
+
+## O que perguntar ao professor antes
+
+- SO, driver NVIDIA e versão do CUDA. O cuju 0.1.0 pede torch ≥ 2.3 com CUDA, e o wheel traz o
+  kernel para sm_89 (a 4090).
+- Python puro com `uv`/venv (o caminho deste setup) ou Docker com `nvidia-container-toolkit`.
+- Se a GPU é **exclusiva** ou compartilhada. Cada processo do cuju reserva ~8,9 GiB da 4090 só para
+  os kernels (ver `baterias/README.md`).
+- Limite de sessão, se dá para usar `tmux`, disco persistente para `runs/`.
+- Saída para a internet (GitHub, PyPI, W&B). Sem PyPI, leve um wheelhouse
+  (`uv pip download -r requirements-treino.txt`).
+
+## Atalho de SSH (no Mac de cada um)
+
+```
+# ~/.ssh/config
+Host rl4090
+    HostName <endereço que o professor passar>
+    User <usuário>
+    IdentityFile ~/.ssh/id_ed25519
+    ControlMaster auto                  # reaproveita a conexão: comandos seguidos sem novo login
+    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlPersist 4h
+    ServerAliveInterval 60
+```
+
+## Acesso ao repositório (ele é privado)
+
+A máquina remota precisa de uma credencial do GitHub para o `git clone`/`git pull`. Escolha uma:
+
+- **Deploy key só de leitura** (recomendado numa máquina compartilhada): `ssh-keygen -t ed25519 -f
+  ~/.ssh/anticuju -N ""` na máquina, e cadastre o `.pub` em *Settings → Deploy keys* do repositório
+  (sem permissão de escrita). Clone com `git clone git@github.com:FredRelvas/anticuju.git`, usando
+  `GIT_SSH_COMMAND="ssh -i ~/.ssh/anticuju"` ou uma entrada no `~/.ssh/config` da máquina.
+- **Token pessoal de curta duração**, só com leitura deste repositório (*fine-grained token*), usado
+  no `git clone https://<token>@github.com/...`. Apague-o depois e não o deixe no histórico do shell.
+- **`gh auth login`** na máquina, só se ela for de uso exclusivo seu.
+
+Não deixe credencial com permissão de escrita numa máquina que outros usam.
+
+## Primeira sessão
+
+```bash
+ssh rl4090
+git clone https://github.com/FredRelvas/anticuju.git && cd anticuju
+bash remoto/setup.sh                      # venv com versões fixas, cuju.check na GPU, testes, vazão crua
+exit
+scp .env rl4090:anticuju/.env             # do Mac: chave do W&B (nunca commitar)
+ssh rl4090 'cd anticuju && tmux new -d -s b0 "source .venv/bin/activate && python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1"'
+```
+
+## No dia a dia
+
+```bash
+ssh rl4090 'cd anticuju && git pull'                                    # código novo
+ssh rl4090 'cd anticuju && tmux new -d -s b1 "source .venv/bin/activate && python -m baterias.lancar baterias/b1_ppo.yml --gpus 0 --por-gpu 2"'
+ssh rl4090 'cd anticuju && cat runs/b1_ppo/status.json && nvidia-smi'   # andamento
+ssh rl4090 'cd anticuju && tail -3 runs/b1_ppo/logs/b1_ref_s1.log'      # um run
+ssh -t rl4090 tmux attach -t b1                                         # entrar na sessão (Ctrl-b d sai)
+```
+
+As curvas também aparecem no W&B (projeto público
+[fredrelvas-ceia/gfootball-projeto](https://wandb.ai/fredrelvas-ceia/gfootball-projeto)), desde
+que a máquina tenha internet. Elas são logadas com a chave do `.env` que estiver lá.
+
+## Trazer resultados para o Mac
+
+`runs/` é ignorado pelo git. Das 4090 os resultados voltam por `rsync`, só com CSV, JSON, YAML e os
+`.pt` finais; os checkpoints intermediários ficam na máquina. (De máquina sem SSH com o Mac, como o PC
+de um colaborador, voltam por pacote: `baterias.empacotar` / `baterias.receber`, seção "Outras
+máquinas".)
+
+```bash
+rsync -av --include='*/' --include='*.csv' --include='*.json' --include='*.yml' \
+      --include='melhor.pt' --include='final.pt' --include='bc.pt' --exclude='*' rl4090:anticuju/runs/b1_ppo/ runs/b1_ppo/
+python -m baterias.resumir runs/b1_ppo --diario      # tabela em relatorio/dados/b1_ppo/ + rascunho no diário
+bash baterias/avaliar_arena.sh b1 runs/b1_ppo/<melhor_run>/melhor.pt ...
+```
+
+## Regras que valem lá também
+
+- Tempo de relógio que vai para o relatório vem de run **sozinho na GPU**. Anote em
+  `experimentos/DIARIO.md` se havia outros processos (`nvidia-smi`).
+- Máquina compartilhada entre os 4 do grupo (ou com outras equipes): combinar quem usa qual GPU e
+  usar `--por-gpu 1` se houver dúvida sobre memória.
+- O `.env` com a chave do W&B nunca vai para o git nem para log.
+
+## Outras máquinas (ex.: Windows com uma RTX da série 50)
+
+O código de treino é Python puro (torch + cuju), sem nada específico de Linux. Os scripts `.sh`
+(setup, arena, baseline) precisam de bash. O que muda de máquina para máquina é a **instalação do
+cuju**:
+
+| Placa | O que o cuju precisa |
+|---|---|
+| RTX 20/30/40 (sm_75/86/89), A100, L4, T4 | o wheel do PyPI funciona direto (`uv pip install -r requirements-treino.txt`; no Windows, o torch CUDA antes, ver abaixo) |
+| **RTX 50** (Blackwell, sm_120), H100 (sm_90), B200 | **compilar o cuju do código-fonte**: o wheel não traz kernels para essas placas e falha com "no kernel image is available for the device" |
+| qualquer máquina, sem GPU | `device=cpu`: o wheel funciona em qualquer CPU x86-64 com AVX2 (ou Arm) |
+
+**Caminho recomendado no Windows: WSL2 com Ubuntu.** O `remoto/setup.sh` detecta a placa e, se ela
+não estiver no wheel (RTX 50), compila o cuju sozinho e roda o autoteste longo. Antes, uma vez:
+
+```bash
+# no Windows: driver NVIDIA recente (CUDA 12.8 ou mais novo). No Ubuntu do WSL2: NÃO instale driver
+# NVIDIA, só o CUDA toolkit "WSL-Ubuntu" da NVIDIA (12.8 ou mais novo) e as ferramentas de compilação.
+sudo apt install -y build-essential cmake git
+```
+
+Depois, o roteiro inteiro de um colaborador:
+
+```bash
+git clone https://github.com/FredRelvas/anticuju.git && cd anticuju    # aceitar o convite do repo antes
+bash remoto/setup.sh            # ~10-20 min: instala, compila o cuju, autotestes, sonda de vazão
+# -> mande a saída do setup (as últimas ~40 linhas) para o grupo e espere o OK antes de treinar
+
+tmux new -s bateria             # o treino sobrevive a fechar o terminal (volta com: tmux attach -t bateria)
+source .venv/bin/activate
+python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1
+python -m baterias.empacotar runs/b0_infra     # gera resultados/b0_infra__<máquina>__<data>.tar.gz
+# -> mande o .tar.gz para o grupo (Drive, WeTransfer...). Depois, as baterias que o grupo combinar:
+python -m baterias.lancar baterias/b2_imitacao.yml --gpus 0 --por-gpu 1 [--somente run1 run2 ...] [--set n_envs=2048]
+python -m baterias.empacotar runs/b2_imitacao
+```
+
+- **`--somente`**: o grupo divide os runs entre as máquinas, e cada um roda só os seus (dois
+  computadores rodando o mesmo run é trabalho jogado fora; o `receber` não sobrescreve).
+- **`--set n_envs=2048`**: só se a placa tiver pouca memória (vale para todos os runs de PPO e fica
+  gravado no `hipotese.json`). Na `b0_infra`, que mede justamente a vazão por `n_envs`, não use.
+- **Se o treino cair** (PC desligou, erro): rode o mesmo comando de novo. Run terminado é pulado, e
+  run interrompido continua do último `retomada.pt`.
+- **Quem recebe o pacote** (quem tem a chave do W&B): `python -m baterias.receber <arquivo>` põe os
+  runs em `runs/`, sobe as curvas offline para o W&B do grupo e diz o próximo passo
+  (`baterias.resumir`). Os resultados **não são commitados**: `runs/` fica fora do git, e o que sustenta
+  o relatório vai para `relatorio/dados/` depois da análise.
+
+**Windows nativo** também funciona para os módulos Python (`treino.ppo`, `baterias.lancar`,
+`baterias.geracoes`), com o torch CUDA instalado **antes** do cuju (`--index-url .../cu128`, porque o
+torch padrão do PyPI no Windows é só CPU) e o cuju compilado com o MSVC do Visual Studio 2022. Os
+scripts `.sh` não rodam ali. Prefira o WSL2.
+
+**Cuidados nessa máquina:**
+- **Memória:** as RTX 50 vão de 8 GB (5050, 5060) a 32 GB (5090); a 5070 tem 12 GB e a 5070 Ti e a
+  5080 têm 16 GB. Confira com `nvidia-smi`. A rede é minúscula (MLP 256×256, ~0,1M parâmetros); quem
+  ocupa a memória é o simulador. O cuju reserva, uma vez por processo, a memória local dos kernels
+  para todas as threads que a GPU roda ao mesmo tempo, então ela cresce com o número de SMs, não com
+  os GB da placa: ~8,9 GiB na 4090 (128 SMs), uns ~5 GiB estimados numa 5070 Ti (70 SMs). Some
+  ~0,37 MiB por partida (1,5 GiB com 4.096), o buffer do rollout (~0,6 GiB) e o contexto do torch.
+  Use `--por-gpu 1` e `n_envs` de 2.048 a 4.096 (`--set n_envs=2048`); com 8 GB, comece por 1.024.
+  O número exato sai antes de criar o lote: `cuju.memory_estimate(...)` e o atributo
+  `local_memory_bytes` do resultado. No Windows e no WSL2, memória a mais **transborda
+  para a RAM** em vez de dar erro, e o treino fica ~10× mais lento: se aparecer um `UserWarning` do
+  cuju sobre memória, ou "memória compartilhada da GPU" > 0 no Gerenciador de Tarefas, reduza `n_envs`.
+- **W&B:** a chave do grupo não sai do grupo. Sem chave na máquina (sem `.env` nem `wandb login`), o
+  `treino.ppo` grava as curvas **offline** dentro de cada run, sozinho; o `baterias.empacotar` as leva
+  junto e o `baterias.receber` as sobe.
+- **Tempo:** a vazão de outra placa não é comparável à da 4090. O `meta.json` de cada run grava a GPU.
+  Para o relatório, tempos só de runs na mesma máquina.
+- **Resultados:** o cuju garante o mesmo jogo bit a bit em qualquer placa **depois** de passar no
+  `cuju.check --long`. Então as curvas por passo de treino são comparáveis com as das 4090.
