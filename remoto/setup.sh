@@ -8,12 +8,17 @@
 # O wheel do cuju 0.1.0 traz kernels só para sm_75/80/86/89 (RTX 20/30/40, T4, A100, L4). Em outra
 # placa (RTX 50 = sm_120, H100 = sm_90) este script compila o cuju do código-fonte para ela e roda o
 # autoteste longo, que tem de passar antes de qualquer treino.
+#
+# Máquina com mais de uma GPU: escolha a placa pelo número do nvidia-smi (de preferência a que NÃO
+# tem o monitor), ex.: CUDA_VISIBLE_DEVICES=1 bash remoto/setup.sh
 set -euo pipefail
+export CUDA_DEVICE_ORDER=PCI_BUS_ID     # numeração do CUDA = a do nvidia-smi
 cd "$(dirname "$0")/.."
 CUJU_VERSAO=v0.1.0
 
 echo "== GPU"
-nvidia-smi --query-gpu=name,memory.total,memory.used,driver_version --format=csv
+nvidia-smi --query-gpu=index,name,memory.total,memory.used,driver_version --format=csv
+echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-(todas; o teste usa a primeira)}"
 
 echo "== uv + venv"
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -33,10 +38,13 @@ else
     export PATH="/usr/local/cuda/bin:$PATH"
     for prog in nvcc cmake g++ git; do
         command -v "$prog" >/dev/null || {
-            echo "falta '$prog'. No Ubuntu/WSL2: sudo apt install -y build-essential cmake git, e o CUDA"
-            echo "toolkit da NVIDIA (no WSL2, o pacote 'WSL-Ubuntu'; NÃO instale driver dentro do WSL)."
+            echo "falta '$prog'. No Ubuntu/WSL2: sudo apt install -y build-essential cmake git python3.12-dev,"
+            echo "e o CUDA toolkit da NVIDIA (no WSL2, o pacote 'WSL-Ubuntu'; NÃO instale driver dentro do WSL)."
             exit 1; }
     done
+    # o Triton (teste de CUDA graph do cuju) compila um módulo C contra o Python.h
+    python -c "import os, sys, sysconfig; sys.exit(not os.path.exists(os.path.join(sysconfig.get_paths()['include'], 'Python.h')))" || {
+        echo "falta o Python.h. No Ubuntu/WSL2: sudo apt install -y python3.12-dev"; exit 1; }
     NVCC=$(nvcc --version | grep -oE 'release [0-9]+\.[0-9]+' | cut -d' ' -f2)
     if [[ "$ARCH" -ge 120 && "$(printf '%s\n' 12.8 "$NVCC" | sort -V | head -1)" != "12.8" ]]; then
         echo "nvcc $NVCC: a RTX 50 (sm_120) exige CUDA 12.8 ou mais novo"; exit 1
@@ -53,8 +61,8 @@ else
     CMAKE_ARGS="-DCMAKE_CUDA_ARCHITECTURES=$ARCH" uv pip install --reinstall-package cuju "$SRC"   # alguns minutos
     echo "== autoteste LONGO do cuju (placa que o autor não verificou: tem de passar)"
     python -m cuju.check --long
-    uv pip install pytest
-    (cd "$SRC" && python -m pytest tests/ -q) || {
+    # pytest e gymnasium (extras do cuju) só para os testes, por cima do venv, sem instalar nele
+    (cd "$SRC" && uv run --no-project --with "pytest>=8" --with "gymnasium>=0.29" python -m pytest tests/ -q) || {
         echo "os testes do cuju falharam nesta placa: mande esta saída para o grupo ANTES de treinar"; exit 1; }
 fi
 python -c "import torch, cuju; print('torch', torch.__version__, '| cuda', torch.version.cuda, '|', torch.cuda.get_device_name(0), '| cuju', cuju.__version__)"
@@ -64,7 +72,6 @@ python -m treino.testes
 
 echo "== vazão crua e memória na GPU (1.024, 2.048 e 4.096 partidas)"
 python -m experimentos.scripts.sonda_velocidade --device cuda --envs 1024 2048 4096 --cenarios 5_vs_5_l4_r0
-nvidia-smi --query-gpu=memory.total,memory.used --format=csv
 
 if [[ -f .env ]] && grep -q '^WANDB_API_KEY=.\{20,\}' .env; then
     W="o W&B grava online no projeto do grupo (chave no .env)."
@@ -77,8 +84,9 @@ Pronto. $W
 Próximos passos (dentro de um tmux, para sobreviver à queda do SSH ou fechar o terminal):
   tmux new -s b0
   source .venv/bin/activate
-  python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1
+  python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1 --rotulo <placa>   # ex.: 4090, 5070ti
+(--gpus: número do nvidia-smi; com várias placas, a b0 roda numa só, sozinha, porque mede tempo.)
 Máquina sem rsync com o Mac (ex.: PC de um colaborador), ao terminar uma bateria:
-  python -m baterias.empacotar runs/b0_infra      # gera resultados/<bateria>__<máquina>__<data>.tar.gz
+  python -m baterias.empacotar runs/b0_infra_<placa>   # gera resultados/<bateria>__<máquina>__<data>.tar.gz
 e mande o arquivo para o grupo. Ordem das baterias: baterias/README.md. Roteiro: remoto/README.md.
 EOF

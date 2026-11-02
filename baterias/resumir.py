@@ -52,7 +52,8 @@ def le_run(pasta):
     r = {"nome": os.path.basename(pasta)}
     h = os.path.join(pasta, "hipotese.json")
     if os.path.exists(h):
-        r["hipotese"] = json.load(open(h, encoding="utf-8")).get("hipotese", "")
+        hj = json.load(open(h, encoding="utf-8"))
+        r["hipotese"], r["yml"] = hj.get("hipotese", ""), hj.get("yml")
     if os.path.exists(os.path.join(pasta, "resumo.json")):
         dados = json.load(open(os.path.join(pasta, "resumo.json"), encoding="utf-8"))
         if isinstance(dados, dict):          # treino.ppo; sondas/imitação gravam outras formas
@@ -135,7 +136,8 @@ def main():
         os.makedirs(destino, exist_ok=True)
         open(os.path.join(destino, "resumo.md"), "w", encoding="utf-8").write(texto)
         shutil.copy(os.path.join(a.pasta, "resumo_bateria.csv"), destino)
-        corpo = (f"**O que foi rodado.** `baterias/{bateria}.yml`, {len(runs)} runs em `runs/{bateria}/` (config, "
+        yml = next((r["yml"] for r in runs if r.get("yml")), f"baterias/{bateria}.yml")   # com --rotulo, a pasta muda
+        corpo = (f"**O que foi rodado.** `{yml}`, {len(runs)} runs em `runs/{bateria}/` (config, "
                  f"`meta.json` com o commit, `hipotese.json`, CSVs). Tabela completa: "
                  f"`relatorio/dados/{bateria}/resumo.md`.\n\n"
                  f"**O que os números mostraram.** (A PREENCHER: 2–3 frases com os números que decidem.)\n\n"

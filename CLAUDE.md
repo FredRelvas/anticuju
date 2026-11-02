@@ -285,7 +285,10 @@ e já pegou um bug real (DIARIO, 31/10).
 - **Lote grande pede muitos minibatches.** Com 4 minibatches o KL por update foi 0,001 e a política
   não saiu do aleatório (run A0); com 64, o PPO aprende. Olhe KL e clipfrac no `progresso.csv`.
 - **Cada processo do cuju na GPU reserva ~8,9 GiB da 4090** só para os kernels: no máximo 2
-  processos por GPU com 4.096 ambientes.
+  processos por GPU com 4.096 ambientes. A reserva cresce com os SMs (~5 GiB estimados na 5070 Ti),
+  e numa placa de 16 GB é 1 processo por GPU.
+- **`--gpus` segue o `nvidia-smi`** (o lançador fixa `CUDA_DEVICE_ORDER=PCI_BUS_ID`). Bateria que
+  mede a máquina (`b0_infra`) vai com `--rotulo <placa>`, para uma máquina não sobrescrever a outra.
 
 ### Da máquina e das medições
 
@@ -373,7 +376,9 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
 ## 10. Próximos passos
 
 1. ~~Primeiro commit e push~~ — feito em 02/11/2026 (`7215fb5`). O código chega às máquinas por
-   `git clone`/`git pull`; um colaborador com RTX 5070 Ti (WSL2) roda a `b0_infra` primeiro.
+   `git clone`/`git pull`. Um colaborador com **duas RTX 5070 Ti** (WSL2) passou no setup em 02/11 e
+   lançou a `b0_infra` (em `runs/b0_infra/`, antes do `--rotulo` existir; as 4090 usam
+   `--rotulo 4090`). Daí em diante, as duas placas com um run cada.
 2. **Acesso às 4090:** `bash remoto/setup.sh` e a bateria `b0_infra` (vazão real do nosso treino na
    GPU, que recalibra o orçamento de todas as outras). Roteiro em `remoto/README.md`.
 3. **`b1_ppo` e `b2_imitacao`** em paralelo, com a prioridade de `baterias/README.md`.

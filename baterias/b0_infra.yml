@@ -1,13 +1,14 @@
 bateria: b0_infra
 descricao: >
-  Primeira hora na máquina. Antes de qualquer hipótese, medir: (1) a vazão crua do cuju na 4090 por
-  tamanho de lote; (2) a vazão do NOSSO treino (rede + update) por tamanho de lote; (3) se o mesmo PPO
+  Primeira hora na máquina. Antes de qualquer hipótese, medir: (1) a vazão crua do cuju na placa por
+  tamanho de lote (e a memória ocupada); (2) a vazão do NOSSO treino (rede + update) por tamanho de lote; (3) se o mesmo PPO
   do baseline de CPU aprende igual com lote grande (paridade CPU x GPU). Os números daqui definem o
-  n_envs de todas as baterias seguintes e o orçamento de passos por hora.
+  n_envs de todas as baterias seguintes e o orçamento de passos por hora. Depende da máquina: lançar
+  com --rotulo <placa> (runs/b0_infra_<placa>), numa GPU só e sem outro treino junto.
 base: configs/cuju/gpu_base.yml
 runs:
   - nome: b0_sonda_gpu
-    hipotese: "Vazão crua do cuju: 1k/4k/8k/16k ambientes (o autor mede 9,9k/22,7k/—/32,6k passos/s)."
+    hipotese: "Vazão crua do cuju: 1k/4k/8k/16k ambientes (o autor mede 9,9k/22,7k/—/32,6k passos/s numa 4090)."
     modulo: experimentos.scripts.sonda_velocidade
     args: [--device, cuda, --envs, "1024", "4096", "8192", "16384", --cenarios, 5_vs_5_l4_r0, 5_vs_5_l4_r4]
 

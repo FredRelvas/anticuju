@@ -217,6 +217,23 @@ def main():
     print(f"[{cfg['nome']}] {n_updates} updates de {por_update:,} passos de ambiente "
           f"({por_update * A:,} amostras); escalonar levou {t_escalonar:.0f}s", flush=True)
 
+    # Memória da GPU (a placa inteira, como o nvidia-smi: inclui o cuju, que não passa pelo alocador do
+    # torch, e outros processos). No Windows/WSL2 o excedente transborda para a RAM sem erro e tudo fica
+    # ~10× mais lento, então o pico vai para o resumo.json e o aviso sai no log.
+    na_gpu = torch.device(dev).type == "cuda"
+    mem_pico, mem_total, avisou_mem = 0.0, 0.0, False
+
+    def mede_mem():
+        nonlocal mem_pico, mem_total, avisou_mem
+        if not na_gpu:
+            return
+        livre, total = torch.cuda.mem_get_info()
+        mem_pico, mem_total = max(mem_pico, (total - livre) / 2**30), total / 2**30
+        if livre < 0.03 * total and not avisou_mem:
+            avisou_mem = True
+            print(f"[{cfg['nome']}] AVISO: GPU com {mem_pico:.1f} de {mem_total:.1f} GiB ocupados. No Windows/WSL2 "
+                  f"o excedente vai para a RAM e o treino fica ~10x mais lento: reduza n_envs.", flush=True)
+
     for u in range(u_ini, n_updates + 1):
         t0 = time.perf_counter()
         frac = (u - 1) / n_updates
@@ -342,11 +359,12 @@ def main():
         w_prog.writerow(linha); f_prog.flush()
         if wb:
             wb.log(linha, step=passos)
-        if u % 5 == 0 or u == 1:
+        mede_mem()
+        if u % 5 == 0 or u == u_ini:
             print(f"[{cfg['nome']}] u{u}/{n_updates} {passos/1e6:.1f}M passos {t_treino/60:.1f}min "
                   f"sps={linha['sps']:.0f} r/passo={linha['recompensa_por_passo']:.4f} ent={stats['ent']:.2f} "
-                  f"kl={stats['kl']:.4f} ev={ev:.2f} gols(IA)={linha['gols_pro']:.2f}-{linha['gols_contra']:.2f}",
-                  flush=True)
+                  f"kl={stats['kl']:.4f} ev={ev:.2f} gols(IA)={linha['gols_pro']:.2f}-{linha['gols_contra']:.2f}"
+                  + (f" gpu={mem_pico:.1f}/{mem_total:.0f}GiB" if na_gpu else ""), flush=True)
 
         # ---------------- self-play: snapshot no pool
         if pool and u % cfg["pool_cada"] == 0:
@@ -363,6 +381,7 @@ def main():
             res_vs = {n: avaliar(modelo, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m)
                       for n, m in contra}
             t_aval_total += time.perf_counter() - ta
+            mede_mem()                            # a avaliação cria um segundo lote na mesma GPU
             la = dict(update=u, passos=passos, minutos=t_treino / 60,
                       **{f"det_{k}": v for k, v in so_escalares(res).items()},
                       **{f"est_{k}": v for k, v in so_escalares(res_e).items()},
@@ -409,7 +428,8 @@ def main():
     salva(modelo, os.path.join(pasta, "final.pt"), cfg=cfg, passos=passos)
     resumo = dict(nome=cfg["nome"], passos=passos, minutos_treino=t_treino / 60,
                   minutos_avaliacao=t_aval_total / 60, segundos_escalonar=t_escalonar,
-                  sps_medio=passos / max(t_treino, 1e-9), melhor_saldo=melhor)
+                  sps_medio=passos / max(t_treino, 1e-9), melhor_saldo=melhor,
+                  **(dict(mem_gpu_pico_gib=round(mem_pico, 2), mem_gpu_total_gib=round(mem_total, 2)) if na_gpu else {}))
     with open(os.path.join(pasta, "resumo.json"), "w", encoding="utf-8") as f:
         json.dump(resumo, f, indent=2)
     print(f"[{cfg['nome']}] FIM {resumo}", flush=True)

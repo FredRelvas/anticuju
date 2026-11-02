@@ -77,8 +77,11 @@ git clone https://github.com/FredRelvas/anticuju.git && cd anticuju
 bash remoto/setup.sh                      # venv com versões fixas, cuju.check na GPU, testes, vazão crua
 exit
 scp .env rl4090:anticuju/.env             # do Mac: chave do W&B (nunca commitar)
-ssh rl4090 'cd anticuju && tmux new -d -s b0 "source .venv/bin/activate && python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1"'
+ssh rl4090 'cd anticuju && tmux new -d -s b0 "source .venv/bin/activate && python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1 --rotulo 4090"'
 ```
+
+A `b0_infra` mede a placa, então cada máquina grava a sua em `runs/b0_infra_<rotulo>/` e uma não
+sobrescreve a outra.
 
 ## No dia a dia
 
@@ -134,7 +137,7 @@ não estiver no wheel (RTX 50), compila o cuju sozinho e roda o autoteste longo.
 ```bash
 # no Windows: driver NVIDIA recente (CUDA 12.8 ou mais novo). No Ubuntu do WSL2: NÃO instale driver
 # NVIDIA, só o CUDA toolkit "WSL-Ubuntu" da NVIDIA (12.8 ou mais novo) e as ferramentas de compilação.
-sudo apt install -y build-essential cmake git tmux
+sudo apt install -y build-essential cmake git tmux python3.12-dev
 ```
 
 Depois, o roteiro inteiro de um colaborador:
@@ -142,16 +145,25 @@ Depois, o roteiro inteiro de um colaborador:
 ```bash
 git clone https://github.com/FredRelvas/anticuju.git && cd anticuju    # aceitar o convite do repo antes
 bash remoto/setup.sh            # ~10-20 min: instala, compila o cuju, autotestes, sonda de vazão
+# (com duas GPUs: CUDA_VISIBLE_DEVICES=1 bash remoto/setup.sh, na placa sem monitor)
 # -> mande a saída do setup (as últimas ~40 linhas) para o grupo e espere o OK antes de treinar
 
 tmux new -s bateria             # o treino sobrevive a fechar o terminal (volta com: tmux attach -t bateria)
 source .venv/bin/activate
-python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1
-python -m baterias.empacotar runs/b0_infra     # gera resultados/b0_infra__<máquina>__<data>.tar.gz
+python -m baterias.lancar baterias/b0_infra.yml --gpus 0 --por-gpu 1 --rotulo 5070ti   # o rótulo é a placa
+python -m baterias.empacotar runs/b0_infra_5070ti   # gera resultados/b0_infra_5070ti__<máquina>__<data>.tar.gz
 # -> mande o .tar.gz para o grupo (Drive, WeTransfer...). Depois, as baterias que o grupo combinar:
-python -m baterias.lancar baterias/b2_imitacao.yml --gpus 0 --por-gpu 1 [--somente run1 run2 ...] [--set n_envs=2048]
+python -m baterias.lancar baterias/b2_imitacao.yml --gpus 0 1 --por-gpu 1 [--somente run1 run2 ...] [--set n_envs=2048]
 python -m baterias.empacotar runs/b2_imitacao
 ```
+
+- **Duas GPUs** (`--gpus 0 1`): o número é o do `nvidia-smi`. A `b0_infra` roda numa placa só, a
+  que não tem o monitor, e sozinha, porque ela mede tempo. Nas outras baterias, use as duas, um run
+  por placa (`--por-gpu 1`; dois processos não cabem em 16 GB). Na placa do monitor, jogo ou vídeo
+  aberto rouba memória e tempo dos runs dela; o `sps` de cada update fica no `progresso.csv`, então dá
+  para ver depois.
+- **O PC não pode dormir.** Se o Windows suspender, o WSL2 congela junto e o treino para. Deixe a
+  suspensão em "Nunca" enquanto a bateria roda (e cuidado com reinício do Windows Update).
 
 - **`--somente`**: o grupo divide os runs entre as máquinas, e cada um roda só os seus (dois
   computadores rodando o mesmo run é trabalho jogado fora; o `receber` não sobrescreve).
@@ -177,6 +189,7 @@ scripts `.sh` não rodam ali. Prefira o WSL2.
   os GB da placa: ~8,9 GiB na 4090 (128 SMs), uns ~5 GiB estimados numa 5070 Ti (70 SMs). Some
   ~0,37 MiB por partida (1,5 GiB com 4.096), o buffer do rollout (~0,6 GiB) e o contexto do torch.
   Use `--por-gpu 1` e `n_envs` de 2.048 a 4.096 (`--set n_envs=2048`); com 8 GB, comece por 1.024.
+  A sonda e o `treino.ppo` imprimem a memória ocupada na placa (e o pico vai para o `resumo.json`).
   O número exato sai antes de criar o lote: `cuju.memory_estimate(...)` e o atributo
   `local_memory_bytes` do resultado. No Windows e no WSL2, memória a mais **transborda
   para a RAM** em vez de dar erro, e o treino fica ~10× mais lento: se aparecer um `UserWarning` do

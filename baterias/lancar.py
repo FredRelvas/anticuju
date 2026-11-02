@@ -3,6 +3,11 @@
     python -m baterias.lancar baterias/b1_ppo.yml --gpus 0 1 --por-gpu 2
     python -m baterias.lancar baterias/b1_ppo.yml --dry-run          # só mostra os comandos
     python -m baterias.lancar baterias/b1_ppo.yml --somente b1_ref b1_gamma997
+    python -m baterias.lancar baterias/b0_infra.yml --gpus 1 --por-gpu 1 --rotulo 5070ti   # -> runs/b0_infra_5070ti
+
+`--gpus` usa a numeração do `nvidia-smi` (ordem do barramento PCI). `--rotulo` separa os resultados de
+uma bateria que depende da máquina (a `b0_infra` mede a vazão da placa): a pasta vira
+runs/<bateria>_<rotulo>, e a mesma bateria rodada em outra máquina não sobrescreve esta.
 
 Formato do YAML:
     bateria: b1_ppo
@@ -27,9 +32,9 @@ Cada run termina com runs/<bateria>/<nome>/resumo.json; um run com resumo é pul
 interrompido no meio continua do último runs/<bateria>/<nome>/retomada.pt (salvo a cada `ckpt_cada`).
 Logs em runs/<bateria>/logs/<nome>.log; estado em runs/<bateria>/status.json.
 
-Memória: na 4090 cada PROCESSO reserva ~8,9 GiB só para os kernels do cuju (docs/performance.md
-do cuju), além do lote (~0,37 MiB/ambiente). Com 4.096 ambientes cabem 2 processos por GPU;
-com 16.384, 1.
+Memória: cada PROCESSO reserva, uma vez, a memória local dos kernels do cuju, que cresce com os SMs
+da placa (~8,9 GiB na 4090; ~5 GiB estimados na 5070 Ti), além do lote (~0,37 MiB/ambiente). Na
+4090 (24 GB), com 4.096 ambientes cabem 2 processos por GPU; com 16.384, 1. Numa placa de 16 GB, 1.
 """
 from __future__ import annotations
 
@@ -117,12 +122,15 @@ def main():
     p.add_argument("--por-gpu", type=int, default=2)
     p.add_argument("--cpu-paralelos", type=int, default=1, help="runs simultâneos marcados gpu: false")
     p.add_argument("--somente", nargs="*", default=None)
+    p.add_argument("--rotulo", default=None, help="sufixo da pasta: runs/<bateria>_<rotulo> (bateria que depende da máquina)")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--set", nargs="*", default=[], metavar="CHAVE=VALOR",
                    help="vale para todos os runs de PPO da bateria e por cima do YAML (ex.: n_envs=2048 numa "
                         "GPU com menos memória); fica gravado no hipotese.json")
     a = p.parse_args()
     bat = yaml.safe_load(open(a.bateria, encoding="utf-8"))
+    if a.rotulo:
+        bat["bateria"] = f"{bat['bateria']}_{a.rotulo}"
     bat["_set_global"] = {k: yaml.safe_load(v) for k, v in (s.split("=", 1) for s in a.set)}
     runs = expande(bat)
     if a.somente:
@@ -177,6 +185,7 @@ def main():
                 vagas_cpu -= 1
             env = dict(env_base)
             env["CUDA_VISIBLE_DEVICES"] = gpu if gpu is not None else ""
+            env.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")   # --gpus 1 = a GPU 1 do nvidia-smi
             env.setdefault("PYTHONUTF8", "1")      # Windows: acentos nos logs/YAML/JSON (no Linux/macOS já é UTF-8)
             registra_hipotese(bat, r, a.bateria, gpu)
             log = open(os.path.join(pasta, "logs", f"{r['nome']}.log"), "w", encoding="utf-8")

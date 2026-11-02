@@ -34,6 +34,7 @@ procure pela data ou pelo título.
 | 02/11 | Revisão para o primeiro commit | Só o mínimo da preparação versionado (`v0.pt` + 2 curvas); vídeo do 3–6 no Drive, com link no README; `CLAUDE.md` para quem estiver operando; este índice; fluxo para colaborador com outra GPU (setup que compila o cuju, pacote de resultados, W&B offline). |
 | 02/11 | Ideia: jogadores especializados (`b6`) | Hoje os 4 jogadores usam a mesma rede e coordenam só implicitamente. Bateria futura com papéis e redes por jogador, comparada com a `b5`. |
 | 02/11 | Métricas de jogo de time | O v0 não faz enxame: os 4 ficam no campo de ataque enquanto a bola está no nosso (por isso não pressiona) e não passa (0,03 passe por partida). |
+| 02/11 | Setup na RTX 5070 Ti (colaborador, duas GPUs) | Compilou e passou nos autotestes; 15.140 passos/s com 4.096 ambientes (67% da 4090). `b0` numa GPU, sozinha; depois as duas, um run por placa. |
 <!-- /indice -->
 
 <details>
@@ -655,3 +656,50 @@ mesma faixa (amplitude 0,15, uns 8 m) e quase não passam (1 passe em 32 partida
 
 **Decisão.** É uma hipótese concreta para a `b1` e a `b6`: um time sem recuo nem papel definido. A
 métrica entra em todos os runs a partir da `b0`.
+
+## 2026-11-02 — Setup na RTX 5070 Ti (colaborador, duas GPUs)
+
+**O que foi rodado.** `bash remoto/setup.sh` no PC de um colaborador: duas RTX 5070 Ti de 16 GB
+(sm_120), Windows com WSL2 (Ubuntu 24.04), driver 610.88, commit `13e1265`. Rodou na GPU 1 (a 0 tem o
+monitor). O cuju 0.1.0 foi compilado do código-fonte com o CUDA toolkit 12.8.2; o torch é o 2.15.0+cu132
+do PyPI, que já traz sm_120. É a primeira vez que o caminho de compilação roda numa RTX 50.
+
+**O que os números mostraram.**
+- `cuju.check --long`: 29 de 29. pytest do cuju: 326 passaram, 12 pulados e 1 falhou, o teste de CUDA
+  graph com o inductor. Ele passou isolado depois de instalar o `python3.12-dev` (o Triton compila
+  contra o `Python.h`). O nosso treino não usa `torch.compile`. `treino.testes`: ok.
+- Vazão crua em `5_vs_5_l4_r0`, em passos de ambiente por segundo:
+
+| ambientes | 5070 Ti | 4090 (medida do autor do cuju) |
+|---|---|---|
+| 1.024 | 7.875 | 9.900 |
+| 2.048 | 12.081 | — |
+| 4.096 | 15.140 | 22.700 |
+
+Com 4.096 ambientes, a 5070 Ti faz 67% da 4090. Não há sinal de memória transbordando para a RAM,
+que deixaria tudo ~10× mais lento. A memória ocupada não foi medida, porque o `nvidia-smi` do setup
+rodava depois de a sonda terminar.
+
+**Problemas do setup numa máquina limpa, corrigidos.**
+- Sem o `gymnasium` (extra `spaces` do cuju), o pytest do cuju parava na coleta e o setup saía com
+  erro. Agora o pytest roda com `uv run --with pytest --with gymnasium`, por cima do venv e sem
+  instalar nada nele.
+- O `python3.12-dev` entrou no `apt` do roteiro, e o setup confere o `Python.h` antes de compilar.
+
+**Mudanças para uma máquina com duas GPUs.**
+- O `baterias.lancar` fixa `CUDA_DEVICE_ORDER=PCI_BUS_ID`: `--gpus 1` é a GPU 1 do `nvidia-smi`. Com
+  duas placas iguais, a ordem padrão do CUDA não é garantida.
+- `--rotulo`: a `b0_infra` depende da máquina, então vai para `runs/b0_infra_<placa>/`. A das 4090 não
+  sobrescreve a desta.
+- A sonda e o `treino.ppo` medem a memória da placa: o pico vai para o `resumo.json`, e um aviso
+  aparece perto do limite.
+
+**Decisão.** OK para treinar. A `b0_infra` roda na GPU 1, sozinha, porque mede tempo:
+`--gpus 1 --por-gpu 1 --rotulo 5070ti`. Da `b1`/`b2` em diante, as duas placas rodam um run cada
+(`--por-gpu 1`). Pela estimativa de ~7 GiB por processo com 4.096 ambientes, dois processos por placa
+não cabem com folga em 16 GB; a `b0` confirma. Comparar o `sps` da `b0_vazao_4k`, que roda sozinha,
+com o dos primeiros runs da `b1`, nas duas placas ao mesmo tempo, mostra se uma atrapalha a outra.
+
+**Depois.** Ele lançou a `b0` antes de essas mudanças subirem, com o código do `13e1265`. Por isso a
+`b0` dele fica em `runs/b0_infra/`, sem `--rotulo` e sem a memória medida. As 4090 usam
+`--rotulo 4090`, e a memória da 5070 Ti sai dos primeiros runs da `b1`.
