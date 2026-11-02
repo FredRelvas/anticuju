@@ -115,6 +115,37 @@ contra a IA no **GRF real** e um torneio entre eles e o agente scriptado do temp
 
 ## Hipóteses ainda sem código (próximas baterias)
 
+- **`b6_jogadores`: jogadores especializados** (ideia do Fred, 02/11). Hoje os 4 jogadores usam a
+  **mesma rede**; cada um vê o campo inteiro e quem ele é, recebe a mesma recompensa do time, e a
+  coordenação tem de surgir sozinha. O v0 sugere que ela não surgiu: 0,1 passe por partida, "time de
+  chutador solitário", e o template com 4 jogadores vira enxame (+0,78 contra +2,73 com 1). Pergunta:
+  dar a cada jogador um papel (defensor, atacante) faz o time jogar melhor? É a contraparte da `b5`,
+  que especializa o **time inteiro** (time defensor e time atacante como sparrings); a `b6`
+  especializa **dentro** do nosso time. Braços, todos a partir do campeão e com o mesmo orçamento:
+  - `b6_controle`: rede compartilhada (o que temos);
+  - `b6_papel`: rede compartilhada + o papel como entrada (2 zagueiros, 2 atacantes, fixos por jogador;
+    o próprio cenário já tem esses papéis: j1 meia direita e j2 centroavante, j3 lateral e j4 zagueiro);
+  - `b6_papel_sorteado`: idem, mas a **formação é sorteada a cada partida** (1+3, 2+2, 3+1). Só assim
+    a formação vira um botão que dá para trocar depois sem treinar de novo (ex.: 3 zagueiros + 1
+    atacante para um time mais defensivo, ou trocar no meio do jogo pelo placar e pelo relógio, que
+    já estão na observação). Uma rede treinada só em 2+2 e montada em 3+1 vê situações que nunca viu
+    (zagueiros sem saber dividir a zona entre três, atacante sem o parceiro que esperava);
+  - `b6_cabecas`: tronco compartilhado + uma "cabeça" de saída por jogador;
+  - `b6_redes`: 4 redes independentes, uma por jogador, cada uma começando como cópia do campeão
+    (começa igual à rede compartilhada e se especializa; sem isso cada rede teria 1/4 dos dados).
+
+  Falta de código: (1) a rede por jogador em `treino/rede.py`, escolhendo a rede pelo **jogador
+  ativo** (one-hot 97–107), nunca pela posição na lista (o motor pode trocar os slots); (2) a
+  exportação de 4 conjuntos de pesos em `treino/exportar.py`; (3) o sorteio da formação no
+  `treino/ambiente.py`. **Já feito (02/11):** as métricas de papel e de enxame em
+  `treino/avaliacao.py` (posição média de cada jogador, quantos estão perto da bola, distância entre
+  companheiros, passes que saem do pé e quantos chegam), medidas em todo run desde a `b0`. Avaliação extra, sem custo de treino: cada modelo da `b6`
+  jogando em 1+3, 2+2 e 3+1 (mostra se a formação é um botão de verdade). Critério: saldo contra a IA, o template e o campeão, e as
+  métricas mostrando papéis diferentes de verdade (senão o ganho não veio da especialização).
+- **Observação com os companheiros (`obs_v3`):** a `obs_v2` dá bola, gol e adversário mais próximo
+  **relativos a mim**, mas não os companheiros: para passar a bola, a rede ainda tem de calcular onde
+  eles estão em relação a mim a partir das posições absolutas. Acrescentar os 3 companheiros relativos
+  (e se cada um está livre de marcação). Combina com a `b6`.
 - **Exploradores (AlphaStar):** agentes treinados só para achar falhas no campeão atual. O pool de
   adversários fixos (`pool_fixos`) e as gerações já dão a estrutura; falta a receita do explorador.
 - **Sorteio de adversários por dificuldade (PFSP):** hoje o pool sorteia por igual. O certo é jogar mais

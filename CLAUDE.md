@@ -372,7 +372,8 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
 
 ## 10. Próximos passos
 
-1. **Primeiro commit e push** (Fred) — o código chega às 4090 por `git clone`/`git pull`.
+1. ~~Primeiro commit e push~~ — feito em 02/11/2026 (`7215fb5`). O código chega às máquinas por
+   `git clone`/`git pull`; um colaborador com RTX 5070 Ti (WSL2) roda a `b0_infra` primeiro.
 2. **Acesso às 4090:** `bash remoto/setup.sh` e a bateria `b0_infra` (vazão real do nosso treino na
    GPU, que recalibra o orçamento de todas as outras). Roteiro em `remoto/README.md`.
 3. **`b1_ppo` e `b2_imitacao`** em paralelo, com a prioridade de `baterias/README.md`.
@@ -383,6 +384,9 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
    o template e a IA. Em paralelo, `b3_selfplay` e `b4_mundo`. Um agente só substitui o `my_team/` se
    **vencer o template** no torneio da arena.
 5. Destilar o MPC-oráculo na política (a hipótese de maior valor esperado, ainda sem código).
+6. `b6_jogadores` (jogadores especializados: rede compartilhada × papel como entrada × cabeça por
+   jogador × uma rede por jogador), para comparar com os times especializados da `b5`. Sem código
+   ainda; plano em `baterias/README.md`.
 
 ---
 
@@ -402,4 +406,4 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
     H=16) melhora (+0,56 → +1,06).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.
-- Nada commitado ainda; `github.com/FredRelvas/anticuju` (**privado**) existe, vazio.
+- Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (**privado**).

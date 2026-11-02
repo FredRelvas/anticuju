@@ -42,6 +42,9 @@ COLS = [
     ("territorio_fim", "território", None),
     ("chutes_fim", "chutes/partida", None),
     ("passes_fim", "passes/partida", None),
+    ("passes_certos_fim", "passes certos", None),
+    ("enxame_fim", "enxame", None),
+    ("amplitude_papeis_fim", "amplitude papéis", None),
 ]
 
 
@@ -67,7 +70,11 @@ def le_run(pasta):
                                ("posse_deles_fim", "det_posse_deles"), ("disputa_fim", "det_disputa"),
                                ("pressao_deles_fim", "det_pressao_deles"), ("trocas_fim", "det_trocas_posse"),
                                ("parada_deles_fim", "det_parada_deles"), ("territorio_fim", "det_territorio"),
-                               ("chutes_fim", "det_chutes"), ("passes_fim", "det_passes")):
+                               ("chutes_fim", "det_chutes"),
+                               ("passes_fim", "det_passes"),            # runs antigos: pedidos de passe
+                               ("passes_fim", "det_passes_tentados"),   # desde 02/11: passes que saíram do pé
+                               ("passes_certos_fim", "det_passes_certos"), ("enxame_fim", "det_enxame"),
+                               ("amplitude_papeis_fim", "det_amplitude_papeis")):
                 if col in fim:
                     r[chave] = f(fim, col)
     return r

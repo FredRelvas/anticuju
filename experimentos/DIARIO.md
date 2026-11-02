@@ -32,6 +32,8 @@ procure pela data ou pelo título.
 | 01/11 | Repositório privado; posse e disputa | O v0 não pressiona (2,9% da posse da IA) e as posses dela duram 22 s; chuta muito, não passa. |
 | 01/11 | Portabilidade (RTX 50, Windows) | RTX 50 exige compilar o cuju; 44 `open()` passaram a usar utf-8. |
 | 02/11 | Revisão para o primeiro commit | Só o mínimo da preparação versionado (`v0.pt` + 2 curvas); vídeo do 3–6 no Drive, com link no README; `CLAUDE.md` para quem estiver operando; este índice; fluxo para colaborador com outra GPU (setup que compila o cuju, pacote de resultados, W&B offline). |
+| 02/11 | Ideia: jogadores especializados (`b6`) | Hoje os 4 jogadores usam a mesma rede e coordenam só implicitamente. Bateria futura com papéis e redes por jogador, comparada com a `b5`. |
+| 02/11 | Métricas de jogo de time | O v0 não faz enxame: os 4 ficam no campo de ataque enquanto a bola está no nosso (por isso não pressiona) e não passa (0,03 passe por partida). |
 <!-- /indice -->
 
 <details>
@@ -591,3 +593,65 @@ contra `random`, 5–3 contra a IA, `act` médio 0,01 ms).
 
   **Não testado:** o caminho da compilação do cuju numa RTX 50 (não há uma aqui). A primeira execução
   do `setup.sh` na máquina dele é o teste.
+
+## 2026-11-02 — ideia: jogadores especializados (`b6_jogadores`)
+
+**O que motivou.** Pergunta do Fred: os jogadores atuam como time, ou cada um "joga o seu jogo"? Hoje
+os 4 usam a **mesma rede** (IPPO com parâmetros compartilhados). Cada um vê o campo inteiro (posições e
+velocidades dos 10 jogadores, bola, posse) e sabe quem é (one-hot do ativo). Todos recebem a mesma
+recompensa do time. Não veem o que os companheiros vão fazer, e a `obs_v2` não dá os companheiros
+relativos a mim. A coordenação tem de surgir sozinha, e os dados dizem que ainda não surgiu: o v0 dá
+0,1 passe por partida, e o template com 4 jogadores vira enxame (+0,78 contra +2,73 com 1).
+
+**Decisão.** Bateria futura `b6_jogadores`, contraparte da `b5`. A `b5` especializa o time inteiro;
+a `b6` especializa os jogadores dentro do time. Braços: rede compartilhada, papel como entrada,
+cabeça por jogador e uma rede por jogador (copiada do campeão). Junto, a hipótese `obs_v3`
+(companheiros relativos). Na mesma conversa, o Fred perguntou se uma rede "zagueira" permitiria
+montar 3 zagueiros + 1 atacante. Só se o treino sortear a formação; uma rede treinada só em 2+2
+estaria fora da distribuição. Daí o braço `b6_papel_sorteado` e a avaliação de cada modelo em 1+3,
+2+2 e 3+1. O plano e o código que falta estão em `baterias/README.md`. Não entra antes
+de existir um campeão.
+
+## 2026-11-02 — métricas de jogo de time (enxame, papéis, passes)
+
+**O que motivou.** A `b6_jogadores` precisa saber se os jogadores assumem papéis e se o time corre em
+enxame. Medir isso já na `b1`/`b2` dá a referência desde o primeiro run.
+
+**O que foi feito.** Em `treino/avaliacao.py`, só com jogadores de linha:
+- `nossos_perto_bola` e `deles_perto_bola`: quantos estão a menos de 10 m da bola;
+- `enxame`: fração do tempo com 3 ou mais dos nossos a menos de 10 m da bola;
+- `dist_companheiros_m` e `dist_adversarios_m`: distância média entre companheiros;
+- `x_j1`…`x_j4`: posição média de cada jogador, de −1 a +1;
+- `amplitude_papeis`: a maior menos a menor;
+- `passes_tentados`: passes que saíram do pé;
+- `passes_certos`: fração dos passes que chegou a um companheiro.
+
+As métricas vão para o CSV, o W&B, o console e o `resumir`. O cenário já define papéis:
+`left_team_roles` dá j1 meia direita, j2 centroavante, j3 lateral esquerdo e j4 zagueiro. O CSV de um
+run retomado mantém o cabeçalho original, para não desalinhar quando entram métricas novas.
+
+**Verificado.**
+- Política fixa "passa sempre": 26 passes saem do pé por partida e 50% chegam a um companheiro.
+- Política "parado": 0 passes, e as posições médias são as da saída de bola (0; 0; −0,10; −0,10).
+- Treino curto na CPU: as colunas novas aparecem no CSV e no `resumir`.
+
+**O que os números mostraram no v0** (`relatorio/dados/preparacao/v0.pt`, 32 partidas no cuju):
+
+| | x IA | x template |
+|---|---|---|
+| enxame | 5,8% | 5,2% |
+| dos nossos / deles a < 10 m da bola | 0,78 / 1,36 | 0,84 / 1,55 |
+| distância entre companheiros: nós / eles | 27 m / 22 m | 22 m / 21 m |
+| x médio j1 / j2 / j3 / j4 | +0,21 / +0,06 / +0,17 / +0,14 | +0,19 / +0,12 / +0,02 / −0,03 |
+| amplitude dos papéis | 0,15 | 0,21 |
+| território (bola) | −0,11 | −0,03 |
+| passes que saem do pé / certos | 0,03 / — | 0,31 / 70% |
+
+O problema do v0 **não é enxame**, é o oposto: o time fica longe da jogada. Contra a IA, os 4 jogadores
+ficam em média no campo de ataque (x entre +0,06 e +0,21), inclusive o zagueiro, enquanto a bola passa
+a maior parte do tempo no nosso campo (−0,11). Por isso só 0,78 dos nossos estão perto da bola, contra
+1,36 da IA, e por isso o v0 não pressiona (2,9% da posse dela, DIARIO 01/11). Os 4 jogam praticamente na
+mesma faixa (amplitude 0,15, uns 8 m) e quase não passam (1 passe em 32 partidas).
+
+**Decisão.** É uma hipótese concreta para a `b1` e a `b6`: um time sem recuo nem papel definido. A
+métrica entra em todos os runs a partir da `b0`.

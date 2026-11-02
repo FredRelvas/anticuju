@@ -103,7 +103,7 @@ Cada run grava em `runs/<bateria>/<run>/`:
 | `config.yml` | todos os hiperparâmetros |
 | `meta.json` | o commit do git (e se havia mudança não commitada), a máquina, a GPU e as versões |
 | `progresso.csv` | as curvas de treino |
-| `avaliacao.csv` | placar **e comportamento** a cada avaliação, contra a IA, o template e os rivais: posse de cada time e da bola sem dono (em voo, dividida, solta), disputa física, pressão sobre a posse de cada lado, trocas de posse, duração média das posses, bola parada nos pés do adversário, território, chutes e passes |
+| `avaliacao.csv` | placar **e comportamento** a cada avaliação, contra a IA, o template e os rivais: posse de cada time e da bola sem dono (em voo, dividida, solta), disputa física, pressão sobre a posse de cada lado, trocas de posse, duração média das posses, bola parada nos pés do adversário, território, chutes e passes; e **jogo de time**: enxame (quantos correm para a bola), distância entre companheiros, posição média de cada jogador e passes certos |
 | checkpoints | os `.pt` |
 
 No W&B (público) os runs ficam agrupados por bateria, com a hipótese nas notas.

@@ -22,6 +22,19 @@ porque o placar não mostrava; DIARIO, 01/11):
   chutes / passes               por partida, contando só ações do jogador que ESTÁ com a bola
   saldo_por_partida             lista (para intervalos de confiança — ver baterias/geracoes.py)
 
+e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de linha (o 0 é o goleiro):
+  nossos_perto_bola / deles_    quantos jogadores de linha de cada time estão a < 10 m da bola, em média
+                                (o "deles" contra a IA é a referência de um time que se espalha)
+  enxame                        fração dos passos com 3 ou mais dos nossos a < 10 m da bola
+  dist_companheiros_m           distância média entre os nossos jogadores de linha (metros);
+  dist_adversarios_m            idem para o adversário (referência)
+  x_j1 .. x_j4                  posição média de cada jogador nosso no comprimento do campo, de -1 (nosso
+                                gol) a +1 (gol deles). Papéis do cenário 5_vs_5 (left_team_roles): j1 meia
+                                direita, j2 centroavante, j3 lateral esquerdo, j4 zagueiro
+  amplitude_papeis              maior menos menor x_j: perto de 0 = os 4 fazem a mesma coisa
+  passes_tentados               passes que saíram do pé (a bola deixou o passador), por partida
+  passes_certos                 fração deles que chegou a um companheiro (nan sem passe)
+
     python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|<outro.pt>]
 """
 from __future__ import annotations
@@ -40,6 +53,8 @@ CHUTE = 12
 ESCALA_M = (54.4, 83.6)     # unidades do campo -> metros (x, y); ver docs/observations.md do cuju
 PERTO_M = 2.0               # "jogador perto da bola"
 VOO_Z_M, VOO_VEL_MS = 0.5, 8.0
+ENXAME_M = 10.0             # "perto da jogada", para contar quantos correm para a bola
+PASSE_ESPERA = 30           # passos (3 s): passe pedido que não sai do pé nesse tempo não conta
 
 
 @torch.no_grad()
@@ -74,6 +89,13 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     trocas = torch.zeros((), device=dev)
     chutes = torch.zeros((), device=dev)
     passes = torch.zeros((), device=dev)
+    n_perto = torch.zeros(2, device=dev)            # [nós, eles]: soma de jogadores de linha perto da bola
+    enxame = torch.zeros((), device=dev)
+    dist_time = torch.zeros(2, device=dev)          # [nós, eles]: soma da distância média entre companheiros
+    x_jog = None                                    # soma do x de cada jogador de linha nosso
+    pend = torch.full((E,), -1, dtype=torch.long, device=dev)   # passador com passe pendente (-1 nenhum)
+    pend_t = torch.zeros(E, device=dev)
+    p_tent = torch.zeros((), device=dev); p_certo = torch.zeros((), device=dev)
     passos = 0
     bola_ant = None
     t0 = time.perf_counter()
@@ -123,7 +145,35 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         ultimo = novo
         com_bola = (raw["ball_owned_team"][:, :agentes] == 0) & (raw["ball_owned_player"][:, :agentes] == raw["active"][:, :agentes])
         chutes += ((a == CHUTE) & com_bola).sum()
-        passes += (((a == PASSES[0]) | (a == PASSES[1]) | (a == PASSES[2])) & com_bola).sum()
+        pediu_passe = ((a == PASSES[0]) | (a == PASSES[1]) | (a == PASSES[2])) & com_bola
+        passes += pediu_passe.sum()
+
+        # jogo de time: só jogadores de linha (índice 0 = goleiro), em metros
+        nos = raw["left_team"][:, 0, 1:] * escala
+        eles = raw["right_team"][:, 0, 1:] * escala
+        bola_m = (bola * escala)[:, None]
+        perto_nos = ((nos - bola_m).norm(dim=-1) < ENXAME_M).sum(-1)
+        n_perto[0] += perto_nos.sum()
+        n_perto[1] += ((eles - bola_m).norm(dim=-1) < ENXAME_M).sum()
+        enxame += (perto_nos >= 3).sum()
+        pares = max(nos.shape[1] * (nos.shape[1] - 1), 1)
+        dist_time[0] += torch.cdist(nos, nos).sum() / pares
+        dist_time[1] += torch.cdist(eles, eles).sum() / pares
+        xs = raw["left_team"][:, 0, 1:, 0].sum(0)
+        x_jog = xs if x_jog is None else x_jog + xs
+        # passes: pedido do dono da bola -> pendente até a bola ter outro dono (companheiro = certo).
+        # Enquanto o passador ainda tem a bola, espera; se não soltar em PASSE_ESPERA passos, descarta.
+        dono_jog = raw["ball_owned_player"][:, 0].long()
+        com_passador = (pend >= 0) & (dono == 0) & (dono_jog == pend)
+        resolve = (pend >= 0) & (dono >= 0) & ~com_passador
+        p_tent += resolve.sum()
+        p_certo += (resolve & (dono == 0)).sum()
+        pend_t = pend_t + (pend >= 0).float()
+        expira = com_passador & (pend_t > PASSE_ESPERA)
+        pend = torch.where(resolve | expira, torch.full_like(pend, -1), pend)
+        novo = pediu_passe.any(dim=1) & (pend < 0)
+        pend = torch.where(novo, dono_jog, pend)
+        pend_t = torch.where(novo, torch.zeros_like(pend_t), pend_t)
         passos += 1
 
         if tpl:
@@ -146,6 +196,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     saldo = (gp - gc).cpu(); gp = gp.cpu(); gc = gc.cpu(); hist = hist.cpu()
     total = posse.sum().clamp(min=1).cpu()
     posse = posse.cpu(); parada = parada.cpu()
+    xj = (x_jog.cpu() / total).tolist() if x_jog is not None else []
+    tent = float(p_tent.cpu())
     return {
         "partidas": partidas,
         "gols_pro": float(gp.mean()), "gols_contra": float(gc.mean()), "saldo": float(saldo.mean()),
@@ -165,6 +217,12 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "maior_impasse_s": float(maior.max().cpu()) / 10.0,
         "territorio": float(territorio.cpu()) / max(passos * E, 1),
         "chutes": float(chutes.cpu()) / E, "passes": float(passes.cpu()) / E,
+        "nossos_perto_bola": float(n_perto[0].cpu() / total), "deles_perto_bola": float(n_perto[1].cpu() / total),
+        "enxame": float(enxame.cpu() / total),
+        "dist_companheiros_m": float(dist_time[0].cpu() / total), "dist_adversarios_m": float(dist_time[1].cpu() / total),
+        **{f"x_j{i + 1}": v for i, v in enumerate(xj)},
+        "amplitude_papeis": (max(xj) - min(xj)) if xj else float("nan"),
+        "passes_tentados": tent / E, "passes_certos": float(p_certo.cpu()) / tent if tent else float("nan"),
         "acao_dominante": float(hist.max() / hist.sum()), "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),
         "saldo_por_partida": saldo.tolist(),

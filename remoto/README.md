@@ -134,7 +134,7 @@ não estiver no wheel (RTX 50), compila o cuju sozinho e roda o autoteste longo.
 ```bash
 # no Windows: driver NVIDIA recente (CUDA 12.8 ou mais novo). No Ubuntu do WSL2: NÃO instale driver
 # NVIDIA, só o CUDA toolkit "WSL-Ubuntu" da NVIDIA (12.8 ou mais novo) e as ferramentas de compilação.
-sudo apt install -y build-essential cmake git
+sudo apt install -y build-essential cmake git tmux
 ```
 
 Depois, o roteiro inteiro de um colaborador:

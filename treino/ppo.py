@@ -370,7 +370,11 @@ def main():
                       **{f"vs_{n}_{k}": v for n, r in res_vs.items() for k, v in so_escalares(r).items()
                          if k in ("saldo", "gols_pro", "gols_contra", "posse_nossa")})
             if w_aval is None:
-                w_aval = csv.DictWriter(f_aval, fieldnames=list(la))
+                campos = list(la)
+                if f_aval.tell() > 0:   # run retomado: mantém o cabeçalho do CSV que já existe
+                    with open(os.path.join(pasta, "avaliacao.csv"), encoding="utf-8") as f_cab:
+                        campos = next(csv.reader(f_cab), campos)
+                w_aval = csv.DictWriter(f_aval, fieldnames=campos, extrasaction="ignore", restval="")
                 if f_aval.tell() == 0:
                     w_aval.writeheader()
             w_aval.writerow(la); f_aval.flush()
@@ -383,7 +387,9 @@ def main():
                   + "".join(f" | x {n} {r['saldo']:+.2f}" for n, r in res_vs.items())
                   + f" | posse {res['posse_nossa']:.0%}x{res['posse_deles']:.0%} disputa {res['disputa']:.0%}"
                   + f" pressionamos {res['pressao_deles']:.0%} trocas {res['trocas_posse']:.0f}"
-                  + f" parada-deles {res['parada_deles']:.0%}", flush=True)
+                  + f" parada-deles {res['parada_deles']:.0%}"
+                  + f" | enxame {res['enxame']:.0%} papéis {res['amplitude_papeis']:.2f}"
+                  + f" passes {res['passes_tentados']:.1f} ({res['passes_certos']:.0%} certos)", flush=True)
             s_ia = max(res["saldo"], res_e["saldo"])
             criterio = {"ia": s_ia, "template": res_t.get("saldo", s_ia),
                         "soma": s_ia + res_t.get("saldo", 0.0)}[cfg["criterio_melhor"]]
