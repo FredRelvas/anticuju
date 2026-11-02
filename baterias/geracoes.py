@@ -125,7 +125,7 @@ class Ciclo:
     # ------------------------------------------------------------------ 2. portão
     def portao(self, g: int) -> dict:
         p = self.cfg["promocao"]
-        dev = _dev(self.cfg.get("device", "auto"))
+        dev = _dev(self.cfg.get("device", "cpu"))   # lote pequeno: na GPU cada passo custa ~0,1 s (DIARIO, 02/11)
         A = self.estado["agentes"]
         n = int(p.get("partidas", 64))
         seed = int(p.get("seed", 4321))

@@ -63,6 +63,7 @@ PADRAO = dict(
     pool_fixos=[], pool_p_fixos=0.0,   # .pt de outros runs; prob. de, a cada update, jogar contra um deles
     # avaliação / registro
     avaliar_cada=25, partidas_avaliacao=32, avaliar_template=True, avaliar_contra=[],
+    avaliar_na_cpu=True,               # treino na GPU: a avaliação (lote pequeno) roda numa cópia da rede na CPU
     criterio_melhor="ia",              # melhor.pt por: "ia" (saldo x IA), "template", ou "soma" (ia + template)
     ckpt_cada=50, torch_threads=0, wandb=False,
     bateria=None, hipotese=None,       # registro: de que bateria é o run e o que ele testa
@@ -223,6 +224,12 @@ def main():
     na_gpu = torch.device(dev).type == "cuda"
     mem_pico, mem_total, avisou_mem = 0.0, 0.0, False
 
+    # Avaliação: 64 partidas é lote pequeno, e na GPU cada passo do cuju custa quase o mesmo com 64 ou
+    # com 1.024 partidas (~0,1 s). As 3 avaliações (det, est, template) levavam ~10 min por vez na
+    # 5070 Ti, 2/3 do tempo de um run de 100M (DIARIO, 02/11). Na CPU, o lote pequeno é rápido.
+    dev_aval = torch.device("cpu") if na_gpu and cfg["avaliar_na_cpu"] else torch.device(dev)
+    contra_aval = [(n, copy.deepcopy(m).to(dev_aval)) for n, m in contra]
+
     def mede_mem():
         nonlocal mem_pico, mem_total, avisou_mem
         if not na_gpu:
@@ -374,12 +381,13 @@ def main():
         # ---------------- avaliação e checkpoints
         if u % cfg["avaliar_cada"] == 0 or u == n_updates:
             ta = time.perf_counter()
-            res = avaliar(modelo, cfg["partidas_avaliacao"], A, threads=cfg["threads"])
-            res_e = avaliar(modelo, cfg["partidas_avaliacao"], A, threads=cfg["threads"], deterministico=False)
-            res_t = (avaliar(modelo, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario="template")
+            m_aval = copy.deepcopy(modelo).to(dev_aval) if dev_aval != torch.device(dev) else modelo
+            res = avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"])
+            res_e = avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], deterministico=False)
+            res_t = (avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario="template")
                      if cfg["avaliar_template"] else {})
-            res_vs = {n: avaliar(modelo, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m)
-                      for n, m in contra}
+            res_vs = {n: avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m)
+                      for n, m in contra_aval}
             t_aval_total += time.perf_counter() - ta
             mede_mem()                            # a avaliação cria um segundo lote na mesma GPU
             la = dict(update=u, passos=passos, minutos=t_treino / 60,

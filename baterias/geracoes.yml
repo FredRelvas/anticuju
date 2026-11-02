@@ -10,7 +10,8 @@ nome: liga
 campeao_inicial: runs/campeao.pt
 max_geracoes: 10
 parar_apos_sem_promocao: 3          # 3 gerações seguidas sem promover -> para (a liga estagnou)
-device: auto                        # portão na GPU se houver
+device: cpu                         # portão na CPU: 64 partidas é lote pequeno, e na GPU cada passo
+                                    # custa ~0,1 s qualquer que seja o lote (DIARIO, 02/11)
 
 # redes que entram SEMPRE no pool de adversários, além dos campeões anteriores — ex.: os
 # especialistas da b5 (descomente depois que a b5 rodar)

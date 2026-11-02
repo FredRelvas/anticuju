@@ -116,7 +116,10 @@ bash baterias/avaliar_arena.sh b1 runs/b1_ppo/<melhor_run>/melhor.pt ...
 - Tempo de relógio que vai para o relatório vem de run **sozinho na GPU**. Anote em
   `experimentos/DIARIO.md` se havia outros processos (`nvidia-smi`).
 - Máquina compartilhada entre os 4 do grupo (ou com outras equipes): combinar quem usa qual GPU e
-  usar `--por-gpu 1` se houver dúvida sobre memória.
+  usar `--por-gpu 1` se houver dúvida sobre memória. O `--gpus` segue a numeração do `nvidia-smi`.
+- **A avaliação periódica roda na CPU** (na GPU, lote pequeno custa ~0,1 s por passo e a avaliação
+  levava ~10 min). O lançador divide os núcleos entre os runs simultâneos; veja quantos a máquina
+  tem (`nproc`) e, se outras equipes usam a mesma CPU, reduza com `--set threads=N torch_threads=N`.
 - O `.env` com a chave do W&B nunca vai para o git nem para log.
 
 ## Outras máquinas (ex.: Windows com uma RTX da série 50)

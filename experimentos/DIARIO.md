@@ -35,6 +35,7 @@ procure pela data ou pelo título.
 | 02/11 | Ideia: jogadores especializados (`b6`) | Hoje os 4 jogadores usam a mesma rede e coordenam só implicitamente. Bateria futura com papéis e redes por jogador, comparada com a `b5`. |
 | 02/11 | Métricas de jogo de time | O v0 não faz enxame: os 4 ficam no campo de ataque enquanto a bola está no nosso (por isso não pressiona) e não passa (0,03 passe por partida). |
 | 02/11 | Setup na RTX 5070 Ti (colaborador, duas GPUs) | Compilou e passou nos autotestes; 15.140 passos/s com 4.096 ambientes (67% da 4090). `b0` numa GPU, sozinha; depois as duas, um run por placa. |
+| 02/11 | b0 na 5070 Ti: a avaliação na GPU era 2/3 do tempo | Projeção de 100M passos: ~5 h, das quais ~3,3 h nas 19 avaliações na GPU. A avaliação passa para a CPU (45 s no M4 contra ~10 min). 16k e simulador na CPU ficam como ideias. |
 <!-- /indice -->
 
 <details>
@@ -700,6 +701,51 @@ rodava depois de a sonda terminar.
 não cabem com folga em 16 GB; a `b0` confirma. Comparar o `sps` da `b0_vazao_4k`, que roda sozinha,
 com o dos primeiros runs da `b1`, nas duas placas ao mesmo tempo, mostra se uma atrapalha a outra.
 
-**Depois.** Ele lançou a `b0` antes de essas mudanças subirem, com o código do `13e1265`. Por isso a
-`b0` dele fica em `runs/b0_infra/`, sem `--rotulo` e sem a memória medida. As 4090 usam
-`--rotulo 4090`, e a memória da 5070 Ti sai dos primeiros runs da `b1`.
+## 2026-11-02 — b0 na 5070 Ti: a avaliação na GPU era 2/3 do tempo
+
+**O que motivou.** O primeiro relato do colaborador sobre a `b0_infra_5070ti`, rodada na GPU 1
+com o código do `2f23148`. O pacote ainda não chegou: os números abaixo são os do relato.
+
+**O que o relato mostrou.**
+- **A avaliação domina o tempo.** Projetando um run de 100M passos, com `avaliar_cada: 20`, que dá
+  19 avaliações, 4k, 8k e 16k ambientes levam quase o mesmo tempo total, ~5 h. Desse total, as
+  avaliações na GPU custam ~3,3 h, ~10 min cada.
+- **16k ambientes**, num teste fora da `b0`: 20,4 mil passos/s, mas jogou pior em 10M passos (saldo
+  −2,09, sem gols, 1 seed). Falta conferir o `T`: se ficou em 64, foram ~4× menos updates nos mesmos
+  10M passos, e jogar pior é o esperado.
+- **Simulador na CPU com a rede na GPU**, numa cópia local sem commit: 16,5 mil passos/s com 8
+  núcleos e ~2 min de preparação. Ainda sem avaliação nem teste de aprendizado.
+- **Contaminação.** Os testes dele dividiram a CPU com o início da `b0_vazao_8k` por ~6 min e
+  rodaram na GPU 0 enquanto a `b0` estava na GPU 1. A `b0_paridade` não mostrou perda de vazão, e o
+  `sps` por update do `progresso.csv` permite descartar o trecho contaminado.
+
+**Por que a avaliação é cara na GPU.** Na GPU, um passo do cuju custa quase o mesmo com 64 ou com
+1.024 partidas. A sonda mostra isso: 1.024 partidas a 7.875 passos/s são ~0,13 s por passo do lote.
+A avaliação joga 64 partidas inteiras (3.001 passos) três vezes (det, est, template): ~9 mil passos a
+~0,07 s, uns 10 min. Na CPU, o lote pequeno é rápido: as mesmas três avaliações de 64 partidas levam
+**45 s no M4**.
+
+**Mudança.** `avaliar_na_cpu: true` (padrão): com o treino na GPU, a avaliação roda numa cópia da
+rede na CPU, com todos os núcleos. Conferido que a cópia avalia igual ao original. Estimativa para
+um run de 100M passos na 5070 Ti: de ~5 h para ~2–2,5 h, a confirmar nos primeiros runs da `b1`. A
+preparação (`escalonar`, 3.001 passos do lote antes do treino) também é cara na GPU, ~13 min por run
+estimados com 4.096 ambientes; fica para depois, olhando o `segundos_escalonar` do pacote.
+
+**Conferido para as 4090**, onde fica o treino principal. O problema é o mesmo lá: o autor do cuju
+mede 9,9 mil passos/s com 1.024 partidas, ~0,1 s por passo do lote. Então a mudança vale para as duas
+máquinas. O risco novo é a CPU: numa máquina de 4 GPUs com 2 runs por placa, 8 avaliações com todos
+os núcleos disputariam a CPU entre si e com o lançamento dos kernels do treino. Por isso:
+- o `baterias.lancar` divide os núcleos pelos runs simultâneos (`threads` e `torch_threads` =
+  núcleos ÷ vagas; com uma vaga só, todos). O YAML ou o `--set` podem fixar outro valor, e o
+  `config.yml` de cada run grava o usado;
+- o portão do ciclo de gerações (`geracoes.yml`) também passa para a CPU;
+- o lançador avisa quando a sessão já chega com `CUDA_VISIBLE_DEVICES` definido (máquina
+  compartilhada), porque o `--gpus` substitui essa variável.
+
+Nada muda na matemática do treino: só onde a avaliação roda e o que é registrado. Avaliar na CPU
+também deixa os números das duas máquinas comparáveis, já que o cuju é o mesmo jogo bit a bit.
+Testado no Mac: treino-miniatura com adversário fixo, cópia avaliando igual ao original e
+`teste_local` do lançador.
+
+**Decisão.** A `b1` espera esta mudança subir. O `n_envs` continua 4.096, como a `b1` foi desenhada.
+Os 16k e o simulador na CPU ficam como ideias medidas, para olhar com os números do pacote.

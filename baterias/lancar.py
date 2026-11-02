@@ -79,6 +79,14 @@ def expande(bat: dict) -> list[dict]:
     return runs
 
 
+def nucleos() -> int:
+    """Núcleos que este processo pode usar (respeita o limite de uma máquina compartilhada)."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:                      # macOS/Windows
+        return os.cpu_count() or 1
+
+
 def comando(bat: dict, r: dict) -> list[str]:
     saida = os.path.join("runs", bat["bateria"])
     mod = r.get("modulo", "treino.ppo")
@@ -87,9 +95,13 @@ def comando(bat: dict, r: dict) -> list[str]:
         base = r.get("base", bat.get("base"))
         if base:
             cmd += ["--config", base]
+        # Runs simultâneos dividem a CPU: a avaliação dos runs de GPU roda na CPU (avaliar_na_cpu) e,
+        # com todos os núcleos em cada um, 8 runs numa máquina de 4 GPUs disputariam a CPU entre si e
+        # com o lançamento dos kernels do treino. O YAML ou o --set podem fixar outro valor.
+        divide = {"threads": bat["_threads_run"], "torch_threads": bat["_threads_run"]} if bat.get("_threads_run") else {}
         sets = {"nome": r["nome"], "retomar": True,   # run interrompido continua do retomada.pt
                 "bateria": bat["bateria"], "hipotese": " ".join(str(r.get("hipotese") or "").split()) or None,
-                **r["set"], **bat.get("_set_global", {})}
+                **divide, **r["set"], **bat.get("_set_global", {})}
         cmd += ["--set"] + [f"{k}={json.dumps(v)}" for k, v in sets.items()]
         return cmd
     return [sys.executable, "-m", mod, *[str(x) for x in r.get("args", [])], "--saida", os.path.join(saida, r["nome"])]
@@ -132,6 +144,8 @@ def main():
     if a.rotulo:
         bat["bateria"] = f"{bat['bateria']}_{a.rotulo}"
     bat["_set_global"] = {k: yaml.safe_load(v) for k, v in (s.split("=", 1) for s in a.set)}
+    vagas = len(a.gpus) * a.por_gpu
+    bat["_threads_run"] = max(1, nucleos() // vagas) if vagas > 1 else None   # 1 run por vez: todos os núcleos
     runs = expande(bat)
     if a.somente:
         runs = [r for r in runs if any(r["nome"] == s or r["nome"].startswith(s + "_s") for s in a.somente)]
@@ -143,6 +157,11 @@ def main():
         return
 
     env_base = {**os.environ, **_env_arquivo()}
+    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (None, ""):
+        # máquina compartilhada que já restringe as GPUs da sessão: o lançador troca essa variável
+        # pelo --gpus (numeração do nvidia-smi), então confira se as placas pedidas são as suas
+        print(f"[lancar] AVISO: CUDA_VISIBLE_DEVICES={os.environ['CUDA_VISIBLE_DEVICES']} no ambiente; cada run "
+              f"usa a GPU do --gpus ({' '.join(a.gpus)}), na numeração do nvidia-smi.", flush=True)
     vagas_gpu = {g: a.por_gpu for g in a.gpus}
     vagas_cpu = a.cpu_paralelos
     pendentes = [r for r in runs if not feito(bat, r["nome"])]
