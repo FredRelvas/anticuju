@@ -13,6 +13,13 @@ que o diário não substitui. Tentativas e números intermediários ficam regist
 
 Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/dados/preparacao/v0.pt --saida teams/v0`.
 
+## `b0_infra_5070ti/` (RTX 5070 Ti de um colaborador, 02/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `vazao.csv` | vazão crua do cuju e do treino PPO por `n_envs`, memória da GPU, custo do `escalonar` e da avaliação: a tabela de hardware e tempo do relatório |
+| `paridade_avaliacao.csv` | a curva do PPO do zero com 4.096 × 64 na GPU, para comparar com `preparacao/A_ppo_zero_avaliacao.csv` (160 × 128 na CPU) |
+
 ## Baterias
 
 O `python -m baterias.resumir runs/<bateria> --diario` grava aqui `<bateria>/resumo.md` e

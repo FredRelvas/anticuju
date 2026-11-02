@@ -285,11 +285,13 @@ e já pegou um bug real (DIARIO, 31/10).
 - **Lote grande pede muitos minibatches.** Com 4 minibatches o KL por update foi 0,001 e a política
   não saiu do aleatório (run A0); com 64, o PPO aprende. Olhe KL e clipfrac no `progresso.csv`.
 - **Cada processo do cuju na GPU reserva ~8,9 GiB da 4090** só para os kernels: no máximo 2
-  processos por GPU com 4.096 ambientes. A reserva cresce com os SMs (~5 GiB estimados na 5070 Ti),
-  e numa placa de 16 GB é 1 processo por GPU.
+  processos por GPU com 4.096 ambientes. A reserva cresce com os SMs: na 5070 Ti, um processo com
+  4.096 ambientes ocupa 8,6 GiB no pico (medido, `b0_infra_5070ti`), então numa placa de 16 GB é 1
+  processo por GPU.
 - **Lote pequeno na GPU é lento:** um passo do cuju na GPU custa ~0,1 s com 64 ou com 1.024
   partidas. Avaliar 64 partidas na GPU levava ~10 min, 2/3 de um run de 100M na 5070 Ti. Com o
-  treino na GPU, a avaliação roda numa cópia da rede na CPU (`avaliar_na_cpu`, 45 s no M4), e o
+  treino na GPU, a avaliação roda numa cópia da rede na CPU (`avaliar_na_cpu`: na 5070 Ti, 1,1 min
+  na CPU contra 10,3 na GPU, com o mesmo saldo sem sorteio), e o
   `baterias.lancar` divide os núcleos entre os runs simultâneos (`threads`/`torch_threads`). O
   portão do ciclo de gerações também roda na CPU.
 - **`--gpus` segue o `nvidia-smi`** (o lançador fixa `CUDA_DEVICE_ORDER=PCI_BUS_ID`). Bateria que

@@ -1,0 +1,13 @@
+medida,cenario,n_envs,T,passos_por_s,sps_rollout,mem_gpu_gib,escalonar_min,aval_min_por_rodada
+sonda (cuju cru),5_vs_5_l4_r0,1024,,7962,,6.6,,
+sonda (cuju cru),5_vs_5_l4_r0,4096,,16712,,7.74,,
+sonda (cuju cru),5_vs_5_l4_r0,8192,,20552,,9.26,,
+sonda (cuju cru),5_vs_5_l4_r0,16384,,23089,,12.3,,
+sonda (cuju cru),5_vs_5_l4_r4,1024,,7677,,6.85,,
+sonda (cuju cru),5_vs_5_l4_r4,4096,,16164,,7.96,,
+sonda (cuju cru),5_vs_5_l4_r4,8192,,19610,,9.43,,
+sonda (cuju cru),5_vs_5_l4_r4,16384,,21872,,12.62,,
+treino PPO (b0_vazao_1k),5_vs_5_l4_r0,1024,128,7122,7545,7.15,2.6,9.6
+treino PPO (b0_vazao_4k),5_vs_5_l4_r0,4096,64,14692,15773,8.59,8.3,10.3
+treino PPO (b0_vazao_8k),5_vs_5_l4_r0,8192,32,18059,19541,10.07,15.4,10.3
+treino PPO (b0_paridade),5_vs_5_l4_r0,4096,64,15155,16095,8.59,8.3,9.9

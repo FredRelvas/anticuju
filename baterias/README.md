@@ -46,6 +46,13 @@ treino completo rendeu ~45% da vazão crua com 64 minibatches (~7,5 mil de ~16,4
 
 Esses números supõem a vazão por processo acima. Se a b0 medir o dobro, tudo cai pela metade.
 
+**Medido na RTX 5070 Ti** (`b0_infra_5070ti`, 02/11; `relatorio/dados/b0_infra_5070ti/vazao.csv`): o
+treino com 4.096 × 64 faz **14,7 mil passos/s**, 88% da vazão crua (o update pesa pouco na GPU).
+Um run de 100M leva ~1,9 h de treino, mais 8 min de `escalonar` e ~20–40 min de avaliações na CPU:
+**~2,5 h**. Cabe 1 processo por placa de 16 GB (8,6 GiB no pico). A b1 inteira dá ~48 GPU-hora numa
+5070 Ti. Na 4090, a b0 dela mede de novo; atenção à memória com 2 processos por placa (~8,9 GiB
+de reserva do cuju + ~2,7 GiB de lote e rede cada, perto dos 24 GB).
+
 Se o tempo de máquina for curto, a prioridade é: `b0` → `b1_ref`, `b1_agentes1`, `b1_shaping`,
 `b1_gamma997`, `b1_bootstrap`, `b1_mb256` → `b2_bc_kl02` × `b2_tpl_ppo4` × `b2_zero` → `b3_sp50` × `b3_ia_dificil`.
 

@@ -35,7 +35,8 @@ procure pela data ou pelo título.
 | 02/11 | Ideia: jogadores especializados (`b6`) | Hoje os 4 jogadores usam a mesma rede e coordenam só implicitamente. Bateria futura com papéis e redes por jogador, comparada com a `b5`. |
 | 02/11 | Métricas de jogo de time | O v0 não faz enxame: os 4 ficam no campo de ataque enquanto a bola está no nosso (por isso não pressiona) e não passa (0,03 passe por partida). |
 | 02/11 | Setup na RTX 5070 Ti (colaborador, duas GPUs) | Compilou e passou nos autotestes; 15.140 passos/s com 4.096 ambientes (67% da 4090). `b0` numa GPU, sozinha; depois as duas, um run por placa. |
-| 02/11 | b0 na 5070 Ti: a avaliação na GPU era 2/3 do tempo | Projeção de 100M passos: ~5 h, das quais ~3,3 h nas 19 avaliações na GPU. A avaliação passa para a CPU (45 s no M4 contra ~10 min). 16k e simulador na CPU ficam como ideias. |
+| 02/11 | b0 na 5070 Ti: a avaliação na GPU era 2/3 do tempo | Projeção de 100M passos: ~5 h, das quais ~3,3 h nas 19 avaliações na GPU. A avaliação passa para a CPU: 1,1 min contra 10,3 min na 5070 Ti, com o mesmo saldo. 16k (rollout de 16 passos) e simulador na CPU ficam como ideias. |
+| 02/11 | Resultados da `b0_infra_5070ti` | Treino a 14,7 mil passos/s com 4.096 × 64 (2× o M4 por placa) e 8,6 GiB: 1 run por placa. Paridade CPU × GPU ok. Rollout curto aprende pior: fica 4.096 × 64. Run de 100M: ~2,5 h. |
 <!-- /indice -->
 
 <details>
@@ -711,8 +712,10 @@ com o código do `2f23148`. O pacote ainda não chegou: os números abaixo são 
   19 avaliações, 4k, 8k e 16k ambientes levam quase o mesmo tempo total, ~5 h. Desse total, as
   avaliações na GPU custam ~3,3 h, ~10 min cada.
 - **16k ambientes**, num teste fora da `b0`: 20,4 mil passos/s, mas jogou pior em 10M passos (saldo
-  −2,09, sem gols, 1 seed). Falta conferir o `T`: se ficou em 64, foram ~4× menos updates nos mesmos
-  10M passos, e jogar pior é o esperado.
+  −2,09, sem gols, 1 seed). Ele usou `T: 16`, então foram os mesmos 38 updates de 262 mil passos: a
+  diferença é o rollout 4× mais curto. Com γ=0,993 e λ=0,95, o peso do GAE cai à metade em ~12
+  passos, e cortar em 16 deixa a vantagem apoiada num V ainda ruim no começo do treino. Com uma seed,
+  é hipótese, não conclusão; a `b1_rollout_longo` (1.024 × 256) testa o lado oposto.
 - **Simulador na CPU com a rede na GPU**, numa cópia local sem commit: 16,5 mil passos/s com 8
   núcleos e ~2 min de preparação. Ainda sem avaliação nem teste de aprendizado.
 - **Contaminação.** Os testes dele dividiram a CPU com o início da `b0_vazao_8k` por ~6 min e
@@ -728,8 +731,13 @@ A avaliação joga 64 partidas inteiras (3.001 passos) três vezes (det, est, te
 **Mudança.** `avaliar_na_cpu: true` (padrão): com o treino na GPU, a avaliação roda numa cópia da
 rede na CPU, com todos os núcleos. Conferido que a cópia avalia igual ao original. Estimativa para
 um run de 100M passos na 5070 Ti: de ~5 h para ~2–2,5 h, a confirmar nos primeiros runs da `b1`. A
-preparação (`escalonar`, 3.001 passos do lote antes do treino) também é cara na GPU, ~13 min por run
-estimados com 4.096 ambientes; fica para depois, olhando o `segundos_escalonar` do pacote.
+preparação (`escalonar`, 3.001 passos do lote antes do treino) também é cara na GPU: 8,3 min por run
+com 4.096 ambientes, medidos (eu tinha estimado 13). Fica como está: é ~6% de um run de 100M.
+
+**Validado na 5070 Ti** (teste do colaborador numa cópia do `0b2589e`): as 3 avaliações levaram
+**1,1 min na CPU com 7 núcleos, contra 10,3 min na GPU** (9,4×). Sem sorteio, o saldo foi idêntico
+nas duas (−0,594 e −5,234); com sorteio, −1,938 contra −2,016, porque os geradores aleatórios da CPU
+e da GPU são outros. Um run de 100M fica em ~2–2,3 h, contra ~5 h.
 
 **Conferido para as 4090**, onde fica o treino principal. O problema é o mesmo lá: o autor do cuju
 mede 9,9 mil passos/s com 1.024 partidas, ~0,1 s por passo do lote. Então a mudança vale para as duas
@@ -749,3 +757,55 @@ Testado no Mac: treino-miniatura com adversário fixo, cópia avaliando igual ao
 
 **Decisão.** A `b1` espera esta mudança subir. O `n_envs` continua 4.096, como a `b1` foi desenhada.
 Os 16k e o simulador na CPU ficam como ideias medidas, para olhar com os números do pacote.
+
+## 2026-11-02 — Resultados da `b0_infra_5070ti`
+
+**O que foi rodado.** `baterias/b0_infra.yml` com `--rotulo 5070ti`, na GPU 1 do colaborador (a
+placa sem monitor), commit `2f23148` sem mudanças locais, máquina com 14 CPUs. O pacote foi recebido
+com `baterias.receber` e a curva da paridade foi para o W&B. Tabela completa:
+`relatorio/dados/b0_infra_5070ti/vazao.csv`.
+
+**O que os números mostraram.** Passos de ambiente por segundo em `5_vs_5_l4_r0`; o treino é a
+mediana por update:
+
+| n_envs × T | cuju cru | treino PPO | memória (pico) | `escalonar` | uma avaliação na GPU |
+|---|---|---|---|---|---|
+| 1.024 × 128 | 7.962 | 7.122 | 7,2 GiB | 2,6 min | 9,6 min |
+| 4.096 × 64 | 16.712 | 14.692 | 8,6 GiB | 8,3 min | 10,3 min |
+| 8.192 × 32 | 20.552 | 18.059 | 10,1 GiB | 15,4 min | 10,3 min |
+| 16.384 (só sonda) | 23.089 | — | 12,3 GiB | — | — |
+
+- Com 4.096 ambientes, o treino faz 88% da vazão crua: na GPU o update pesa pouco (no M4, ~45%).
+  Por placa, é ~2× o treino do M4 (~7,2 mil).
+- Self-play (`l4_r4`) custa 3–5% a mais que jogar contra a IA.
+- Memória: com 1.024 ambientes (0,39 GiB de lote) a placa já tem 6,6 GiB ocupados, quase tudo a
+  reserva do cuju. É 1 processo por placa de 16 GB. Não houve transbordo para a RAM: a vazão sobe
+  até 16k.
+- Contaminação: nenhum update de nenhum run ficou abaixo de 85% da mediana. Os testes paralelos do
+  colaborador não aparecem nos números.
+- **Paridade CPU × GPU** (PPO do zero, uma seed de cada lado; saldo contra a IA, det / est):
+
+| passos | GPU, 4.096 × 64 | CPU, 160 × 128 (run A) |
+|---|---|---|
+| ~5M | −1,19 / −2,23 | −0,88 / −1,09 |
+| ~10M | −0,66 / −1,48 | −1,09 / −1,06 |
+| ~15M | −0,59 / −1,23 | −1,00 / −0,84 |
+| ~20M | −0,62 / −0,78 | −1,00 / −1,00 |
+| ~25M | −0,36 / −0,69 | −0,50 / −0,97 |
+
+  A GPU começa pior e, de 10M passos em diante, fica igual ou melhor no determinístico. Com uma seed
+  de cada lado, a conclusão é paridade, não superioridade: o lote grande aprende por passo como o
+  pequeno, e só o relógio muda.
+- **Rollout curto aprende pior** (uma seed cada, os mesmos 38 updates em 10M passos): 4.096 × 64
+  chegou a −0,59, 8.192 × 32 a −1,66, e o teste de 16.384 × 16 do colaborador a −2,09.
+
+**Tempo de um run de 100M na 5070 Ti**, com a avaliação na CPU (`0b2589e`): ~1,9 h de treino, mais
+8 min de `escalonar` e 19 avaliações de 1–2 min. Dá **~2,5 h**, contra ~5,3 h com a avaliação na GPU.
+
+**Decisão.**
+- 4.096 × 64 continua o padrão. Com 8k o run sairia ~12% mais rápido, mas o rollout de 32 passos
+  mostrou sinal de aprender pior; com 16k, idem.
+- 1 run por placa nas 5070 Ti. As 6 prioritárias da `b1` vão para as duas placas: ~8 h.
+- A paridade vale: os runs da GPU se comparam por passo com os da CPU.
+- Nas 4090, a `b0` mede de novo. Atenção à memória de 2 processos por placa: ~8,9 GiB de reserva
+  cada, mais ~2,7 GiB de lote e rede, perto dos 24 GB.
