@@ -390,8 +390,11 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
 1. ~~Primeiro commit e push~~ — feito em 02/11/2026 (`7215fb5`). O código chega às máquinas por
    `git clone`/`git pull`. Um colaborador com **duas RTX 5070 Ti** (WSL2) passou no setup em 02/11 e
    roda a `b0_infra` numa GPU, sozinha (`--rotulo 5070ti`); depois, as duas placas com um run cada.
-2. **Acesso às 4090:** `bash remoto/setup.sh` e a bateria `b0_infra` (vazão real do nosso treino na
-   GPU, que recalibra o orçamento de todas as outras). Roteiro em `remoto/README.md`.
+2. **Acesso às 4090** (LAB150, liberado em 03/11): é uma fila SLURM, com 1 job por pessoa e 1 RTX 4090
+   por job, sem Docker. Os scripts estão em `remoto/lab150/`: `instalar.sh` na máquina de acesso,
+   `checar.sbatch` (testes e vazão com 1 e 2 processos na placa) e `bateria.sbatch` (uma bateria por
+   job). Roteiro em `remoto/README.md`. A `b0_infra` inteira não é pré-requisito: o `checar` e o
+   `progresso.csv` da primeira bateria medem a placa.
 3. **`b1_ppo` rodou em 03/11** (6 braços): **controlar 1 jogador** (`b1_agentes1`) aprendeu a chutar,
    foi o melhor contra a IA e empatou com o template na arena, mas perde do `b1_gamma997` (4
    jogadores) no confronto direto. A **`b1c_um_jogador`** decide 1 × 4 com o mesmo treino (1→1, 1→4,

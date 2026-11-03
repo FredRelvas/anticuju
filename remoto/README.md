@@ -1,5 +1,37 @@
 # Trabalhar nas máquinas com RTX 4090 (SSH)
 
+## LAB150: as 4090 do professor (fila SLURM)
+
+Acesso liberado em 03/11/2026. O endereço, a porta e o login estão no manual do LAB150 que o professor
+entregou (cópia local, fora do git). Não é uma máquina com GPUs para usar direto, e sim uma **fila**:
+
+- você entra numa **máquina de acesso** sem GPU (edita, instala, lê resultados) e manda **jobs**;
+- **1 job por pessoa** ao mesmo tempo, **1 RTX 4090 por job**, até 2 dias por job;
+- sem `sudo` nem Docker; o `nvidia-smi` pode responder "permissão negada", e o `remoto/setup.sh` não
+  serve lá (precisa de GPU na sessão);
+- se o PC da sala cair, o job **recomeça do zero**: o lançador retoma (runs com `resumo.json` são
+  pulados e o PPO continua do último `retomada.pt`).
+
+```bash
+# uma vez, na máquina de acesso (o repositório é privado: credencial na seção "Acesso ao repositório")
+git clone https://github.com/FredRelvas/anticuju.git ~/anticuju && cd ~/anticuju
+bash remoto/lab150/instalar.sh                 # uv + venv com as versões fixas, na pasta pessoal
+
+# cada bateria é um job (os argumentos vão para o baterias.lancar; --gpus 0 = a placa do job).
+# --checar roda antes, no mesmo job, os testes da placa (~15 min: núcleos, autotestes, vazão com 1 e
+# 2 processos); se um falhar, a bateria não começa. Só os testes: sbatch remoto/lab150/checar.sbatch
+git pull
+sbatch remoto/lab150/bateria.sbatch --checar baterias/b2_imitacao.yml --gpus 0 --por-gpu 2 --cpu-paralelos 2
+squeue -u $USER                                # PD = esperando, R = rodando; scancel <JOBID> para cancelar
+tail -f ~/runs/anticuju-bateria-<JOBID>.out
+```
+
+Os jobs pedem 8 núcleos e 48 GB (`checar` 32 GB) e 8 h de limite (`sbatch -t HH:MM:SS ...` muda).
+Os resultados ficam em `~/anticuju/runs/<bateria>/` e voltam para o Mac por `rsync` (seção "Trazer
+resultados") ou pelo pacote (`baterias.empacotar`). Com uma conta por membro da equipe, são até 4
+jobs (4 placas) ao mesmo tempo.
+
+
 ## O fluxo combinado
 
 **O código vai por git, roda na máquina dentro de um `tmux`, e os resultados voltam por `rsync`.**

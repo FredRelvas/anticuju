@@ -172,10 +172,22 @@ def main():
         return
 
     env_base = {**os.environ, **_env_arquivo()}
-    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (None, ""):
+    placa = {g: g for g in a.gpus}      # --gpus -> CUDA_VISIBLE_DEVICES de cada run
+    visiveis = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if os.environ.get("SLURM_JOB_ID") and visiveis:
+        # job do SLURM (LAB150): o job só enxerga as placas que recebeu, e --gpus 0 é a primeira delas
+        visiveis = visiveis.split(",")
+        fora = [g for g in a.gpus if not g.isdigit() or int(g) >= len(visiveis)]
+        if fora:
+            raise SystemExit(f"[lancar] o job do SLURM tem {len(visiveis)} GPU(s) "
+                             f"(CUDA_VISIBLE_DEVICES={','.join(visiveis)}); --gpus {' '.join(fora)} não existe")
+        placa = {g: visiveis[int(g)] for g in a.gpus}
+        print(f"[lancar] SLURM: --gpus {' '.join(a.gpus)} -> CUDA_VISIBLE_DEVICES "
+              f"{' '.join(placa[g] for g in a.gpus)}", flush=True)
+    elif visiveis:
         # máquina compartilhada que já restringe as GPUs da sessão: o lançador troca essa variável
         # pelo --gpus (numeração do nvidia-smi), então confira se as placas pedidas são as suas
-        print(f"[lancar] AVISO: CUDA_VISIBLE_DEVICES={os.environ['CUDA_VISIBLE_DEVICES']} no ambiente; cada run "
+        print(f"[lancar] AVISO: CUDA_VISIBLE_DEVICES={visiveis} no ambiente; cada run "
               f"usa a GPU do --gpus ({' '.join(a.gpus)}), na numeração do nvidia-smi.", flush=True)
     vagas_gpu = {g: a.por_gpu for g in a.gpus}
     vagas_cpu = a.cpu_paralelos
@@ -218,7 +230,7 @@ def main():
                 gpu = None
                 vagas_cpu -= 1
             env = dict(env_base)
-            env["CUDA_VISIBLE_DEVICES"] = gpu if gpu is not None else ""
+            env["CUDA_VISIBLE_DEVICES"] = placa[gpu] if gpu is not None else ""
             env.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")   # --gpus 1 = a GPU 1 do nvidia-smi
             env.setdefault("PYTHONUTF8", "1")      # Windows: acentos nos logs/YAML/JSON (no Linux/macOS já é UTF-8)
             registra_hipotese(bat, r, a.bateria, gpu)
