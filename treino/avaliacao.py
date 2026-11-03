@@ -37,6 +37,7 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
 
     python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|<outro.pt>]
     python -m treino.avaliacao A.pt --adversario B.pt --confronto --json confronto.json   # os dois lados, IC 95%
+    python -m treino.avaliacao A.pt --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0    # baselines de dificuldade
 
 Cada rede joga com o número de jogadores do próprio treino (o `cfg` do checkpoint), como na arena:
 uma de 1 jogador contra uma de 4 é 1 contra 4. `--agentes` / `--agentes-adv` forçam outro valor.
@@ -70,7 +71,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     `agentes_adv` jogadores (padrão: os mesmos `agentes`). Uma rede treinada com 1 jogador contra uma
     de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`). `parado_max` > 0
     liga o anticongelamento do agente exportado: determinístico, mas sorteia da política nas partidas em
-    que a bola está imóvel há `parado_max` passos seguidos."""
+    que a bola está imóvel há `parado_max` passos seguidos (vale também para a rede adversária)."""
     tpl = isinstance(adversario, str) and adversario == "template"
     r = 0 if adversario is None else (1 if tpl else (agentes_adv or agentes))
     dif = None if dificuldade_ia is None else [(None, dificuldade_ia)]
@@ -111,6 +112,14 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     modelo.eval()
     v_mod = VERSAO_POR_DIM[modelo.config["dim_obs"]]
     v_adv = VERSAO_POR_DIM[adversario.config["dim_obs"]] if (adversario is not None and not tpl) else v_mod
+    # o sorteio do anticongelamento tem gerador próprio, com seed da avaliação: as mesmas partidas a cada
+    # vez, como o resto da avaliação (com o gerador global, o saldo mudava entre execuções)
+    g_sorteio = torch.Generator(device=dev).manual_seed(seed + 7919) if parado_max else None
+
+    def sorteia(mod, obs):
+        prob = torch.softmax(mod.logits(obs).float(), -1)
+        return torch.multinomial(prob.reshape(-1, prob.shape[-1]), 1, generator=g_sorteio).reshape(prob.shape[:-1])
+
     for _ in range(3001):
         raw = b.raw()
         # bola imóvel: medida antes da ação, porque o anticongelamento (parado_max) depende dela
@@ -126,9 +135,9 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         f = obs_torch(simple, raw, v_mod)
         a = modelo.age(f[:, :agentes], deterministico)
         if deterministico and parado_max:                       # como o agent.py exportado
-            sorteia = corrida >= parado_max
-            if bool(sorteia.any()):
-                a = torch.where(sorteia[:, None], modelo.age(f[:, :agentes], False), a)
+            parado = corrida >= parado_max
+            if bool(parado.any()):
+                a = torch.where(parado[:, None], sorteia(modelo, f[:, :agentes]), a)
         acoes[:, :agentes] = a.to(torch.int32)
         hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
 
@@ -195,7 +204,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
             acoes[:, agentes] = acao_template({k: v[:, agentes:agentes + 1] for k, v in raw.items()})[:, 0].to(torch.int32)
         elif adversario is not None:
             fa = f if v_adv == v_mod else obs_torch(simple, raw, v_adv)
-            acoes[:, agentes:] = adversario.age(fa[:, agentes:], adv_deterministico).to(torch.int32)
+            a_adv = adversario.age(fa[:, agentes:], adv_deterministico)
+            if adv_deterministico and parado_max and bool((corrida >= parado_max).any()):
+                a_adv = torch.where((corrida >= parado_max)[:, None], sorteia(adversario, fa[:, agentes:]), a_adv)
+            acoes[:, agentes:] = a_adv.to(torch.int32)
         simple, _, done, info = b.step(acoes)
         sr = info["score_reward"]
         gp += (sr > 0).float()
@@ -258,17 +270,17 @@ def ic95(valores) -> tuple[float, float, float]:
 
 @torch.no_grad()
 def confronto(m1, m2, partidas: int = 32, seed: int = 4321, agentes: int = 4, threads: int = 0,
-              agentes_adv: int | None = None) -> dict:
+              agentes_adv: int | None = None, parado_max: int = 0) -> dict:
     """m1 x m2 em 2*partidas, trocando de lado (as seeds de cada metade são as mesmas, então cada
     situação inicial é jogada pelos dois lados). m2 pode ser uma rede, "template" ou None (IA).
     `agentes` são os jogadores de m1 e `agentes_adv` os de m2 (padrão: os mesmos).
     Saldo do ponto de vista de m1, com IC 95%."""
     a2 = agentes_adv or agentes
-    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads, agentes_adv=a2)
+    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads, agentes_adv=a2, parado_max=parado_max)
     saldos = list(ida["saldo_por_partida"])
     volta = None
     if m2 is not None and not isinstance(m2, str):
-        volta = avaliar(m2, partidas, a2, seed, True, m1, True, threads, agentes_adv=agentes)
+        volta = avaliar(m2, partidas, a2, seed, True, m1, True, threads, agentes_adv=agentes, parado_max=parado_max)
         saldos += [-s for s in volta["saldo_por_partida"]]
     media, lo, hi = ic95(saldos)
     return dict(saldo=media, ic_lo=lo, ic_hi=hi, partidas=len(saldos),
@@ -298,6 +310,9 @@ def main():
     p.add_argument("--seed", type=int, default=None, help="padrão: 12345 (4321 no --confronto)")
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--parado-max", type=int, default=0, help="anticongelamento, como no exportar (0 = desligado)")
+    p.add_argument("--dificuldade", type=float, nargs="+", default=None,
+                   help="dificuldade da IA do time adversário, de 0 a 1 (padrão: a do cenário, 0,05); os "
+                        "nossos jogadores de IA ficam na do cenário. Com vários valores, faz a varredura")
     a = p.parse_args()
     m = carrega(a.modelo)
     ag = a.agentes or agentes_do_treino(a.modelo)
@@ -308,14 +323,29 @@ def main():
     if a.confronto:
         if not rede_adv:
             raise SystemExit("--confronto pede um adversário .pt")
-        res = confronto(m, adv, a.partidas, 4321 if a.seed is None else a.seed, ag, a.threads, ag_adv)
+        if a.dificuldade:
+            raise SystemExit("--dificuldade vale para a avaliação de um lado só, não para o --confronto")
+        res = confronto(m, adv, a.partidas, 4321 if a.seed is None else a.seed, ag, a.threads, ag_adv,
+                        parado_max=a.parado_max)
         print(f"saldo de {a.modelo}: {res['saldo']:+.3f} (IC 95% {res['ic_lo']:+.3f} a {res['ic_hi']:+.3f}), "
               f"{res['vitorias']}V {res['empates']}E {res['derrotas']}D em {res['partidas']} partidas")
     else:
-        res = so_escalares(avaliar(m, a.partidas, ag, 12345 if a.seed is None else a.seed, not a.estocastico,
-                                   adv, threads=a.threads, agentes_adv=ag_adv, parado_max=a.parado_max))
-        for k, v in res.items():
-            print(f"{k:>18}: {v:.3f}" if isinstance(v, float) else f"{k:>18}: {v}")
+        difs = a.dificuldade or [None]
+        aval = lambda d: so_escalares(avaliar(m, a.partidas, ag, 12345 if a.seed is None else a.seed,
+                                              not a.estocastico, adv, threads=a.threads, agentes_adv=ag_adv,
+                                              parado_max=a.parado_max, dificuldade_ia=d))
+        if len(difs) == 1:
+            res = aval(difs[0])
+            for k, v in res.items():
+                print(f"{k:>18}: {v:.3f}" if isinstance(v, float) else f"{k:>18}: {v}")
+        else:                                   # varredura: a tabela de "baselines de dificuldade"
+            res = {"varredura": []}
+            for d in difs:
+                r = aval(d)
+                res["varredura"].append(dict(dificuldade=d, **r))
+                print(f"dificuldade {d:4.2f}: saldo {r['saldo']:+.2f} ± {r['saldo_ep']:.2f} | gols "
+                      f"{r['gols_pro']:.2f}-{r['gols_contra']:.2f} | {r['vitorias']}V {r['empates']}E "
+                      f"{r['derrotas']}D", flush=True)
     if a.json:
         json.dump(dict(modelo=a.modelo, adversario=a.adversario, **res), open(a.json, "w", encoding="utf-8"),
                   indent=1, ensure_ascii=False)

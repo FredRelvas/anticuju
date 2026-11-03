@@ -100,6 +100,7 @@ class Ciclo:
         for cand in t["candidatos"]:
             s = dict(cand.get("set") or {})
             s.setdefault("init", self.campeao["ckpt"])
+            s.setdefault("agentes", self.estado["agentes"])    # o portão usa os jogadores do campeão
             if s.get("frac_selfplay", 0) > 0:
                 s.setdefault("pool_fixos", list(pool))       # cópia: sem âncoras no YAML gerado
             s.setdefault("avaliar_contra", [self.campeao["ckpt"]])
@@ -129,13 +130,14 @@ class Ciclo:
         A = self.estado["agentes"]
         n = int(p.get("partidas", 64))
         seed = int(p.get("seed", 4321))
+        pm = int(p.get("parado_max", 30))    # anticongelamento, como na submissão exportada (DIARIO, 03/11)
         ck_nome = self.cfg["treino"].get("checkpoint", "final") + ".pt"
         _, bat = self.bateria_da_geracao(g)
         campeao = carrega(self.campeao["ckpt"]).to(dev).eval()
         anteriores = [(c["geracao"], carrega(c["ckpt"]).to(dev).eval()) for c in self.estado["campeoes"][:-1]]
         # referência: o campeão atual contra o template e a IA, nas mesmas seeds
-        ref_tpl = avaliar(campeao, n, A, seed, True, "template")["saldo"]
-        ref_ia = avaliar(campeao, n, A, seed, True, None)["saldo"]
+        ref_tpl = avaliar(campeao, n, A, seed, True, "template", parado_max=pm)["saldo"]
+        ref_ia = avaliar(campeao, n, A, seed, True, None, parado_max=pm)["saldo"]
         resultados = []
         for r in bat["runs"]:
             ck = os.path.join("runs", bat["bateria"], r["nome"], ck_nome)
@@ -144,10 +146,10 @@ class Ciclo:
                 continue
             t0 = time.perf_counter()
             cand = carrega(ck).to(dev).eval()
-            vs_camp = confronto(cand, campeao, n, seed, A)
-            vs_ant = {f"g{gg:03d}": confronto(cand, m, n, seed, A) for gg, m in anteriores}
-            tpl = avaliar(cand, n, A, seed, True, "template")
-            ia = avaliar(cand, n, A, seed, True, None)
+            vs_camp = confronto(cand, campeao, n, seed, A, parado_max=pm)
+            vs_ant = {f"g{gg:03d}": confronto(cand, m, n, seed, A, parado_max=pm) for gg, m in anteriores}
+            tpl = avaliar(cand, n, A, seed, True, "template", parado_max=pm)
+            ia = avaliar(cand, n, A, seed, True, None, parado_max=pm)
             motivos = []
             if p.get("exige_vencer_campeao", True) and not vs_camp["ic_lo"] > 0:
                 motivos.append(f"não venceu o campeão com IC>0 (saldo {vs_camp['saldo']:+.2f}, IC [{vs_camp['ic_lo']:+.2f}, {vs_camp['ic_hi']:+.2f}])")

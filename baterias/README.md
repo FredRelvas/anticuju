@@ -12,17 +12,25 @@ O código é o mesmo do Mac (`treino/`). Só muda `device: cuda` e o tamanho do 
 | Bateria | Pergunta | Runs | Passos/run | Depende de | Passa adiante |
 |---|---|---|---|---|---|
 | `b0_infra` | Quanto a 4090 rende com o nosso treino? CPU e GPU aprendem igual? | 5 | 5–30M | — | o `n_envs` e a estimativa de horas das demais |
-| `b1_ppo` | O que o PPO precisa para jogar 5v5 (jogadores, recompensa, defesa, observação egocêntrica, γ, fim, entropia, passos de gradiente, rede, lote)? | 19 | 100M | b0 | os 2–3 melhores → `b1b_confirma` |
-| `b1b_confirma` | As melhorias de b1 se mantêm em 3 seeds? E combinadas? | 4×3 | 100M | b1 | **campeão** → `runs/campeao.pt` |
-| `b2_imitacao` | Imitar acelera o PPO? A IA do GRF (rótulos do IDM) ou o template scripted (rótulos exatos, obs v1/v2)? Quanto de âncora KL? | 5 CPU + 7 | 100M | — (paralelo a b1) | se BC+PPO > zero, vira o ponto de partida do campeão |
-| `b3_selfplay` | Contra quem treinar: IA 0,05, IA mais difícil, self-play, pool, **template scripted**, liga? | 7 | 200M | campeão | o vencedor do **torneio entre snapshots** (não a recompensa) |
-| `b4_mundo` | Por que o MPC piorou no Mac: modelo ou valor? (oráculo = simulador como modelo; margem conservadora; modelo residual) | 6 CPU | — | campeão | se o oráculo ganhar, investir em modelo melhor; se não, em crítico melhor |
-| `b5_estilos` | Especialistas como sparrings: defensor e atacante (com uma rodada de coevolução) e um principal treinado contra eles, comparado com um controle sem eles | 6 | 100–200M | campeão | o principal, se vencer o controle, o campeão anterior e o template |
-| **gerações** (`geracoes.yml`) | O self-play que "vai sempre melhorando": candidatos a partir do campeão contra todos os campeões anteriores (+ especialistas, template, IA); promove só quem vence o campeão com IC 95% > 0 sem piorar contra os anteriores, o template e a IA | 2 por geração | 50M | campeão (e a b5, opcional) | um campeão novo por geração; para após 3 gerações sem promoção |
+| `b1_ppo` | O que o PPO precisa para jogar 5v5? **Rodaram 6 (03/11)**; os outros 12 braços (4 jogadores) estão em `adiadas/` | 6 | 100M | b0 | 1 jogador aprende a chutar → `b1c` |
+| `b1c_um_jogador` | 1 ou 4 jogadores com o mesmo treino (1→1, 1→4, 4→4, 200M cada); o que melhora o de 1 (seeds, template, 2 jogadores, γ) | 8 | 100M | b1 | **campeão** → `runs/campeao.pt` |
+| `b2_imitacao` | Imitar o template (1 jogador, obs v1 e v2) e partir dele no PPO ajuda? (imitar a IA e o template com 4: `adiadas/`) | 2 CPU + 2 | 100M | — (paralelo a b1c) | se BC+PPO > `b1_agentes1`, vira candidato a campeão |
+| `b3_selfplay` | Contra quem treinar: continuar contra a IA 0,05 (controle) ou a liga (self-play + template + IA)? (5 variações em `adiadas/`) | 2 | 100–200M (pela curva do `b1c_1para1`) | campeão | o vencedor do **torneio entre snapshots** (não a recompensa) |
+| `b4_mundo` | **Adiada** (`adiadas/`). Por que o MPC piorou no Mac: modelo ou valor? (oráculo = simulador como modelo; margem conservadora; modelo residual). Só 4 jogadores: usa o `b1_gamma997`. Pergunta do relatório | 6 CPU | — | b1 | se o oráculo ganhar, investir em modelo melhor (ou destilar); se não, em crítico melhor |
+| `b5_estilos` | **Adiada** (`adiadas/`), volta se a liga da `b3` vencer. Especialistas como sparrings: defensor e atacante (com uma rodada de coevolução) e um principal treinado contra eles, comparado com um controle sem eles | 6 | 100–200M | campeão | o principal, se vencer o controle, o campeão anterior e o template |
+| **gerações** (`geracoes.yml`) | O self-play que "vai sempre melhorando": candidatos a partir do campeão contra todos os campeões anteriores (+ especialistas, template, IA); promove só quem vence o campeão com IC 95% > 0 sem piorar contra os anteriores, o template e a IA | 2 por geração | 50M | campeão; só se a liga da `b3` vencer o controle | um campeão novo por geração; para após 3 gerações sem promoção |
 
-**Campeão:** depois de `b1b` (ou `b2`), copie o melhor `.pt` para `runs/campeao.pt`. Os runs de
-`b3`, `b4` e `b5` têm `requer: [runs/campeao.pt]` e esperam por ele, e o ciclo de gerações parte
-dele (`campeao_inicial` em `geracoes.yml`). No Mac, hoje, `runs/campeao.pt` é o v0 (provisório).
+**Campeão:** depois da `b1c` (e da `b2`), copie o melhor `.pt` para `runs/campeao.pt`. Os runs de
+`b3` e `b5` têm `requer: [runs/campeao.pt]` e esperam por ele, e o ciclo de gerações parte dele
+(`campeao_inicial` em `geracoes.yml`). No Mac, hoje, `runs/campeao.pt` é o v0 (provisório, 4
+jogadores). **Os runs que partem de um checkpoint controlam os mesmos jogadores que ele:** sem
+`agentes` no YAML, o lançador lê o número do `init`; nas gerações, os candidatos herdam o do campeão.
+
+**`baterias/adiadas/`:** o que não é crucial agora e só roda se um resultado pedir (revisão de
+03/11): o resto da `b1`, a `b1b` a reescrever, imitar a IA, as variações de self-play, os
+especialistas (`b5`) e o modelo de mundo (`b4`). Cada arquivo diz por quê e quando retomar. Para
+retomar, lance o arquivo de lá: o lançador grava em `runs/<bateria>/` pelo nome de dentro do YAML,
+ao lado dos runs que já rodaram.
 
 **Critério de "melhor":** saldo contra a IA 0,05 e contra o template no cuju, **no fim do run**
 (colunas `saldo×IA fim` e `saldo×template fim` do `resumir`), **confirmado na arena**
@@ -38,10 +46,10 @@ treino completo rendeu ~45% da vazão crua com 64 minibatches (~7,5 mil de ~16,4
 
 - b1 (19 × 100M = 1,9B passos): **~54 GPU-hora**. Com 4 máquinas e 2 runs por GPU, ~6–12 h, conforme
   quanto dois processos dividindo a placa rendem (a b0 mede).
-- b1b (4 × 3 seeds × 100M = 1,2B): ~34 GPU-hora.
-- b2 (7 × 100M na GPU + imitação na CPU): ~20 GPU-hora.
-- b3 (7 × 200M = 1,4B): ~40 GPU-hora.
-- b5 (4 × 100M + 2 × 200M = 0,8B): ~23 GPU-hora.
+- b1c (8 × 100M): ~18 GPU-hora numa 5070 Ti.
+- b2 (2 × 100M na GPU + imitação na CPU): ~5 GPU-hora.
+- b3 (2 × 100–200M): ~5–9 GPU-hora.
+- b5, adiada (4 × 100M + 2 × 200M = 0,8B): ~18 GPU-hora; ~14 sem a coevolução.
 - Gerações: ~100M por geração (2 candidatos de 50M) + portão: ~3 GPU-hora por geração.
 
 Esses números supõem a vazão por processo acima. Se a b0 medir o dobro, tudo cai pela metade.
@@ -53,16 +61,21 @@ Um run de 100M leva ~1,9 h de treino, mais 8 min de `escalonar` e ~20–40 min d
 5070 Ti. Na 4090, a b0 dela mede de novo; atenção à memória com 2 processos por placa (~8,9 GiB
 de reserva do cuju + ~2,7 GiB de lote e rede cada, perto dos 24 GB).
 
-Se o tempo de máquina for curto, a prioridade é: `b0` → `b1_ref`, `b1_agentes1`, `b1_shaping`,
-`b1_gamma997`, `b1_bootstrap`, `b1_mb256` → `b2_bc_kl02` × `b2_tpl_ppo4` × `b2_zero` → `b3_sp50` × `b3_ia_dificil`.
+**Panorama (03/11).** Só o crucial fica na fila: o que decide o agente final ou responde uma
+pergunta do relatório. O que só vale dependendo dos resultados está em `adiadas/`. Com a vazão medida
+na 5070 Ti (2,3 h a cada 100M), nas duas placas:
 
-**Depois da b1 (03/11):** controlar 1 jogador foi o melhor contra a IA e o template, mas perde de um
-agente de 4 jogadores no confronto direto (DIARIO, 03/11). A segunda leva é a `b1c_um_jogador.yml`:
-1 ou 4 jogadores com o mesmo treino (1→1, 1→4 e 4→4, 200M cada, partindo de runs da `b1`) e o que
-melhora o de 1 jogador (2 seeds de confirmação, treino contra o template, 2 jogadores, γ=0,997). São 8 runs, ~9 h
-nas duas 5070 Ti. Se o campeão passar a ser de 1 jogador, as baterias que partem dele (`b3`, `b5`,
-gerações) precisam de `agentes: 1` no YAML: o `init` não traz o número de jogadores (o `ppo.py`
-avisa quando os dois divergem).
+1. `b1c_um_jogador`: os 6 primeiros runs, em 3 rodadas (~7 h), decidem 1 × 4 jogadores. A 4ª rodada
+   (`b1c_agentes2`, `b1c_gamma997`) é opcional: se a fila precisar das placas, pare depois da 3ª.
+2. Escolher o campeão (`runs/campeao.pt`), no Mac: os 3 braços de 200M da `b1c` em confronto direto,
+   40+ partidas contra o template na arena e a varredura de dificuldade.
+3. `b2_imitacao` (2 imitações na CPU + 2 PPO, ~2,3 h) e `b3_selfplay` (controle × liga, ~2,3 ou 4,6 h
+   conforme a curva do `b1c_1para1`). A `b2` não depende do campeão: pode entrar no lugar da 4ª rodada
+   da `b1c`.
+4. Se a liga vencer o controle, o ciclo de gerações (~1,3 h por geração); a `b5` e as variações de
+   self-play voltam se ainda houver tempo.
+5. Nas 4090, quando chegarem: a `b0`, a `b1b` reescrita (3 seeds da receita final) e os braços da `b1`
+   refeitos com a receita vencedora.
 
 ## Como lançar
 
@@ -122,11 +135,24 @@ Com `wandb: true` (padrão em `gpu_base.yml`) e o `.env` na raiz, as curvas vão
 ```bash
 rsync -av --include='*/' --include='*.csv' --include='*.json' --include='*.yml' --include='melhor.pt' \
       --include='final.pt' --exclude='*' rl4090:anticuju/runs/b1_ppo/ runs/b1_ppo/
-bash baterias/avaliar_arena.sh b1 runs/b1_ppo/b1_ref_s1/melhor.pt runs/b1_ppo/b1_gamma997_s1/melhor.pt
+bash baterias/avaliar_arena.sh b1 runs/b1_ppo/b1_ref_s1/final.pt runs/b1_ppo/b1_gamma997_s1/final.pt
 ```
 
-Isso exporta cada `.pt` para uma submissão (com probe), roda o `arena.check`, joga 10 partidas
-contra a IA no **GRF real** e um torneio entre eles e o agente scriptado do template.
+Isso exporta cada `.pt` para uma submissão (com probe e anticongelamento), roda o `arena.check`,
+joga 10 partidas contra a IA no **GRF real** e um torneio com 20 partidas por par entre eles, o
+template e as âncoras. Use o `final.pt` (o `melhor.pt` tem viés de seleção). Uma partida tem ~9 gols
+e desvio de ~3 gols no saldo: para os finalistas, jogue 40+ partidas contra o template
+(`docker compose run --rm arena python -m arena.match teams/<nome> my_team -n 40`) e confronte os
+candidatos entre si no cuju (`python -m treino.avaliacao A.pt --adversario B.pt --confronto`).
+
+**Baselines de dificuldade** (o fim da seção 3 do relatório): a arena só joga contra a IA 0,05, então
+a varredura roda no cuju, que é o GRF bit a bit, com o anticongelamento da submissão (~1 min por agente):
+
+```bash
+python -m treino.avaliacao runs/<run>/final.pt --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0 --json <saida>.json
+```
+
+Só a IA do adversário fica mais forte; os nossos jogadores de IA continuam em 0,05, como no torneio.
 
 ## Hipóteses ainda sem código (próximas baterias)
 

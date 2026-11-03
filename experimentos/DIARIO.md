@@ -40,6 +40,8 @@ procure pela data ou pelo título.
 | 03/11 | Resultados da `b1_ppo`: controlar 1 jogador | Com 4 jogadores o PPO quase não chuta. Com 1 (`b1_agentes1`) faz 52 chutes por partida e +6,8 contra a IA. Na arena, 10V 0E 0D contra a IA e empate com o template (−0,2 ± 0,5 em 46 partidas): o primeiro agente nosso no nível dele. Segunda leva: `b1c_um_jogador`, com 1 jogador como referência. |
 | 03/11 | Confronto direto: o `b1_gamma997` vence o `b1_agentes1` | Com 4 jogadores contra 1, o γ=0,997 vence por 0,4 gol por partida (IC 95% abaixo de 0, 128 partidas no cuju): o resultado não é transitivo, e o teto de 1 jogador é a IA 0,05 nos outros 3. Os 4 jogadores continuam na mesa: a `b1c` compara 1→1, 1→4 e 4→4 com 200M cada. |
 | 03/11 | Jogadores congelados contra a IA: ponto fixo da política determinística | No 0-0 do vídeo, a IA segura a bola parada e o nosso jogador repete "pare de andar" até o fim. Com sorteio isso some, mas na arena o agente sofre mais gols (contra o template, −0,80 ± 0,38 contra −0,12 ± 0,52 do determinístico). Solução: anticongelamento no exportador (sorteia da própria rede só com a bola parada há 3 s). Na arena, sem congelamentos e com o mesmo empate com o template (−0,32 ± 0,35 em 86 partidas). |
+| 03/11 | Revisão das baterias: correções e cortes | Os runs que partem de um checkpoint agora controlam os mesmos jogadores que ele (lançador e gerações); a `b4` usa um agente de 4; torneio da arena com 20 partidas por par. Só o crucial fica na fila: `b1c` (6 runs; 2 opcionais) → campeão → `b2` (4, imitar o template com 1 jogador) e `b3` (controle × liga) → gerações, se a liga vencer. `b4`, `b5` e o resto vão para `baterias/adiadas/`. |
+| 03/11 | Contra a IA mais forte: o `b1_agentes1` vence a IA no nível máximo | Até aqui só avaliávamos contra a IA 0,05. No cuju, o `b1_agentes1` faz +1,41 contra a IA 1,0 (41V 9E 14D) sem nunca ter treinado contra ela; os agentes de 4 jogadores empatam a partir de 0,6. A varredura entra na avaliação dos finalistas (tabela do relatório). |
 <!-- /indice -->
 
 <details>
@@ -992,3 +994,81 @@ o `--parado-max` do `treino/exportar.py`, com a mesma opção no `treino/avaliac
 submissão nova sai com ele. Ele só age na inferência: o treino e a avaliação periódica do treino
 continuam sem ele, para as curvas seguirem comparáveis com as da `b1`. No relatório, ele entra na
 seção do pipeline, com este motivo e estes dados.
+
+## 2026-11-03 — Revisão das baterias: correções e cortes
+
+**O que foi feito.** Revisão de todas as baterias à luz da `b1` (1 jogador aprende a chutar; o
+resultado não é transitivo; o congelamento contra a IA). Achei 3 problemas de código e cortei o que
+perdeu motivo. Os braços cortados foram para `baterias/adiadas/`, cada arquivo com o motivo.
+
+**Correções** (testadas em miniatura, na CPU e sem W&B):
+- **Número de jogadores ao partir de um checkpoint.** `b3`, `b5` e gerações partem de
+  `runs/campeao.pt`, mas a config base diz 4 jogadores. Um campeão de 1 jogador viraria um run de 4 sem
+  ninguém perceber. Nas gerações era pior: o portão usava os jogadores do campeão e os candidatos os
+  da config. Agora o `baterias/lancar.py` lê o número do checkpoint do `init` quando o YAML não define
+  `agentes`, e os candidatos das gerações herdam o do campeão. O teste de fumaça das gerações com um
+  campeão de 1 jogador rodou com 1 jogador nos candidatos e no portão.
+- **`treino/mundo.py` só suporta 4 jogadores** (cenário fixo no código): agora recusa outra política
+  com uma mensagem clara. A `b4` passa a usar o `b1_gamma997`. Ela responde uma pergunta do relatório,
+  porque o planejamento com o simulador não cabe na arena (sem simulador, 20 ms por ação).
+- **Torneio do `avaliar_arena.sh` com 20 partidas por par** (antes 6), 4 em paralelo.
+- **Portão das gerações com o anticongelamento** (`parado_max: 30`), como a submissão. O
+  `confronto` e o `avaliar` aplicam o anticongelamento também na rede adversária.
+
+**Cortes:**
+- `b1_ppo`: os 12 braços que não rodaram (todos com 4 jogadores) vão para replanejar depois da `b1c`,
+  com a receita vencedora. O `b1_agentes2` virou o `b1c_agentes2`.
+- `b1b_confirma`: a reescrever (3 seeds da receita final).
+- `b2_imitacao`: de 12 para 4 runs, só imitar o template com 1 jogador (obs v1 e v2) e partir dele no
+  PPO. Imitar a IA (o IDM acertou 11–35% dos chutes e passes no Mac) e o template com 4 ficam adiados.
+- `b3_selfplay`: de 7 para 2 runs, o controle (campeão contra a IA) e a liga (self-play + template +
+  IA), que cabem numa rodada das duas placas. O self-play puro e a IA mais difícil só explicariam por
+  que a liga ajudou; e o `b1_agentes1` já vence a IA 1,0 por +1,41 (entrada seguinte). A duração (100M
+  ou 200M) sai da curva do `b1c_1para1`.
+- `b5_estilos` e `b4_mundo`: adiadas inteiras. A `b5` volta se a liga vencer o controle. A `b4`
+  responde uma pergunta do relatório que o piloto do Mac já responde, e no Mac disputaria a CPU com a
+  arena que escolhe o campeão.
+- `b1c`: sem mudança no arquivo, mas a 4ª rodada (`b1c_agentes2`, `b1c_gamma997`) é opcional.
+
+**Critério** (Fred): os treinos levam horas mesmo nas 5070 Ti, então só fica na fila o que decide o
+agente final ou responde uma pergunta do relatório; o que só vale dependendo dos resultados vai para
+`adiadas/`. Depois da `b1c`, a fila das placas cai de ~34 h (`b2`, `b3`, `b5` e gerações) para ~5–7 h
+(`b2` e `b3`), mais as gerações se a liga vencer.
+
+**O panorama** fica em `baterias/README.md`: `b1c` → campeão → `b2` e `b3` → gerações, se a liga
+vencer; nas 4090, a `b0`, a `b1b` reescrita e a `b1` refeita.
+
+## 2026-11-03 — Contra a IA mais forte: o `b1_agentes1` vence a IA no nível máximo
+
+**Por quê.** O enunciado pede, no fim da seção 3, o agente final contra "baselines de
+dificuldade". Até aqui toda avaliação era contra a IA 0,05: a do treino, a do portão das gerações e
+a âncora `builtin` da arena, que usa a dificuldade fixa do cenário. A IA mais forte só aparecia como
+adversário de treino, no `b3_ia_dificil`.
+
+**O que foi rodado.** No cuju, 64 partidas por nível (seed 12345), com os `final.pt` da `b1` e o
+anticongelamento. Só a dificuldade do adversário muda; os nossos companheiros de IA continuam em
+0,05, como no torneio. O comando é
+`python -m treino.avaliacao <pt> --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0`. Saldo por
+partida (V E D):
+
+| dificuldade da IA adversária | `b1_agentes1` (1 jogador) | `b1_gamma997` (4) | `b1_ref` (4) |
+|---|---|---|---|
+| 0,05 | +6,75 (63 1 0) | +2,50 (50 6 8) | +1,00 (44 10 10) |
+| 0,30 | +4,19 (62 1 1) | +1,22 (36 8 20) | +0,25 (34 14 16) |
+| 0,60 | +3,86 (60 4 0) | +0,20 (25 16 23) | +0,33 (26 23 15) |
+| 0,95 | +2,27 (51 4 9) | −0,12 (23 17 24) | −0,39 (14 21 29) |
+| 1,00 | **+1,41** (41 9 14) | 0,00 (21 19 24) | −0,48 (21 12 31) |
+
+**O que os números mostraram.** O `b1_agentes1` vence a IA no nível máximo sem nunca ter treinado
+contra ela. Os agentes de 4 jogadores empatam a partir de 0,6. Uma seed, erro-padrão de ~0,2–0,3
+por nível.
+
+**Bug encontrado no caminho.** O sorteio do anticongelamento na avaliação usava o gerador global do
+PyTorch, sem seed, e o saldo mudava um pouco entre execuções (+6,81 numa, +6,95 noutra, no mesmo
+nível). Agora ele tem um gerador próprio, com seed da avaliação, e as mesmas partidas se repetem.
+Os números acima já são da versão corrigida. Os do anticongelamento no cuju, na entrada anterior,
+vieram da versão antiga: a conclusão não muda, mas eles não se repetem exatamente.
+
+**Decisão.** A varredura de dificuldade (0,05 / 0,3 / 0,6 / 0,95 / 1,0) entra na avaliação dos
+finalistas e vira a tabela de "baselines de dificuldade" do relatório. Ela roda no cuju, que é o GRF
+bit a bit, porque a arena não muda a dificuldade.

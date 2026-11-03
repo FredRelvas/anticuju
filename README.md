@@ -64,27 +64,26 @@ referência fixa de dificuldade. Os adversários de verdade no torneio são os a
 equipes.
 
 ```
- 1. EXPLORAR         2. CONFIRMAR        3. ESPECIALISTAS        4. GERAÇÕES (self-play / liga)
- b1: PPO do zero ─┐  b1b: os melhores    b5: defensor e        ┌─► candidatos treinam a partir do campeão
- b2: imitação ────┴► com 3 seeds e   ──► atacante, a partir ──►│   contra campeões anteriores + especialistas
- (recompensa,        combinados          do campeão; um          │   + template + IA
-  observação,        = CAMPEÃO           "principal" treina      │   portão: só promove quem VENCE o campeão
-  hiperparâmetros)                       contra eles             └── (IC 95%) sem piorar contra os anteriores,
-                                                                     o template e a IA ─► novo campeão ─► repete
- em paralelo: b3 (contra quem treinar, runs avulsos) e b4 (planejar com modelo de mundo, por cima do campeão)
+ 1. QUANTOS JOGADORES      2. CAMPEÃO             3. DE ONDE PARTIR E          4. GERAÇÕES (se a liga ajudar)
+ b1: PPO do zero (feito) ─► confronto direto,  ──► CONTRA QUEM TREINAR    ──► candidatos treinam a partir do campeão
+ b1c: 1 ou 4 jogadores,     40+ partidas contra    b2: imitar o template      contra campeões anteriores + template + IA;
+ com o mesmo treino         o template na arena,   e partir dele no PPO       portão: só promove quem VENCE o campeão
+                            dificuldades da IA     b3: controle × liga        (IC 95%) sem piorar contra os anteriores,
+                            = CAMPEÃO                                         o template e a IA ─► novo campeão ─► repete
+ adiadas (baterias/adiadas/): rodam só se um resultado pedir — especialistas (b5), modelo de mundo (b4), variações de b1/b2/b3
  marcos: os campeões vão para a ARENA (GRF original) no Mac; o my_team/ só muda se o campeão vencer o template
 ```
 
-1. **Explorar** (`b1_ppo`, `b2_imitacao`): runs de 100M passos contra a IA, cada um mudando **uma**
-   coisa: de onde partir (do zero, imitando a IA ou o template), recompensa (só gol, posse, defesa),
-   observação (`obs_v2`), γ, entropia, passos de gradiente, rede.
-2. **Confirmar** (`b1b_confirma`): os 2–3 melhores e a combinação deles, com 3 seeds. O vencedor vira
-   o **campeão** (`runs/campeao.pt`).
-3. **Especialistas** (`b5_estilos`): um defensor (sofrer gol custa caro) e um atacante (só fazer gol
-   importa) partem do campeão e treinam um contra o outro. Um agente **principal** treina contra os
-   dois, o template e a IA. Um controle sem os especialistas mede o efeito deles.
-4. **Gerações** (`python -m baterias.geracoes baterias/geracoes.yml`): o ciclo que "vai sempre
-   melhorando". A cada geração, candidatos treinam a partir do campeão atual contra todos os campeões
+1. **Quantos jogadores** (`b1_ppo`, `b1c_um_jogador`): runs de 100M passos contra a IA. A `b1` mostrou
+   que controlar 1 jogador aprende a chutar e empata com o template, mas perde de um agente de 4 no
+   confronto direto. A `b1c` decide com o mesmo treino (1→1, 1→4, 4→4, 200M cada) e confirma com seeds.
+2. **Campeão** (`runs/campeao.pt`): confronto direto entre os finalistas, 40+ partidas contra o
+   template na arena e a varredura de dificuldade da IA.
+3. **De onde partir e contra quem treinar** (`b2_imitacao`, `b3_selfplay`): imitar o template e
+   partir dele no PPO; continuar contra a IA (controle) ou treinar contra uma liga (self-play +
+   template + IA).
+4. **Gerações** (`python -m baterias.geracoes baterias/geracoes.yml`), se a liga da `b3` vencer o
+   controle: o ciclo que "vai sempre melhorando". A cada geração, candidatos treinam a partir do campeão atual contra todos os campeões
    anteriores. Um candidato só é promovido se **vencer o campeão atual** (intervalo de 95% acima de
    zero, partidas jogadas dos dois lados) sem perder para nenhum campeão anterior e sem piorar contra
    o template e a IA. Isso evita o defeito clássico do self-play: esquecer como vencer versões

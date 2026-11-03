@@ -1,5 +1,8 @@
 bateria: b1b_confirma
 descricao: >
+  A REESCREVER (03/11): os candidatos abaixo (γ, shaping) são da época em que a b1 tinha 4 jogadores.
+  A b1c_um_jogador já traz 3 seeds do agente de 1 jogador; depois dela, esta bateria vira as 3 seeds
+  da receita final, que é o que o relatório pede para afirmar um ganho.
   Confirmação da triagem b1 com 3 seeds. ANTES DE LANÇAR: troque os `set` abaixo pelos 3-4 melhores
   runs de b1 (python -m baterias.resumir runs/b1_ppo). Uma diferença de saldo só entra no relatório
   se aparecer nas 3 seeds — a avaliação de 64 partidas tem erro-padrão de ~0,1-0,2 gol.

@@ -87,6 +87,14 @@ def nucleos() -> int:
         return os.cpu_count() or 1
 
 
+def agentes_do_init(init: str) -> int | None:
+    """Jogadores do checkpoint `init` (o cfg gravado pelo ppo.py); None se ele ainda não existe."""
+    if not init or not os.path.exists(init):
+        return None
+    from treino.rede import agentes_do_treino
+    return agentes_do_treino(init)
+
+
 def comando(bat: dict, r: dict) -> list[str]:
     saida = os.path.join("runs", bat["bateria"])
     mod = r.get("modulo", "treino.ppo")
@@ -102,6 +110,13 @@ def comando(bat: dict, r: dict) -> list[str]:
         sets = {"nome": r["nome"], "retomar": True,   # run interrompido continua do retomada.pt
                 "bateria": bat["bateria"], "hipotese": " ".join(str(r.get("hipotese") or "").split()) or None,
                 **divide, **r["set"], **bat.get("_set_global", {})}
+        # Partindo de um checkpoint (init) sem `agentes` no YAML, o run controla os mesmos jogadores
+        # que o checkpoint: a config base diz 4, e um campeão de 1 jogador viraria um run de 4 sem
+        # ninguém perceber (DIARIO, 03/11). Quem quiser outro número escreve `agentes` no YAML.
+        if "init" in sets and "agentes" not in r["set"] and "agentes" not in bat.get("_set_global", {}):
+            ag = agentes_do_init(sets["init"])
+            if ag is not None:
+                sets["agentes"] = ag
         cmd += ["--set"] + [f"{k}={json.dumps(v)}" for k, v in sets.items()]
         return cmd
     return [sys.executable, "-m", mod, *[str(x) for x in r.get("args", [])], "--saida", os.path.join(saida, r["nome"])]

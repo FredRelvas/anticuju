@@ -82,7 +82,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `my_team/` | a pasta de submissão. Hoje é o agente scriptado de referência do professor — ainda o nosso melhor agente |
 | `treino/` | o nosso código de treino sobre o cuju: `ppo.py`, `ambiente.py`, `imitacao.py`, `mundo.py`, `exportar.py`… (`treino/LEIAME.md`) |
 | `configs/cuju/` | configs YAML do treino (CPU e GPU) |
-| `baterias/` | hipóteses para as 4090 em YAML + `lancar.py` (fila multi-GPU) + `geracoes.py` (ciclo de self-play com portão) + `resumir.py` + `avaliar_arena.sh` |
+| `baterias/` | hipóteses para as 4090 em YAML + `lancar.py` (fila multi-GPU) + `geracoes.py` (ciclo de self-play com portão) + `resumir.py` + `avaliar_arena.sh`. Em `baterias/adiadas/`, braços que perderam prioridade (cada arquivo diz por quê) |
 | `remoto/` | `setup.sh` e roteiro das máquinas com 4090 via SSH |
 | `docker/Dockerfile.arena`, `docker-compose.yml` | a imagem e o serviço `arena`: GRF original + verificador oficial |
 | `requirements-treino.txt` | versões fixas do ambiente de treino |
@@ -112,6 +112,8 @@ uv pip install -r requirements-treino.txt          # no Mac: torch CPU; no Linux
 python -m cuju.check && python -m treino.testes    # autoteste do cuju + features numpy == torch
 python -m treino.ppo --config configs/cuju/ppo_base.yml [--set chave=valor ...]
 python -m treino.avaliacao runs/<run>/melhor.pt --partidas 64
+python -m treino.avaliacao A.pt --adversario B.pt --confronto     # confronto direto, cada um com os seus jogadores
+python -m treino.avaliacao A.pt --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0   # baselines de dificuldade
 python -m treino.exportar runs/<run>/melhor.pt --saida teams/<nome>   # submissão + probe
 ```
 
@@ -390,17 +392,19 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
    roda a `b0_infra` numa GPU, sozinha (`--rotulo 5070ti`); depois, as duas placas com um run cada.
 2. **Acesso às 4090:** `bash remoto/setup.sh` e a bateria `b0_infra` (vazão real do nosso treino na
    GPU, que recalibra o orçamento de todas as outras). Roteiro em `remoto/README.md`.
-3. **`b1_ppo` e `b2_imitacao`** em paralelo, com a prioridade de `baterias/README.md`. As 6 prioritárias
-   da `b1` rodaram em 03/11: **controlar 1 jogador** (`b1_agentes1`) aprendeu a chutar, foi o melhor contra
-   a IA e empatou com o template na arena, mas perde do `b1_gamma997` (4 jogadores) no confronto direto.
-   A segunda leva é a `b1c_um_jogador`: 1 ou 4 jogadores com o mesmo treino (1→1, 1→4, 4→4, 200M cada).
-   As baterias que partem do campeão precisam do mesmo `agentes` que ele.
+3. **`b1_ppo` rodou em 03/11** (6 braços): **controlar 1 jogador** (`b1_agentes1`) aprendeu a chutar,
+   foi o melhor contra a IA e empatou com o template na arena, mas perde do `b1_gamma997` (4
+   jogadores) no confronto direto. A **`b1c_um_jogador`** decide 1 × 4 com o mesmo treino (1→1, 1→4,
+   4→4, 200M cada). O panorama e a ordem das baterias estão em `baterias/README.md` (revisão de 03/11,
+   DIARIO): só o crucial fica na fila, `b1c` → campeão → `b2` (imitar o template com 1 jogador) e
+   `b3` (controle × liga) → gerações, se a liga vencer. O que só vale dependendo dos resultados
+   (`b4`, `b5`, variações de `b1`/`b2`/`b3`) está em `baterias/adiadas/`.
 4. **Campeão** (`runs/campeao.pt`; no Mac do Fred hoje é o v0, provisório, com cópia versionada em
-   `relatorio/dados/preparacao/v0.pt`) → `b5_estilos` (defensor, atacante,
-   principal) e o **ciclo de gerações** (`python -m baterias.geracoes baterias/geracoes.yml`), que
-   promove um campeão novo só se ele vencer o atual com IC 95% > 0 sem piorar contra os anteriores,
-   o template e a IA. Em paralelo, `b3_selfplay` e `b4_mundo`. Um agente só substitui o `my_team/` se
-   **vencer o template** no torneio da arena.
+   `relatorio/dados/preparacao/v0.pt`). Os runs que partem dele controlam os mesmos jogadores (o
+   lançador lê o número do checkpoint). O **ciclo de gerações** (`python -m baterias.geracoes
+   baterias/geracoes.yml`) promove um campeão novo só se ele vencer o atual com IC 95% > 0 sem piorar
+   contra os anteriores, o template e a IA. Um agente só substitui o `my_team/` se **vencer o
+   template** no torneio da arena.
 5. Destilar o MPC-oráculo na política (a hipótese de maior valor esperado, ainda sem código).
 6. `b6_jogadores` (jogadores especializados: rede compartilhada × papel como entrada × cabeça por
    jogador × uma rede por jogador), para comparar com os times especializados da `b5`. Sem código

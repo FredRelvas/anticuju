@@ -6,83 +6,33 @@ descricao: >
   1 seed (triagem). Métrica: saldo contra a IA 0,05 no cuju (avaliação periódica) e, para os 2-3 melhores,
   arena.match no GRF real.
 base: configs/cuju/gpu_base.yml
-seeds: [1]          # triagem com 1 seed; os 3-4 melhores vão para b1b_confirma.yml com 3 seeds
+seeds: [1]          # triagem com 1 seed
+# Rodaram em 03/11 (resultados: DIARIO e relatorio/dados/b1_ppo/). Os outros braços, todos com 4
+# jogadores, estão em baterias/adiadas/b1_ppo_restante.yml: replanejar com a configuração vencedora
+# da b1c_um_jogador. O b1_agentes2 virou o b1c_agentes2_s1.
 runs:
   - nome: b1_ref
     hipotese: "Referência."
 
-  # --- quantos jogadores controlar (arena aceita 1..4; os outros são IA 0,05, que mal faz gol)
   - nome: b1_agentes1
     hipotese: "Controlar 1 jogador (troca dinâmica, como no Kaggle) — os outros 3 são IA fraca."
     set: {agentes: 1}
-  - nome: b1_agentes2
-    hipotese: "Controlar 2 jogadores."
-    set: {agentes: 2}
 
-  # --- recompensa
-  - nome: b1_so_gol
-    hipotese: "Sem checkpoints: só ±1 por gol (o checkpoint só paga o primeiro ataque de cada partida)."
-    set: {r_checkpoints: 0.0}
   - nome: b1_shaping
     hipotese: >
       Shaping denso: posse ±0,001/passo, avanço da bola 0,5·dx com posse, perda de bola -0,05. Motivo
       observado (v0, 01/11): a IA fica PARADA com a bola na frente da nossa área e os nossos jogadores não
       disputam — bola imóvel com o adversário em 13,4% dos passos, trechos de até 3,8 min.
     set: {r_posse: 0.001, r_avanco: 0.5, r_perda_bola: 0.05}
-  - nome: b1_defesa
-    hipotese: >
-      No Mac o PPO estacionou em saldo ~-1: aprende a atacar (marca 0,3-0,7) mas entrega a bola e sofre
-      1-1,8 gols de uma IA que não marca nem num time parado. Gol sofrido pesa 2x e perder a bola custa 0,05.
-    set: {r_gol_contra: 2.0, r_perda_bola: 0.05}
 
-  # --- observação
-  - nome: b1_obs_v2
-    hipotese: >
-      obs_v2: +14 features egocêntricas (minha posição/velocidade, bola e gol relativos, posse, adversário
-      mais próximo). No Mac o BC do template subiu de 85% para 93% de acerto só com isto — a v1 obriga a MLP
-      a "descobrir" a própria posição multiplicando o one-hot do ativo pelas posições.
-    set: {obs_versao: 2}
-
-  # --- horizonte e fim de partida
   - nome: b1_gamma997
     hipotese: "γ=0,997 (horizonte ~33 s de jogo) — GRF/Kaggle costumam usar 0,993-0,997."
     set: {gamma: 0.997}
-  - nome: b1_gamma99
-    hipotese: "γ=0,99 (horizonte ~10 s)."
-    set: {gamma: 0.99}
+
   - nome: b1_bootstrap
     hipotese: "Fim de partida como truncamento (bootstrap com V(obs final)) em vez de terminal."
     set: {fim: bootstrap}
 
-  # --- exploração e otimização
-  - nome: b1_ent001
-    hipotese: "Entropia 0,001."
-    set: {ent: 0.001}
-  - nome: b1_ent02
-    hipotese: "Entropia 0,02 decaindo a 0,002."
-    set: {ent: 0.02, ent_final: 0.002}
-  - nome: b1_alvo_kl
-    hipotese: "Para as épocas quando KL > 1,5x0,02 (estabilidade com lote enorme)."
-    set: {alvo_kl: 0.02}
-
-  # --- capacidade e lote
-  - nome: b1_rede512
-    hipotese: "MLP 512x512x512."
-    set: {ocultas: [512, 512, 512]}
-  - nome: b1_relu
-    hipotese: "ReLU em vez de tanh."
-    set: {ativacao: relu}
-  - nome: b1_rollout_longo
-    hipotese: "Menos ambientes, rollout longo: 1.024 x 256 (mesmo nº de amostras por update)."
-    set: {n_envs: 1024, T: 256}
-
-  # --- passos de gradiente por amostra (o defeito do A0 no Mac: 4 minibatches -> KL 0,001, sem aprender)
-  - nome: b1_mb16
-    hipotese: "16 minibatches de 65k (64 passos de gradiente por update): o A0 da GPU — deve aprender devagar."
-    set: {minibatches: 16}
   - nome: b1_mb256
     hipotese: "256 minibatches de 4k (1.024 passos por update): mais aprendizado por amostra, update mais caro."
     set: {minibatches: 256}
-  - nome: b1_lr1e3
-    hipotese: "lr 1e-3 -> 1e-4 com 64 minibatches (KL mais alto; olhar clipfrac e estabilidade)."
-    set: {lr: 0.001, lr_final: 0.0001}

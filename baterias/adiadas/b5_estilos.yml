@@ -1,5 +1,7 @@
 bateria: b5_estilos
 descricao: >
+  EM ESPERA (03/11). Só depois da b3 e se a liga vencer o controle: os especialistas são mais uma
+  forma de variar os adversários. ~9 h nas duas 5070 Ti (~7 sem a coevolução).
   Especialistas de estilo como sparrings (ideia do Fred, 01/11; parecido com as ligas do WeKick e do
   AlphaStar). Um DEFENSOR (recompensa só de não sofrer gol e ter a bola) e um ATACANTE (só fazer gol,
   sofrer não custa nada) partem do campeão; numa rodada de COEVOLUÇÃO cada um treina contra o outro
@@ -10,6 +12,9 @@ descricao: >
   (avaliar_arena.sh) — o principal tem de vencer o controle, o campeão anterior e o template.
   Riscos a observar: o defensor "estacionar o ônibus" (impasse seguro que não vence ninguém, como a
   IA — olhar `parada`/`posse` no resumir) e o atacante virar só um kamikaze (serve de sparring mesmo assim).
+  Os runs controlam os mesmos jogadores do campeão (o lançador lê o número do checkpoint do init). Se
+  faltar tempo, dá para pular a rodada de coevolução (b5_def_x_atq, b5_atq_x_def) e pôr os dois
+  especialistas direto no pool do principal.
 base: configs/cuju/gpu_base.yml
 seeds: [1]
 runs:

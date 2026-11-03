@@ -2,9 +2,16 @@ bateria: b3_selfplay
 descricao: >
   O torneio é contra OUTRAS EQUIPES, não contra a IA 0,05 (que não faz gol nem num time parado —
   ver experimentos/scripts/sonda_professores.py). Uma política que só aprendeu a explorar a IA fraca
-  pode não saber defender. Hipóteses de adversário, a partir do campeão das baterias anteriores
-  (runs/campeao.pt — copie o melhor .pt para lá antes de lançar). 200M passos cada.
+  pode não saber defender. A pergunta, a partir do campeão das baterias anteriores (runs/campeao.pt —
+  copie o melhor .pt para lá antes de lançar): treinar contra adversários variados (a liga) ajuda mais
+  do que continuar treinando contra a IA (o controle)? O resultado não transitivo da b1 (o b1_agentes1
+  empata com o template e perde do b1_gamma997) é o motivo de treinar contra adversários variados.
   Progresso aqui NÃO se mede pela recompensa: medir com arena.tournament entre snapshots (ver README).
+  Reduzida em 03/11 a 2 runs, que cabem numa rodada das duas placas. O self-play puro (sp50) e a IA
+  mais difícil (o b1_agentes1 já vence a IA 1,0 por +1,41) estão em baterias/adiadas/b3_selfplay_restante.yml:
+  explicam por que a liga ajudou, se ajudar. ANTES DE LANÇAR: 200M ou 100M, conforme a curva do
+  b1c_1para1 (se de 100M para 200M quase não melhorou, passos_totais: 100000000). Os runs controlam
+  os mesmos jogadores do campeão: o lançador lê o número do checkpoint do init.
 base: configs/cuju/gpu_base.yml
 seeds: [1]
 runs:
@@ -12,29 +19,7 @@ runs:
     hipotese: "Controle: o campeão continua só contra a IA 0,05."
     requer: [runs/campeao.pt]
     set: {init: runs/campeao.pt, passos_totais: 200000000}
-  - nome: b3_sp50
-    hipotese: "Metade do lote em self-play contra um pool de 20 snapshots (50% o mais recente), metade contra a IA."
-    requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.5, pool_cada: 20, pool_max: 20}
-  - nome: b3_sp80_pool
-    hipotese: "80% self-play, pool maior e mais antigo (10% o mais recente) — contra o esquecimento cíclico."
-    requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.8, pool_cada: 10, pool_max: 50, pool_p_ultimo: 0.1}
-  - nome: b3_ia_dificil
-    hipotese: "Sem self-play: IA em 4 dificuldades no mesmo lote (0,05/0,3/0,6/1,0) — adversários melhores de graça."
-    requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}
-  - nome: b3_sp50_ia_dificil
-    hipotese: "Self-play 50% + IA mista (0,05/0,5/1,0) nos outros 50%."
-    requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.5, dificuldade_ia: [0.05, 0.5, 1.0]}
 
-  # --- o template scripted (1 jogador + IA) venceu TODOS os nossos agentes no torneio local
-  #     (B por 2,7 gols/partida no GRF real; no cuju, A -6,3 e B -3,7). Ele vira adversário de treino.
-  - nome: b3_template30
-    hipotese: "30% do lote contra o template (lado direito scriptado, vetorizado), 70% contra a IA."
-    requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_template: 0.3}
   - nome: b3_liga
     hipotese: >
       "Liga" mínima: 40% self-play (pool de snapshots), 30% template, 30% IA. Três estilos de adversário

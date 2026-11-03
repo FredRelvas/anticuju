@@ -409,6 +409,10 @@ def main():
     p.add_argument("--residual", action="store_true", help="modelo prevê a correção à física ingênua (MSE só em jogo corrido)")
     a = p.parse_args()
     os.makedirs(a.saida, exist_ok=True)
+    from treino.rede import agentes_do_treino
+    if agentes_do_treino(a.politica) != 4:
+        raise SystemExit(f"{a.politica} controla {agentes_do_treino(a.politica)} jogador(es); o modelo de mundo "
+                         "só suporta políticas de 4 (cenário 5_vs_5_l4_r0 fixo neste arquivo)")
     from treino.meta import grava as grava_meta
     grava_meta(a.saida, device="cpu", etapa=a.etapa, politica=a.politica)
     torch.manual_seed(0)

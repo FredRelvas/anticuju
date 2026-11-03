@@ -6,6 +6,7 @@
 # do campeão atual, com os campeões anteriores + especialistas no pool de adversários, e só promove
 # quem passar no portão. Saídas em runs/geracoes/liga/: estado.json, historico.csv, RELATORIO.md,
 # campeoes/gNNN.pt. Retomável: rodar o mesmo comando continua de onde parou.
+# Quando (03/11): depois da b3, se a liga vencer o controle (panorama em baterias/README.md).
 nome: liga
 campeao_inicial: runs/campeao.pt
 max_geracoes: 10
@@ -39,3 +40,5 @@ promocao:
   tolerancia_anteriores: 0.0        # saldo médio >= 0 contra cada campeão anterior (contra o esquecimento)
   tolerancia_template: 0.25         # pode piorar no máximo 0,25 gol/partida contra o template...
   tolerancia_ia: 0.25               # ...e contra a IA, em relação ao campeão atual
+  parado_max: 30                    # anticongelamento nas partidas do portão, como na submissão: com a
+                                    # bola parada há 3 s, sorteia da rede (DIARIO, 03/11). 0 desliga

@@ -1,0 +1,63 @@
+bateria: b1_ppo
+descricao: >
+  EM ESPERA (03/11). Braços da b1 que não rodaram, todos com 4 jogadores e cada um mudando UMA coisa
+  em relação ao b1_ref. A b1 mostrou que controlar 1 jogador aprende muito mais rápido, mas perde de
+  um agente de 4 no confronto direto: a b1c_um_jogador decide 1 x 4. Depois dela, refazer só os
+  mais úteis com a configuração vencedora (taxa de aprendizado, entropia, rede maior, obs_v2).
+  Sem motivo hoje: b1_mb16 (o A0 do Mac já mostrou que poucos minibatches não aprendem), b1_defesa
+  (substituído pelo treino contra o template, b1c_template), b1_rollout_longo (pista fraca da b0).
+base: configs/cuju/gpu_base.yml
+seeds: [1]
+runs:
+  - nome: b1_so_gol
+    hipotese: "Sem checkpoints: só ±1 por gol (o checkpoint só paga o primeiro ataque de cada partida)."
+    set: {r_checkpoints: 0.0}
+
+  - nome: b1_defesa
+    hipotese: >
+      No Mac o PPO estacionou em saldo ~-1: aprende a atacar (marca 0,3-0,7) mas entrega a bola e sofre
+      1-1,8 gols de uma IA que não marca nem num time parado. Gol sofrido pesa 2x e perder a bola custa 0,05.
+    set: {r_gol_contra: 2.0, r_perda_bola: 0.05}
+
+  - nome: b1_obs_v2
+    hipotese: >
+      obs_v2: +14 features egocêntricas (minha posição/velocidade, bola e gol relativos, posse, adversário
+      mais próximo). No Mac o BC do template subiu de 85% para 93% de acerto só com isto — a v1 obriga a MLP
+      a "descobrir" a própria posição multiplicando o one-hot do ativo pelas posições.
+    set: {obs_versao: 2}
+
+  - nome: b1_gamma99
+    hipotese: "γ=0,99 (horizonte ~10 s)."
+    set: {gamma: 0.99}
+
+  - nome: b1_ent001
+    hipotese: "Entropia 0,001."
+    set: {ent: 0.001}
+
+  - nome: b1_ent02
+    hipotese: "Entropia 0,02 decaindo a 0,002."
+    set: {ent: 0.02, ent_final: 0.002}
+
+  - nome: b1_alvo_kl
+    hipotese: "Para as épocas quando KL > 1,5x0,02 (estabilidade com lote enorme)."
+    set: {alvo_kl: 0.02}
+
+  - nome: b1_rede512
+    hipotese: "MLP 512x512x512."
+    set: {ocultas: [512, 512, 512]}
+
+  - nome: b1_relu
+    hipotese: "ReLU em vez de tanh."
+    set: {ativacao: relu}
+
+  - nome: b1_rollout_longo
+    hipotese: "Menos ambientes, rollout longo: 1.024 x 256 (mesmo nº de amostras por update)."
+    set: {n_envs: 1024, T: 256}
+
+  - nome: b1_mb16
+    hipotese: "16 minibatches de 65k (64 passos de gradiente por update): o A0 da GPU — deve aprender devagar."
+    set: {minibatches: 16}
+
+  - nome: b1_lr1e3
+    hipotese: "lr 1e-3 -> 1e-4 com 64 minibatches (KL mais alto; olhar clipfrac e estabilidade)."
+    set: {lr: 0.001, lr_final: 0.0001}

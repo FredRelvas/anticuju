@@ -1,9 +1,16 @@
 bateria: b4_mundo
 descricao: >
+  EM ESPERA (03/11). Pergunta do relatório, não do agente: o piloto no Mac (abaixo) já responde
+  que o modelo aprendido engana o planejador e o simulador como modelo ajuda com H=16. No Mac, ela
+  disputaria a CPU com os testes da arena que escolhem o campeão. O b4_oraculo é o primeiro a voltar
+  se formos destilar o MPC-oráculo na política.
   Modelo de mundo (a hipótese do Fred): uma rede que prevê o simulador, usada para o agente
   "imaginar" as consequências de uma ação antes de jogá-la (MPC no portador da bola, pontuado com
-  gol previsto + V do crítico do PPO). Depende de um agente já bom (runs/campeao.pt): o crítico
-  dele é a função de valor que fecha a imaginação. Roda na CPU (gpu: false) — coleta e MPC usam o
+  gol previsto + V do crítico do PPO). Depende de um agente já bom: o crítico dele é a função de
+  valor que fecha a imaginação. O treino/mundo.py só suporta políticas de 4 jogadores, então (03/11)
+  usa o b1_gamma997 (4 jogadores, +2,5 contra a IA e vence o b1_agentes1 no confronto direto) em vez
+  do campeão. A pergunta é do relatório: o planejamento com o simulador não vai para a submissão (a
+  arena não tem o simulador e dá 20 ms por ação); serviria a uma destilação futura. Roda na CPU (gpu: false) — coleta e MPC usam o
   cuju na CPU; o treino do modelo é pequeno.
   PILOTO NO MAC (política B, 32 partidas): política pura +0,56; MPC com modelo aprendido -1,6 (zero gols);
   MPC com o SIMULADOR como modelo (oráculo) H=4 -1,59, H=8 -0,28, H=16 +1,06. Ou seja: com modelo perfeito e
@@ -13,14 +20,14 @@ runs:
     hipotese: "8x mais dados que o piloto (512 partidas), 30 épocas; MPC com H = 4, 8 e 16."
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [tudo, --politica, runs/campeao.pt, --envs, "512", --epocas, "30", --H, "4", "8", "16", --partidas-mpc, "64"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [tudo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --envs, "512", --epocas, "30", --H, "4", "8", "16", --partidas-mpc, "64"]
   - nome: b4_mundo_128_H2
     hipotese: "Horizonte curtíssimo (H=2): o quanto do ganho/perda vem só do valor V e não da imaginação."
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [tudo, --politica, runs/campeao.pt, --envs, "128", --epocas, "15", --H, "1", "2", --partidas-mpc, "64"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [tudo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --envs, "128", --epocas, "15", --H, "1", "2", --partidas-mpc, "64"]
 
   # --- o piloto no Mac: o MPC com modelo aprendido DESTRUIU a política (+0,56 -> -1,62, zero gols).
   #     Antes de investir em modelos melhores, separar as causas:
@@ -30,25 +37,25 @@ runs:
       dar com o crítico atual. Se o oráculo também piora, o gargalo é a função de valor, não o modelo.
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [oraculo, --politica, runs/campeao.pt, --H, "4", "8", "16", --partidas-mpc, "64"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [oraculo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --H, "4", "8", "16", --partidas-mpc, "64"]
   - nome: b4_oraculo_margem
     hipotese: "Oráculo, mas só troca a ação da política se ganhar por > 0,05 (planejamento conservador)."
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [oraculo, --politica, runs/campeao.pt, --H, "8", --partidas-mpc, "64", --margem, "0.05"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [oraculo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --H, "8", --partidas-mpc, "64", --margem, "0.05"]
   - nome: b4_mundo_margem
     hipotese: "Modelo aprendido com margem 0,05: a margem impede o planejador de explorar o erro do modelo?"
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [tudo, --politica, runs/campeao.pt, --envs, "512", --epocas, "30", --H, "4", "8", --partidas-mpc, "64", --margem, "0.05"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [tudo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --envs, "512", --epocas, "30", --H, "4", "8", --partidas-mpc, "64", --margem, "0.05"]
   - nome: b4_residual_512
     hipotese: >
       Modelo residual sobre a física (MSE só em jogo corrido), 4x mais dados, 30 épocas, margem 0,05, H=8/16.
       No Mac o residual melhorou o erro de um passo 2,6-3x, mas o MPC continuou ruim.
     modulo: treino.mundo
     gpu: false
-    requer: [runs/campeao.pt]
-    args: [tudo, --politica, runs/campeao.pt, --envs, "512", --epocas, "30", --H, "8", "16", --partidas-mpc, "64", --residual, --margem, "0.05"]
+    requer: [runs/b1_ppo/b1_gamma997_s1/final.pt]
+    args: [tudo, --politica, runs/b1_ppo/b1_gamma997_s1/final.pt, --envs, "512", --epocas, "30", --H, "8", "16", --partidas-mpc, "64", --residual, --margem, "0.05"]

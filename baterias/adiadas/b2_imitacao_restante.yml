@@ -1,0 +1,49 @@
+bateria: b2_imitacao
+descricao: >
+  EM ESPERA (03/11). Imitar a IA do GRF (rótulos do IDM) e o template com 4 jogadores. No Mac, o IDM
+  acertou só 11-35% dos chutes e passes, e o v0 (BC da IA + PPO) perde do template; o PPO do zero com
+  1 jogador já faz +6,8 contra a IA. O b2_zero repete o b1_ref. Retomar se a imitação do template
+  (baterias/b2_imitacao.yml) mostrar que imitar ajuda.
+base: configs/cuju/gpu_base.yml
+seeds: [1]
+runs:
+  - nome: b2_idm_k8
+    hipotese: "IDM com 512 ambientes de dados, janela 8, perda balanceada (freq^-0,5), 20 épocas."
+    modulo: treino.imitacao
+    gpu: false
+    args: [tudo, --envs-idm, "512", --envs-ia, "512", --janela, "8", --balancear, "0.5", --epocas-idm, "20", --epocas-bc, "15"]
+
+  - nome: b2_idm_k4
+    hipotese: "Mesmo volume, janela 4 (controle da janela)."
+    modulo: treino.imitacao
+    gpu: false
+    args: [tudo, --envs-idm, "512", --envs-ia, "512", --janela, "4", --balancear, "0.5", --epocas-idm, "20", --epocas-bc, "15"]
+
+  - nome: b2_bc_kl02
+    hipotese: "PPO a partir do BC (IDM k8), KL 0,2 decaindo em 20M passos, crítico aquecido 5 updates."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+
+  - nome: b2_bc_kl0
+    hipotese: "PPO a partir do BC sem âncora KL (o PPO pode desaprender a imitação logo no início)."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, aquecer_critico: 5}
+
+  - nome: b2_bc_kl1
+    hipotese: "Âncora forte: KL 1,0 decaindo em 50M passos."
+    depende: [b2_idm_k8]
+    set: {init: runs/b2_imitacao/b2_idm_k8/bc.pt, kl_ref: 1.0, kl_passos: 50000000, aquecer_critico: 5}
+
+  - nome: b2_zero
+    hipotese: "Controle: PPO do zero, mesmo orçamento (igual a b1_ref; repetido aqui para ficar na mesma tabela)."
+
+  - nome: b2_tpl_bc4
+    hipotese: "BC do template nos 4 jogadores (enxame: todos correm para a bola), coleta com ruído DART 0,2."
+    modulo: treino.imitacao
+    gpu: false
+    args: [template, --agentes, "4", --envs-template, "256", --eps, "0.2", --epocas-bc, "15"]
+
+  - nome: b2_tpl_ppo4
+    hipotese: "PPO a partir do BC-template (4 jogadores), KL 0,2 em 20M: o PPO aprende a NÃO fazer enxame?"
+    depende: [b2_tpl_bc4]
+    set: {init: runs/b2_imitacao/b2_tpl_bc4/bc.pt, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
