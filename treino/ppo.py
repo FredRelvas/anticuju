@@ -301,7 +301,7 @@ def main():
         N = X.shape[0]
         mb = N // cfg["minibatches"]
         so_critico = u <= cfg["aquecer_critico"]
-        stats = dict(pg=0.0, vf=0.0, ent=0.0, kl=0.0, clipfrac=0.0, kl_ref=0.0)
+        stats = dict(pg=0.0, vf=0.0, ent=0.0, kl=0.0, clipfrac=0.0, kl_ref=0.0, grad_norm=0.0)
         n_mb = 0
         parar = False
         for _ in range(cfg["epocas"]):
@@ -333,7 +333,9 @@ def main():
                         stats["kl_ref"] += float(klr)
                 opt.zero_grad(set_to_none=True)
                 perda.backward()
-                torch.nn.utils.clip_grad_norm_(modelo.parameters(), cfg["max_grad"])
+                # norma ANTES do corte em max_grad: picos mostram updates instáveis (ex.: a taxa de
+                # aprendizado que volta a 3e-4 numa fase 2, ou a saída da imitação no PPO)
+                stats["grad_norm"] += float(torch.nn.utils.clip_grad_norm_(modelo.parameters(), cfg["max_grad"]))
                 opt.step()
                 with torch.no_grad():
                     lr_ = lp - LP[idx]
@@ -365,7 +367,11 @@ def main():
                      gols_contra=(sum(x[1] for x in novas if not x[2]) / max(1, sum(1 for x in novas if not x[2]))) if novas else float("nan"),
                      **stats)
         if w_prog is None:
-            w_prog = csv.DictWriter(f_prog, fieldnames=list(linha))
+            campos = list(linha)
+            if f_prog.tell() > 0:   # run retomado: mantém o cabeçalho do CSV que já existe
+                with open(os.path.join(pasta, "progresso.csv"), encoding="utf-8") as f_cab:
+                    campos = next(csv.reader(f_cab), campos)
+            w_prog = csv.DictWriter(f_prog, fieldnames=campos, extrasaction="ignore", restval="")
             if f_prog.tell() == 0:
                 w_prog.writeheader()
         w_prog.writerow(linha); f_prog.flush()

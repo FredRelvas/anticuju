@@ -35,6 +35,9 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   passes_tentados               passes que saíram do pé (a bola deixou o passador), por partida
   passes_certos                 fração deles que chegou a um companheiro (nan sem passe)
 
+e AÇÕES: acao_dominante é a fração da ação mais usada e acao_dominante_id diz qual é (0-18; 14 =
+"solta a direção", a do congelamento contra a IA, DIARIO 03/11). O verificador da arena avisa acima de 90%.
+
     python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|<outro.pt>]
     python -m treino.avaliacao A.pt --adversario B.pt --confronto --json confronto.json   # os dois lados, IC 95%
     python -m treino.avaliacao A.pt --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0    # baselines de dificuldade
@@ -249,7 +252,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         **{f"x_j{i + 1}": v for i, v in enumerate(xj)},
         "amplitude_papeis": (max(xj) - min(xj)) if xj else float("nan"),
         "passes_tentados": tent / E, "passes_certos": float(p_certo.cpu()) / tent if tent else float("nan"),
-        "acao_dominante": float(hist.max() / hist.sum()), "segundos": time.perf_counter() - t0,
+        "acao_dominante": float(hist.max() / hist.sum()), "acao_dominante_id": int(hist.argmax()),
+        "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),
         "saldo_por_partida": saldo.tolist(),
     }

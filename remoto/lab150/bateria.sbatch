@@ -11,12 +11,13 @@
 #   squeue -u $USER
 #   tail -f ~/runs/anticuju-bateria-<JOBID>.out           # o que o lançador diz
 #   cat runs/<bateria>/status.json; tail -3 runs/<bateria>/logs/<run>.log
+# 12 núcleos é o máximo por job no LAB150 (a avaliação e a imitação rodam na CPU).
 #SBATCH --job-name=anticuju-bateria
 #SBATCH --partition=lab150
 #SBATCH --account=lab150-alunos
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=12
 #SBATCH --gres=gpu:rtx4090:1
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00

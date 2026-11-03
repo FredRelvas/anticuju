@@ -4,12 +4,13 @@
 #   cat ~/runs/anticuju-checar-<JOBID>.out
 # Só os testes (remoto/lab150/checar.sh). Para não enfileirar dois jobs, a bateria pode rodá-los antes,
 # no mesmo job: sbatch remoto/lab150/bateria.sbatch --checar baterias/<bateria>.yml ...
+# 12 núcleos é o máximo por job no LAB150 (a avaliação e a imitação rodam na CPU).
 #SBATCH --job-name=anticuju-checar
 #SBATCH --partition=lab150
 #SBATCH --account=lab150-alunos
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=12
 #SBATCH --gres=gpu:rtx4090:1
 #SBATCH --mem=32G
 #SBATCH --time=00:40:00

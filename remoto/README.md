@@ -26,7 +26,7 @@ squeue -u $USER                                # PD = esperando, R = rodando; sc
 tail -f ~/runs/anticuju-bateria-<JOBID>.out
 ```
 
-Os jobs pedem 8 núcleos e 48 GB (`checar` 32 GB) e 8 h de limite (`sbatch -t HH:MM:SS ...` muda).
+Os jobs pedem 12 núcleos (o máximo por job) e 48 GB (`checar` 32 GB) e 8 h de limite (`sbatch -t HH:MM:SS ...` muda).
 Os resultados ficam em `~/anticuju/runs/<bateria>/` e voltam para o Mac por `rsync` (seção "Trazer
 resultados") ou pelo pacote (`baterias.empacotar`). Com uma conta por membro da equipe, são até 4
 jobs (4 placas) ao mesmo tempo.
