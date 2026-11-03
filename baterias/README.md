@@ -56,6 +56,14 @@ de reserva do cuju + ~2,7 GiB de lote e rede cada, perto dos 24 GB).
 Se o tempo de máquina for curto, a prioridade é: `b0` → `b1_ref`, `b1_agentes1`, `b1_shaping`,
 `b1_gamma997`, `b1_bootstrap`, `b1_mb256` → `b2_bc_kl02` × `b2_tpl_ppo4` × `b2_zero` → `b3_sp50` × `b3_ia_dificil`.
 
+**Depois da b1 (03/11):** controlar 1 jogador foi o melhor contra a IA e o template, mas perde de um
+agente de 4 jogadores no confronto direto (DIARIO, 03/11). A segunda leva é a `b1c_um_jogador.yml`:
+1 ou 4 jogadores com o mesmo treino (1→1, 1→4 e 4→4, 200M cada, partindo de runs da `b1`) e o que
+melhora o de 1 jogador (2 seeds de confirmação, treino contra o template, 2 jogadores, γ=0,997). São 8 runs, ~9 h
+nas duas 5070 Ti. Se o campeão passar a ser de 1 jogador, as baterias que partem dele (`b3`, `b5`,
+gerações) precisam de `agentes: 1` no YAML: o `init` não traz o número de jogadores (o `ppo.py`
+avisa quando os dois divergem).
+
 ## Como lançar
 
 ```bash

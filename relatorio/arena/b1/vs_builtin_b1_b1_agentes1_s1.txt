@@ -1,0 +1,5 @@
+[8/10] builtin 0-5 b1_b1_agentes1_s1  (seed 390521060, 3001 steps)
+[9/10] b1_b1_agentes1_s1 3-0 builtin  (seed 2024901266, 3001 steps)
+[10/10] builtin 1-7 b1_b1_agentes1_s1  (seed 970481078, 3001 steps)
+
+b1_b1_agentes1_s1: 10 W  0 D  0 L   goals 55-5

@@ -1,6 +1,8 @@
 """Exporta um checkpoint (.pt) para uma pasta de submissão da arena.
 
-    python -m treino.exportar runs/<exp>/melhor.pt --saida teams/<nome> [--agentes 4] [--estocastico]
+    python -m treino.exportar runs/<exp>/melhor.pt --saida teams/<nome> [--agentes N] [--estocastico]
+
+Sem --agentes, usa o número de jogadores do treino (o `cfg` gravado no checkpoint).
 
 A pasta gerada é autocontida (a arena só deixa importar a própria pasta e os pacotes da imagem):
   agent.py            numpy puro: obs_np (copiada de treino/features.py) + forward da MLP
@@ -147,11 +149,16 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("ckpt")
     p.add_argument("--saida", required=True)
-    p.add_argument("--agentes", type=int, default=4)
+    p.add_argument("--agentes", type=int, default=None,
+                   help="jogadores controlados; padrão: o do treino (cfg do checkpoint), ou 4")
     p.add_argument("--estocastico", action="store_true")
     p.add_argument("--time", default=None)
     p.add_argument("--descricao", default="")
     a = p.parse_args()
+    if a.agentes is None:
+        from treino.rede import agentes_do_treino
+        a.agentes = agentes_do_treino(a.ckpt)
+        print(f"controlled_players: {a.agentes} (do treino)")
     exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao)
 
 

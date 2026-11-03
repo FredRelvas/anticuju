@@ -1,0 +1,5 @@
+[8/10] builtin 3-3 b1_b1_shaping_s1  (seed 1838732205, 3001 steps)
+[9/10] b1_b1_shaping_s1 2-0 builtin  (seed 596366089, 3001 steps)
+[10/10] builtin 2-1 b1_b1_shaping_s1  (seed 1544831278, 3001 steps)
+
+b1_b1_shaping_s1: 5 W  3 D  2 L   goals 21-12

@@ -37,6 +37,8 @@ procure pela data ou pelo título.
 | 02/11 | Setup na RTX 5070 Ti (colaborador, duas GPUs) | Compilou e passou nos autotestes; 15.140 passos/s com 4.096 ambientes (67% da 4090). `b0` numa GPU, sozinha; depois as duas, um run por placa. |
 | 02/11 | b0 na 5070 Ti: a avaliação na GPU era 2/3 do tempo | Projeção de 100M passos: ~5 h, das quais ~3,3 h nas 19 avaliações na GPU. A avaliação passa para a CPU: 1,1 min contra 10,3 min na 5070 Ti, com o mesmo saldo. 16k (rollout de 16 passos) e simulador na CPU ficam como ideias. |
 | 02/11 | Resultados da `b0_infra_5070ti` | Treino a 14,7 mil passos/s com 4.096 × 64 (2× o M4 por placa) e 8,6 GiB: 1 run por placa. Paridade CPU × GPU ok. Rollout curto aprende pior: fica 4.096 × 64. Run de 100M: ~2,5 h. |
+| 03/11 | Resultados da `b1_ppo`: controlar 1 jogador | Com 4 jogadores o PPO quase não chuta. Com 1 (`b1_agentes1`) faz 52 chutes por partida e +6,8 contra a IA. Na arena, 10V 0E 0D contra a IA e empate com o template (−0,2 ± 0,5 em 46 partidas): o primeiro agente nosso no nível dele. Segunda leva: `b1c_um_jogador`, com 1 jogador como referência. |
+| 03/11 | Confronto direto: o `b1_gamma997` vence o `b1_agentes1` | Com 4 jogadores contra 1, o γ=0,997 vence por 0,4 gol por partida (IC 95% abaixo de 0, 128 partidas no cuju): o resultado não é transitivo, e o teto de 1 jogador é a IA 0,05 nos outros 3. Os 4 jogadores continuam na mesa: a `b1c` compara 1→1, 1→4 e 4→4 com 200M cada. |
 <!-- /indice -->
 
 <details>
@@ -809,3 +811,123 @@ mediana por update:
 - A paridade vale: os runs da GPU se comparam por passo com os da CPU.
 - Nas 4090, a `b0` mede de novo. Atenção à memória de 2 processos por placa: ~8,9 GiB de reserva
   cada, mais ~2,7 GiB de lote e rede, perto dos 24 GB.
+
+## 2026-11-03 — Resultados da `b1_ppo`: controlar 1 jogador
+
+**O que foi rodado.** As 6 prioritárias de `baterias/b1_ppo.yml` (uma seed, 100M passos cada), nas
+duas RTX 5070 Ti do colaborador, um run por placa. Commit `c464833` sem mudanças locais, de 03/11
+00h15 às 07h30 (7h15 no total). O pacote foi recebido com `baterias.receber` e as curvas
+estão no W&B. Tabela completa: `relatorio/dados/b1_ppo/resumo.md`. Arena (GRF original):
+`relatorio/arena/b1/`.
+
+**Tempo de máquina.** Cada run levou ~2,3 h: 1h45–1h50 de treino, 8 min de `escalonar` e
+16–24 min nas 20 avaliações na CPU (0,8–1,2 min cada). Com as duas placas ao mesmo tempo, a
+vazão ficou em 15,3–15,8 mil passos/s, sem nenhum update abaixo de 85% da mediana: uma placa não
+atrapalha a outra. O `b1_mb256` fez 12,9 mil. A memória teve pico de 8,6 de 16 GiB, também na GPU 0
+(a do monitor).
+
+**O que os números mostraram.** Saldo por partida no fim do treino (cuju, 64 partidas, det / est)
+e na arena (`final.pt`):
+
+| braço | × IA, cuju | × template, cuju | chutes/partida | × IA, arena (10) | rating da arena (IC 95%) |
+|---|---|---|---|---|---|
+| `b1_ref` | +0,98 / +0,80 | −3,83 | 0,9 | 6V 2E 2D, 11–7 | 1017 (913–1116) |
+| **`b1_agentes1`** | **+6,78 / +6,47** | **−0,02** | **51,6** | **10V 0E 0D, 55–5** | **1149 (1055–1279)** |
+| `b1_gamma997` | +2,55 / +2,42 | −3,84 | 24,7 | 8V 2E 0D, 41–12 | 1007 (925–1104) |
+| `b1_shaping` | +1,05 / +1,70 | −3,09 | 0 | 5V 3E 2D, 21–12 | 985 (875–1097) |
+| `b1_bootstrap` | +0,38 / +0,48 | −3,48 | 0,4 | — | — |
+| `b1_mb256` | +0,61 / −0,03 | −4,27 | 1,6 | — | — |
+
+No mesmo torneio, o template ficou com 1417 (1312–1662) e a IA com 898.
+
+- **Com 4 jogadores, o PPO não aprende a chutar.** Os braços com 4 jogadores chutam de 0 a 1,6 vezes
+  por partida. A exceção é o `b1_gamma997`, que começou a chutar depois de 68M passos e chegou a 25.
+  A entropia deles fica em ~2,4 no fim (o máximo, com 19 ações, é 2,94).
+- **Com 1 jogador, chutar aparece aos ~20M passos** (11 chutes por partida), e o saldo sobe sem parar
+  até o fim: de +0,44 a 21M para +6,78 a 100M. A entropia cai para 1,8. Contra o template, o saldo
+  fica entre −0,4 e +0,5 desde os 47M passos. Uma explicação compatível com os dados: o jogador
+  controlado é sempre o mais próximo da bola, e todas as amostras do treino são lances com ela.
+  Com 4, três em cada quatro amostras são de jogadores sem a bola, e a recompensa do gol é dividida
+  entre os 4.
+- **Contra o template, na arena, o `b1_agentes1` empata.** No torneio foram só 6 partidas (2V 4D,
+  24–28), e por isso joguei mais 40: 17V 1E 22D, gols 176–181. Juntando as 46, o saldo médio é
+  **−0,20 ± 0,47** (IC 95%: −1,1 a +0,7), igual ao −0,02 do cuju. São partidas de ~9 gols: o
+  agente marca 4,5 por partida, mas sofre 4,7 do template, contra 1,2 da IA.
+- O rating não mostra esse empate porque o template vence os nossos agentes de 4 jogadores por +3 a
+  +4,5 gols por partida, e o `b1_agentes1` só por +0,5 a +0,8 (0,0 contra o `b1_gamma997`).
+  Contra a IA é o inverso: o `b1_agentes1` faz +5,7 por partida, e o template, +2,3.
+- **`b1_shaping` mudou o comportamento, mas não o saldo.** A bola parada no pé do adversário caiu
+  de 32% do tempo (`b1_ref`) para 2%, e a nossa posse subiu de 23% para 42%. O saldo contra a IA e
+  na arena ficou igual ao do `b1_ref`.
+- **`b1_bootstrap` não fez diferença** (+0,38 contra +0,98 do `b1_ref`, dentro do ruído de uma
+  seed).
+- **`b1_mb256` foi pior e 20% mais lento.**
+- `arena.check`: `PASS` nos 4 exportados, com o probe a 100% e `act()` a 0,04–0,08 ms. Nenhum
+  agente nosso venceu o template ainda; o `b1_agentes1` é o primeiro que empata com ele.
+
+**Bug encontrado.** O `treino/exportar.py` exportava com 4 jogadores quando ninguém passava
+`--agentes`, e o `avaliar_arena.sh` não passava. O `b1_agentes1` teria ido para a arena controlando
+4. Agora o exportador lê o número de jogadores do `cfg` do checkpoint. O `ppo.py` também passou a
+avisar quando o `init` foi treinado com outro número de jogadores.
+
+**Decisão.**
+- 1 jogador passa a ser o ponto de partida: é o que aprende mais rápido. O template também controla
+  1. Os 4 jogadores **não** estão descartados (entrada seguinte: o `b1_gamma997` vence o
+  `b1_agentes1` no confronto direto).
+- A segunda leva é a `baterias/b1c_um_jogador.yml`, com `agentes: 1` como referência. São 8 runs
+  (~9 h nas duas 5070 Ti):
+  - 1 ou 4 jogadores com o mesmo treino: três braços de 200M em duas fases de 100M (1→1, 1→4 e
+    4→4), a primeira fase já rodada na `b1`;
+  - mais 2 seeds de confirmação do `b1_agentes1`;
+  - 30% do lote contra o template (o ponto fraco é a defesa contra quem ataca);
+  - 2 jogadores, para completar o eixo 1 / 2 / 4;
+  - γ=0,997 com 1 jogador.
+  O shaping saiu: ele foi criado contra a bola parada no pé do adversário, que com 1 jogador já
+  quase não acontece (1,4% do tempo, contra 32% com 4). O `obs_v2` ficou para depois.
+- Fim de partida continua **terminal** (o bootstrap não mostrou diferença).
+- 256 minibatches está descartado.
+- Os outros braços de 4 jogadores da `b1` (`b1_so_gol`, entropia, rede, `b1_rollout_longo`…) ficam
+  para depois da `b1c`.
+- O `b1_agentes1` ainda **não substitui** o `my_team/`: empata com o template, não vence.
+
+## 2026-11-03 — Confronto direto: o `b1_gamma997` (4 jogadores) vence o `b1_agentes1` (1)
+
+**O que foi rodado.** O colaborador testou, numa cópia, o `b1_agentes1` contra o `b1_gamma997`
+no cuju. Foram 128 partidas, 64 de cada lado, cada time com o número de jogadores do próprio
+treino (1 contra 4, como na arena). Reproduzi o JSON dele bit a bit no Mac com os `melhor.pt`:
+
+    python -m treino.avaliacao runs/b1_ppo/b1_agentes1_s1/melhor.pt --confronto \
+        --adversario runs/b1_ppo/b1_gamma997_s1/melhor.pt
+
+**O que os números mostraram.**
+
+| confronto (cuju, 128 partidas) | saldo do `b1_agentes1` | IC 95% | V E D |
+|---|---|---|---|
+| `melhor.pt` × `melhor.pt` (o do colaborador) | −0,38 | −0,64 a −0,13 | 38 31 59 |
+| `final.pt` × `final.pt` (os da arena) | −0,47 | −0,76 a −0,18 | 39 27 62 |
+
+- O resultado não é transitivo. O `b1_agentes1` faz +6,8 contra a IA (o `b1_gamma997`, +2,5) e empata
+  com o template, que vence o `b1_gamma997` por +3 a +4 gols por partida. Mesmo assim, ele perde do
+  `b1_gamma997`. Na arena, as 6 partidas entre os dois deram 0,0, pouco para separar.
+- Contra 4 defensores treinados, os chutes do `b1_agentes1` caem de 52 para 8 por partida. Com 1
+  jogador, os outros 3 são a IA 0,05: a defesa, a marcação e o posicionamento sem bola são dela.
+- O mesmo `b1_agentes1` controlando os 4 jogadores, sem treino nenhum para isso, fez +0,30 contra o
+  `b1_gamma997` (64 partidas, ele à esquerda). Com 1 jogador, no mesmo lado, fez −0,05.
+
+**Bug encontrado.** O `treino.avaliacao.avaliar` e o `confronto` usavam o mesmo número de jogadores
+para os dois times. O colaborador escreveu o próprio script com 1 contra 4. Agora:
+- o `avaliar` aceita `agentes_adv`;
+- o `confronto` aceita os jogadores de cada lado e devolve as duas metades;
+- a linha de comando lê o número de jogadores de cada checkpoint e ganhou `--confronto` e `--json`;
+- o `avaliar_contra` do `ppo.py` usa o número de jogadores de cada rede.
+
+O `pool_fixos` do self-play ainda supõe o mesmo número dos dois lados.
+
+**Decisão.** 1 jogador continua sendo o ponto de partida, porque aprende muito mais rápido. Mas os 4
+jogadores não estão descartados: o teto de 1 jogador é a IA 0,05 nos outros 3, e com 4 a `b1`
+parou em 100M quando eles começavam a aprender. A `b1c_um_jogador` passa a comparar os dois com o
+mesmo treino: três braços de 200M (1→1, 1→4, 4→4), decididos por confronto direto entre eles,
+contra o template e na arena.
+Daqui em diante, comparar candidatos também por confronto direto entre eles, não só contra a IA e o
+template.
+

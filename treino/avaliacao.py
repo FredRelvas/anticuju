@@ -36,6 +36,10 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   passes_certos                 fração deles que chegou a um companheiro (nan sem passe)
 
     python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|<outro.pt>]
+    python -m treino.avaliacao A.pt --adversario B.pt --confronto --json confronto.json   # os dois lados, IC 95%
+
+Cada rede joga com o número de jogadores do próprio treino (o `cfg` do checkpoint), como na arena:
+uma de 1 jogador contra uma de 4 é 1 contra 4. `--agentes` / `--agentes-adv` forçam outro valor.
 """
 from __future__ import annotations
 
@@ -60,11 +64,13 @@ PASSE_ESPERA = 30           # passos (3 s): passe pedido que não sai do pé nes
 @torch.no_grad()
 def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, deterministico: bool = True,
             adversario=None, adv_deterministico: bool = True, threads: int = 0, cenario: str = "5_vs_5",
-            dificuldade_ia: float | None = None) -> dict:
+            dificuldade_ia: float | None = None, agentes_adv: int | None = None) -> dict:
     """`modelo` joga a esquerda. `adversario=None` -> IA do jogo; "template" -> o agente scriptado do
-    template (1 jogador + IA, o mais forte do torneio local); senão uma rede joga a direita."""
+    template (1 jogador + IA, o mais forte do torneio local); senão uma rede joga a direita, com
+    `agentes_adv` jogadores (padrão: os mesmos `agentes`). Uma rede treinada com 1 jogador contra uma
+    de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`)."""
     tpl = isinstance(adversario, str) and adversario == "template"
-    r = 0 if adversario is None else (1 if tpl else agentes)
+    r = 0 if adversario is None else (1 if tpl else (agentes_adv or agentes))
     dif = None if dificuldade_ia is None else [(None, dificuldade_ia)]
     dev = next(modelo.parameters()).device          # avalia no mesmo device da rede (CPU ou GPU)
     b = cuju.BatchEnvironment(f"{cenario}_l{agentes}_r{r}", environment_count=partidas, device=str(dev),
@@ -243,19 +249,24 @@ def ic95(valores) -> tuple[float, float, float]:
 
 
 @torch.no_grad()
-def confronto(m1, m2, partidas: int = 32, seed: int = 4321, agentes: int = 4, threads: int = 0) -> dict:
+def confronto(m1, m2, partidas: int = 32, seed: int = 4321, agentes: int = 4, threads: int = 0,
+              agentes_adv: int | None = None) -> dict:
     """m1 x m2 em 2*partidas, trocando de lado (as seeds de cada metade são as mesmas, então cada
     situação inicial é jogada pelos dois lados). m2 pode ser uma rede, "template" ou None (IA).
+    `agentes` são os jogadores de m1 e `agentes_adv` os de m2 (padrão: os mesmos).
     Saldo do ponto de vista de m1, com IC 95%."""
-    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads)
+    a2 = agentes_adv or agentes
+    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads, agentes_adv=a2)
     saldos = list(ida["saldo_por_partida"])
+    volta = None
     if m2 is not None and not isinstance(m2, str):
-        volta = avaliar(m2, partidas, agentes, seed, True, m1, True, threads)
+        volta = avaliar(m2, partidas, a2, seed, True, m1, True, threads, agentes_adv=agentes)
         saldos += [-s for s in volta["saldo_por_partida"]]
     media, lo, hi = ic95(saldos)
     return dict(saldo=media, ic_lo=lo, ic_hi=hi, partidas=len(saldos),
                 vitorias=sum(s > 0 for s in saldos), empates=sum(s == 0 for s in saldos),
-                derrotas=sum(s < 0 for s in saldos))
+                derrotas=sum(s < 0 for s in saldos), agentes=agentes, agentes_adv=a2,
+                ida=so_escalares(ida), volta=so_escalares(volta) if volta else None)
 
 
 def so_escalares(d: dict) -> dict:
@@ -264,20 +275,41 @@ def so_escalares(d: dict) -> dict:
 
 
 def main():
-    from treino.rede import carrega
+    import json
+    from treino.rede import carrega, agentes_do_treino
     p = argparse.ArgumentParser()
     p.add_argument("modelo")
     p.add_argument("--adversario", default=None, help="'template', outro .pt, ou vazio = IA do jogo")
     p.add_argument("--partidas", type=int, default=64)
-    p.add_argument("--agentes", type=int, default=4)
+    p.add_argument("--agentes", type=int, default=None, help="padrão: o do treino (cfg do checkpoint), ou 4")
+    p.add_argument("--agentes-adv", type=int, default=None, help="idem, para o adversário .pt")
+    p.add_argument("--confronto", action="store_true",
+                   help="com adversário .pt: joga os dois lados (2 x --partidas) e dá o saldo com IC 95%%")
+    p.add_argument("--json", default=None, help="grava o resultado neste arquivo")
     p.add_argument("--estocastico", action="store_true")
-    p.add_argument("--seed", type=int, default=12345)
+    p.add_argument("--seed", type=int, default=None, help="padrão: 12345 (4321 no --confronto)")
+    p.add_argument("--threads", type=int, default=0)
     a = p.parse_args()
     m = carrega(a.modelo)
-    adv = a.adversario if a.adversario in (None, "template") else carrega(a.adversario)
-    res = avaliar(m, a.partidas, a.agentes, a.seed, not a.estocastico, adv)
-    for k, v in so_escalares(res).items():
-        print(f"{k:>18}: {v:.3f}" if isinstance(v, float) else f"{k:>18}: {v}")
+    ag = a.agentes or agentes_do_treino(a.modelo)
+    rede_adv = a.adversario not in (None, "template")
+    adv = carrega(a.adversario) if rede_adv else a.adversario
+    ag_adv = (a.agentes_adv or agentes_do_treino(a.adversario)) if rede_adv else None
+    print(f"jogadores: {ag}" + (f" x {ag_adv}" if rede_adv else ""))
+    if a.confronto:
+        if not rede_adv:
+            raise SystemExit("--confronto pede um adversário .pt")
+        res = confronto(m, adv, a.partidas, 4321 if a.seed is None else a.seed, ag, a.threads, ag_adv)
+        print(f"saldo de {a.modelo}: {res['saldo']:+.3f} (IC 95% {res['ic_lo']:+.3f} a {res['ic_hi']:+.3f}), "
+              f"{res['vitorias']}V {res['empates']}E {res['derrotas']}D em {res['partidas']} partidas")
+    else:
+        res = so_escalares(avaliar(m, a.partidas, ag, 12345 if a.seed is None else a.seed, not a.estocastico,
+                                   adv, threads=a.threads, agentes_adv=ag_adv))
+        for k, v in res.items():
+            print(f"{k:>18}: {v:.3f}" if isinstance(v, float) else f"{k:>18}: {v}")
+    if a.json:
+        json.dump(dict(modelo=a.modelo, adversario=a.adversario, **res), open(a.json, "w", encoding="utf-8"),
+                  indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":

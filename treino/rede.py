@@ -93,5 +93,11 @@ def carrega(caminho: str, map_location="cpu") -> AtorCritico:
     return m
 
 
+def agentes_do_treino(caminho: str, padrao: int = 4) -> int:
+    """Quantos jogadores o checkpoint controlava no treino (o `cfg` gravado pelo ppo.py)."""
+    ck = torch.load(caminho, map_location="cpu", weights_only=False)
+    return int((ck.get("cfg") or {}).get("agentes", padrao))
+
+
 def salva(modelo: AtorCritico, caminho: str, **extra):
     torch.save({"rede": modelo.config, "pesos": modelo.state_dict(), **extra}, caminho)

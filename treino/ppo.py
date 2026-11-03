@@ -42,7 +42,7 @@ from treino.ambiente import Ambiente, ConfigAmbiente, ConfigRecompensa
 from treino.avaliacao import avaliar, so_escalares
 from treino.features import DIM_POR_VERSAO
 from treino.meta import carrega_env, grava as grava_meta
-from treino.rede import AtorCritico, carrega, salva
+from treino.rede import AtorCritico, agentes_do_treino, carrega, salva
 
 PADRAO = dict(
     nome="ppo_base", seed=1,
@@ -159,6 +159,10 @@ def main():
     dev = amb.dev
     if cfg["init"]:
         modelo = carrega(cfg["init"]).to(dev)
+        ag_init = (torch.load(cfg["init"], map_location="cpu", weights_only=False).get("cfg") or {}).get("agentes")
+        if ag_init is not None and ag_init != cfg["agentes"]:
+            print(f"[{cfg['nome']}] AVISO: o init foi treinado com agentes={ag_init} e este run usa "
+                  f"agentes={cfg['agentes']}", flush=True)
     else:
         modelo = AtorCritico(dim_obs=DIM_POR_VERSAO[cfg["obs_versao"]], ocultas=cfg["ocultas"],
                              ativacao=cfg["ativacao"], normalizar=cfg["normalizar"]).to(dev)
@@ -180,7 +184,8 @@ def main():
     fixos = [(nome_de(c), carrega(c).to(dev).eval().requires_grad_(False)) for c in (cfg["pool_fixos"] or [])]
     if fixos and cfg["frac_selfplay"] <= 0:
         raise SystemExit("pool_fixos exige frac_selfplay > 0 (é a fração do lote que joga contra redes)")
-    contra = [(nome_de(c).split("/")[0], carrega(c).to(dev).eval()) for c in (cfg["avaliar_contra"] or [])]
+    contra = [(nome_de(c).split("/")[0], carrega(c).to(dev).eval(), agentes_do_treino(c))   # cada rede com os
+              for c in (cfg["avaliar_contra"] or [])]                                       # jogadores do treino dela
 
     u_ini, passos, melhor, t_treino, t_aval_total = 1, 0, -math.inf, 0.0, 0.0
     caminho_ret = os.path.join(pasta, "retomada.pt")
@@ -228,7 +233,7 @@ def main():
     # com 1.024 partidas (~0,1 s). As 3 avaliações (det, est, template) levavam ~10 min por vez na
     # 5070 Ti, 2/3 do tempo de um run de 100M (DIARIO, 02/11). Na CPU, o lote pequeno é rápido.
     dev_aval = torch.device("cpu") if na_gpu and cfg["avaliar_na_cpu"] else torch.device(dev)
-    contra_aval = [(n, copy.deepcopy(m).to(dev_aval)) for n, m in contra]
+    contra_aval = [(n, copy.deepcopy(m).to(dev_aval), ag) for n, m, ag in contra]
 
     def mede_mem():
         nonlocal mem_pico, mem_total, avisou_mem
@@ -386,8 +391,8 @@ def main():
             res_e = avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], deterministico=False)
             res_t = (avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario="template")
                      if cfg["avaliar_template"] else {})
-            res_vs = {n: avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m)
-                      for n, m in contra_aval}
+            res_vs = {n: avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m,
+                                 agentes_adv=ag) for n, m, ag in contra_aval}
             t_aval_total += time.perf_counter() - ta
             mede_mem()                            # a avaliação cria um segundo lote na mesma GPU
             la = dict(update=u, passos=passos, minutos=t_treino / 60,

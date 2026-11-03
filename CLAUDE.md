@@ -387,7 +387,11 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
    roda a `b0_infra` numa GPU, sozinha (`--rotulo 5070ti`); depois, as duas placas com um run cada.
 2. **Acesso às 4090:** `bash remoto/setup.sh` e a bateria `b0_infra` (vazão real do nosso treino na
    GPU, que recalibra o orçamento de todas as outras). Roteiro em `remoto/README.md`.
-3. **`b1_ppo` e `b2_imitacao`** em paralelo, com a prioridade de `baterias/README.md`.
+3. **`b1_ppo` e `b2_imitacao`** em paralelo, com a prioridade de `baterias/README.md`. As 6 prioritárias
+   da `b1` rodaram em 03/11: **controlar 1 jogador** (`b1_agentes1`) aprendeu a chutar, foi o melhor contra
+   a IA e empatou com o template na arena, mas perde do `b1_gamma997` (4 jogadores) no confronto direto.
+   A segunda leva é a `b1c_um_jogador`: 1 ou 4 jogadores com o mesmo treino (1→1, 1→4, 4→4, 200M cada).
+   As baterias que partem do campeão precisam do mesmo `agentes` que ele.
 4. **Campeão** (`runs/campeao.pt`; no Mac do Fred hoje é o v0, provisório, com cópia versionada em
    `relatorio/dados/preparacao/v0.pt`) → `b5_estilos` (defensor, atacante,
    principal) e o **ciclo de gerações** (`python -m baterias.geracoes baterias/geracoes.yml`), que
@@ -411,7 +415,9 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   - Baseline B (BC da IA + PPO, 25M passos, ~57 min de CPU) chegou a +1,00 contra a IA no cuju e fez
     4V 3E 3D no GRF original. O PPO do zero (A) estacionou abaixo de zero.
   - **O template scripted de `my_team/` vence todos os nossos agentes treinados** (torneio local:
-    1416 contra 1023 do B). Um agente só substitui o `my_team/` se vencer o template.
+    1416 contra 1023 do B). Um agente só substitui o `my_team/` se vencer o template. Em 03/11, o
+    `b1_agentes1` (1 jogador, 100M passos na GPU) foi o primeiro a empatar com ele: −0,2 ± 0,5 de
+    saldo por partida em 46 partidas na arena (DIARIO, 03/11).
   - `obs_v2` (features egocêntricas) melhora o BC do template de 85% para 93% de acerto.
   - O MPC com modelo de mundo aprendido piora a política; com o simulador como modelo (oráculo,
     H=16) melhora (+0,56 → +1,06).

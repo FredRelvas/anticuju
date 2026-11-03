@@ -1,0 +1,5 @@
+[8/10] builtin 0-1 b1_b1_ref_s1  (seed 1846578299, 3001 steps)
+[9/10] b1_b1_ref_s1 3-2 builtin  (seed 846655737, 3001 steps)
+[10/10] builtin 2-3 b1_b1_ref_s1  (seed 1691388828, 3001 steps)
+
+b1_b1_ref_s1: 6 W  2 D  2 L   goals 11-7
