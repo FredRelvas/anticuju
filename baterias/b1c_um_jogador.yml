@@ -6,7 +6,10 @@ descricao: >
   arena). Mas o b1_gamma997 (4 jogadores) venceu o b1_agentes1 no confronto direto (-0,38, IC 95%
   -0,64 a -0,13): com 1 jogador, os outros 3 são a IA 0,05. Duas perguntas:
   (1) 1 ou 4 jogadores, com o mesmo treino: três braços de 200M em duas fases de 100M (a primeira é
-  um run da b1), mudando só o número de jogadores em cada fase: 1->1, 1->4 e 4->4;
+  um run da b1), mudando só o número de jogadores em cada fase: 1->1, 1->4 e 4->4. Na fase 2 a taxa
+  de aprendizado volta de 3e-5 para 3e-4 e, no 1->4, o crítico passa a ver 4 jogadores: os três começam
+  com 5 updates só do crítico (aquecer_critico, como na b2), para um passo grande com vantagens ruins
+  não desmontar o que a política já sabe;
   (2) o que melhora o agente de 1 jogador: seeds de confirmação, treino contra o template,
   2 jogadores e γ=0,997. Seed 1 é a do b1_agentes1_s1 (vale como b1c_ref_s1). 100M passos cada,
   ~2,3 h por run numa 5070 Ti. A ordem abaixo é a prioridade: os 3 braços da pergunta (1) saem nas
@@ -22,21 +25,21 @@ runs:
       controlando os 4, para tirar a defesa e o posicionamento da mão da IA 0,05. Sem treino nenhum
       para isso, o b1_agentes1 controlando os 4 já fez +0,30 contra o b1_gamma997 (64 partidas).
     requer: [runs/b1_ppo/b1_agentes1_s1/final.pt]
-    set: {agentes: 4, seed: 1, init: runs/b1_ppo/b1_agentes1_s1/final.pt}
+    set: {agentes: 4, seed: 1, init: runs/b1_ppo/b1_agentes1_s1/final.pt, aquecer_critico: 5}
   - nome: b1c_4para4_s1
     hipotese: >
       Fase 2 de 4->4: parte do b1_ref (100M com 4 jogadores, quase não chuta) e treina mais 100M com 4.
       Com 4 jogadores o PPO aprende devagar (o b1_gamma997 só começou a chutar aos 68M): com o dobro
       de treino, 4 jogadores alcançam o de 1?
     requer: [runs/b1_ppo/b1_ref_s1/final.pt]
-    set: {agentes: 4, seed: 1, init: runs/b1_ppo/b1_ref_s1/final.pt}
+    set: {agentes: 4, seed: 1, init: runs/b1_ppo/b1_ref_s1/final.pt, aquecer_critico: 5}
   - nome: b1c_1para1_s1
     hipotese: >
       Fase 2 de 1->1: o b1_agentes1 treina mais 100M com 1 jogador. Quanto 1 jogador ainda melhora? A
       curva dele contra a IA subia no fim (+5,3 a 80M, +6,8 a 100M); contra o template, estava parada
       em torno de 0 desde os 47M.
     requer: [runs/b1_ppo/b1_agentes1_s1/final.pt]
-    set: {agentes: 1, seed: 1, init: runs/b1_ppo/b1_agentes1_s1/final.pt}
+    set: {agentes: 1, seed: 1, init: runs/b1_ppo/b1_agentes1_s1/final.pt, aquecer_critico: 5}
   - nome: b1c_template_s1
     hipotese: >
       30% do lote contra o template. O b1_agentes1 só treinou contra a IA 0,05, que quase não ataca, e

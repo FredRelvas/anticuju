@@ -877,7 +877,9 @@ avisar quando o `init` foi treinado com outro número de jogadores.
 - A segunda leva é a `baterias/b1c_um_jogador.yml`, com `agentes: 1` como referência. São 8 runs
   (~9 h nas duas 5070 Ti):
   - 1 ou 4 jogadores com o mesmo treino: três braços de 200M em duas fases de 100M (1→1, 1→4 e
-    4→4), a primeira fase já rodada na `b1`;
+    4→4), a primeira fase já rodada na `b1`. Na fase 2 a taxa de aprendizado volta de 3e-5 para
+    3e-4 (não há warmup), então os três começam com 5 updates só do crítico (`aquecer_critico`,
+    como na `b2`);
   - mais 2 seeds de confirmação do `b1_agentes1`;
   - 30% do lote contra o template (o ponto fraco é a defesa contra quem ataca);
   - 2 jogadores, para completar o eixo 1 / 2 / 4;
