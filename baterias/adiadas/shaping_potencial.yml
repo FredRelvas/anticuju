@@ -1,0 +1,16 @@
+bateria: b1d_shaping_potencial
+descricao: >
+  EM ESPERA (03/11), e PRECISA DE CÓDIGO antes de lançar: o termo r_potencial ainda não existe em
+  treino/ambiente.py. Shaping com potencial (Ng, Harada e Russell, 1999; slides de boas práticas do
+  professor): F = escala * (γ·Φ(s') − Φ(s)), com Φ = posição x da bola no nosso referencial (-1 no
+  nosso gol, +1 no deles), QUALQUER que seja o dono da bola. Somado na partida, F se cancela e sobra
+  Φ(fim) − Φ(começo): não dá para "farmar", e a política ótima para gols continua a mesma. O shaping
+  do b1_shaping não tem essa forma (posse paga por passo, perda de bola pune entregar a bola, avanço
+  só cobra o recuo com a bola nossa) e fez 0 chutes, com o mesmo saldo do b1_ref. Implementação:
+  usar o γ do run e descontar o salto da bola para o centro depois de um gol (como o r_avanco já faz).
+  Comparar com a referência da receita vencedora (1 ou 4 jogadores), mesma seed.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b1d_potencial_s1
+    hipotese: "Shaping com potencial na posição da bola (escala 1,0): o agente acha o gol mais cedo sem mudar o que é jogar bem?"
+    set: {seed: 1, r_potencial: 1.0}

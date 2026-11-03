@@ -18,13 +18,17 @@ git clone https://github.com/FredRelvas/anticuju.git ~/anticuju && cd ~/anticuju
 bash remoto/lab150/instalar.sh                 # uv + venv com as versões fixas, na pasta pessoal
 
 # cada bateria é um job (os argumentos vão para o baterias.lancar; --gpus 0 = a placa do job).
-# --checar roda antes, no mesmo job, os testes da placa (~15 min: núcleos, autotestes, vazão com 1 e
-# 2 processos); se um falhar, a bateria não começa. Só os testes: sbatch remoto/lab150/checar.sbatch
+# --checar roda antes, no mesmo job, os testes da placa (~5 min: núcleos, autotestes, vazão); se um
+# falhar, a bateria não começa. Só os testes: sbatch remoto/lab150/checar.sbatch
 git pull
-sbatch remoto/lab150/bateria.sbatch --checar baterias/b2_imitacao.yml --gpus 0 --por-gpu 2 --cpu-paralelos 2
+sbatch remoto/lab150/bateria.sbatch --checar baterias/b2_imitacao.yml --gpus 0 --por-gpu 1 --cpu-paralelos 2
 squeue -u $USER                                # PD = esperando, R = rodando; scancel <JOBID> para cancelar
 tail -f ~/runs/anticuju-bateria-<JOBID>.out
 ```
+
+**Um run por job (`--por-gpu 1`).** Medido na primeira hora (03/11, job 154): o cuju cru faz 25,1 mil
+passos/s com 4.096 partidas e ocupa 11,0 GB; dois processos juntos somam 23,4 mil (11,7 + 11,7) e
+ocupam 21,8 GB só com o jogo. Não rende mais, e com o PPO por cima passaria dos 24 GB.
 
 Os jobs pedem 12 núcleos (o máximo por job) e 48 GB (`checar` 32 GB) e 8 h de limite (`sbatch -t HH:MM:SS ...` muda).
 Os resultados ficam em `~/anticuju/runs/<bateria>/` e voltam para o Mac por `rsync` (seção "Trazer

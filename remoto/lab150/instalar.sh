@@ -25,6 +25,6 @@ uv pip install --python .venv/bin/python -r "$HOME/.cache/requisitos_sem_torch.t
 mkdir -p "$HOME/runs"
 echo
 echo "ok. Agora um job com os testes da placa (~15 min) e a bateria, por exemplo:"
-echo "  sbatch remoto/lab150/bateria.sbatch --checar baterias/b2_imitacao.yml --gpus 0 --por-gpu 2 --cpu-paralelos 2"
+echo "  sbatch remoto/lab150/bateria.sbatch --checar baterias/b2_imitacao.yml --gpus 0 --por-gpu 1 --cpu-paralelos 2"
 echo "  squeue -u \$USER                                # PD = esperando, R = rodando"
 echo "  tail -f ~/runs/anticuju-bateria-<JOBID>.out"

@@ -1,0 +1,47 @@
+bateria: b2b_imitacao
+descricao: >
+  Segundo job no LAB150 (uma 4090, ~1,5 h por run de 100M com 1 jogador, 4 runs = ~6,5 h dentro das
+  8 h do job). Tem os runs das duas versões da imitação; o job roda 4 deles, escolhidos com --somente
+  pela regra combinada antes de ver o resultado: vence a versão (v1 = obs_v1, v2 = obs_v2) com o maior
+  saldo contra o template na última avaliação da b2; diferença menor que 0,5 gol (a largura do IC de
+  64 partidas) desempata pelo saldo contra a IA (det). v2: ppo_v2_s2 ppo_v2_s3 zero_v2_s1 v2_fase2_s1;
+  v1: ppo_v1_s2 ppo_v1_s3 zero_v2_s1 v1_fase2_s1. Motivo (03/11):
+  aos 58M, o b2_tpl_ppo1 (imitar o template e depois PPO) já igualava o b1_agentes1 no fim dos 100M
+  contra a IA (+6,2 / +6,5) e estava em -0,55 contra o template; a imitação v2 acerta 99% e vence a
+  IA (+1,4) antes de qualquer PPO. Três perguntas:
+  (1) a receita se repete? Seeds 2 e 3 do PPO, partindo da MESMA imitação (a coleta e a imitação têm
+  seed fixa e acertam 99%; a variação de um treino para outro vem do PPO). Regra das seeds: ver
+  baterias/adiadas/b1b_confirma.yml.
+  (2) a obs_v2 ajuda o PPO do zero, sem imitação? Separa o efeito da observação do efeito da imitação
+  (seção 1 do relatório: qual representação e por quê).
+  (3) quanto a receita ainda melhora com mais 100M (como o b1c_1para1).
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b2b_ppo_v2_s2
+    hipotese: "Seed 2 do PPO a partir da imitação v2 (mesma receita do b2_tpl_ppo1_v2_s1)."
+    requer: [runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt]
+    set: {seed: 2, init: runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt, agentes: 1, obs_versao: 2, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_ppo_v2_s3
+    hipotese: "Seed 3 do PPO a partir da imitação v2."
+    requer: [runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt]
+    set: {seed: 3, init: runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt, agentes: 1, obs_versao: 2, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_zero_v2_s1
+    hipotese: "PPO do zero com obs_v2 e 1 jogador (o b1_agentes1 com a observação nova): o ganho é da observação ou da imitação?"
+    set: {seed: 1, agentes: 1, obs_versao: 2}
+  - nome: b2b_v2_fase2_s1
+    hipotese: "Mais 100M a partir do b2_tpl_ppo1_v2_s1 (1 jogador): a receita ainda sobe? 5 updates só do crítico, como na b1c."
+    requer: [runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt]
+    set: {seed: 1, init: runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt, agentes: 1, obs_versao: 2, aquecer_critico: 5}
+  # --- as mesmas perguntas, se a imitação v1 (obs_v1) vencer
+  - nome: b2b_ppo_v1_s2
+    hipotese: "Seed 2 do PPO a partir da imitação v1 (mesma receita do b2_tpl_ppo1_s1)."
+    requer: [runs/b2_imitacao/b2_tpl_bc1/bc.pt]
+    set: {seed: 2, init: runs/b2_imitacao/b2_tpl_bc1/bc.pt, agentes: 1, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_ppo_v1_s3
+    hipotese: "Seed 3 do PPO a partir da imitação v1."
+    requer: [runs/b2_imitacao/b2_tpl_bc1/bc.pt]
+    set: {seed: 3, init: runs/b2_imitacao/b2_tpl_bc1/bc.pt, agentes: 1, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_v1_fase2_s1
+    hipotese: "Mais 100M a partir do b2_tpl_ppo1_s1 (1 jogador, obs_v1): a receita ainda sobe?"
+    requer: [runs/b2_imitacao/b2_tpl_ppo1_s1/final.pt]
+    set: {seed: 1, init: runs/b2_imitacao/b2_tpl_ppo1_s1/final.pt, agentes: 1, aquecer_critico: 5}

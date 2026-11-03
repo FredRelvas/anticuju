@@ -63,6 +63,14 @@ my_team/
 
 **Uma submissão que não retorna `PASS` em `arena.check` não entra no torneio.**
 
+**Instruções de 03/11/2026** (`referencia/instrucoes-projeto-2026-11-03.md`): o relatório tem **no
+máximo 6 páginas, em coluna dupla**, e além das duas entregas há **uma apresentação**. As taxas de
+vitória pedidas são contra `random`, `builtin` e versões anteriores do próprio agente: o `random` entra
+no protocolo final (`arena.match <time> random`). Os slides de boas práticas do professor
+(`referencia/boas-praticas-drl-2026.pdf`) pedem, entre outras coisas, **várias seeds por variante**
+(5 ou mais, com IQM e IC 95% por bootstrap, Agarwal et al. 2021) e citam Pardo et al. (2018) para o
+fim de episódio por tempo, que é a nossa modelagem (relógio na observação, seção 7).
+
 Prazo e distribuição de nota **não estão no enunciado** — vêm pelo Classroom.
 
 **Equipe: 4 membros.** Nome do time e nomes dos membros ainda em aberto — o `my_team/manifest.yml`
@@ -87,6 +95,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `docker/Dockerfile.arena`, `docker-compose.yml` | a imagem e o serviço `arena`: GRF original + verificador oficial |
 | `requirements-treino.txt` | versões fixas do ambiente de treino |
 | `experimentos/DIARIO.md` | **o diário de bordo.** Leia a seção 8 antes de rodar qualquer coisa |
+| `experimentos/WANDB.md` | colinha do W&B: os filtros de painéis (regex) e o que cada gráfico significa |
 | `experimentos/scripts/` | sondas (vazão, professores, GRF) e scripts de medição |
 | `relatorio/` | relatórios, figuras (`relatorio/figuras/`) e resultados da arena (`relatorio/arena/`) |
 | `relatorio/dados/` | **o mínimo versionado dos resultados**: só o que sustenta uma figura ou tabela do relatório e o diário não substitui (curvas citadas, tabelas das baterias, checkpoints dos campeões). Tentativas ficam só no diário; o Fred não quer o repositório inflado (`relatorio/dados/LEIAME.md`) |
@@ -374,7 +383,8 @@ outras atividades da disciplina.
 3. **Termos técnicos em inglês:** escrever **loss**, não "perda". Idem baseline, bootstrap, replay
    buffer, batch.
 4. Cada explicação **abre dizendo o que se observa no gráfico**, e só depois entra no mecanismo.
-5. Havendo limite de páginas, **renderizar e conferir a contagem antes de entregar**.
+5. O limite é de **6 páginas em coluna dupla** (03/11): **renderizar e conferir a contagem antes de
+   entregar**. Cada figura e tabela tem de caber numa coluna ou valer a largura toda.
 
 **Pipeline de relatório** em `ferramentas/`: `grafico.py` é o motor de SVG puro (sem matplotlib) e
 `figuras_preparacao.py` é o modelo de script de figuras (lê os CSVs de `relatorio/dados/` e de `runs/`) — **copie e

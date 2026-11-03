@@ -1,9 +1,9 @@
 #!/bin/bash
 # Uma bateria inteira num job do LAB150 (1 RTX 4090 por job, 1 job por pessoa, até 2 dias). Na raiz
 # do clone, na máquina de acesso; os argumentos vão direto para o baterias.lancar:
-#   sbatch remoto/lab150/bateria.sbatch baterias/b2_imitacao.yml --gpus 0 --por-gpu 2 --cpu-paralelos 2
+#   sbatch remoto/lab150/bateria.sbatch baterias/b2_imitacao.yml --gpus 0 --por-gpu 1 --cpu-paralelos 2
 #   sbatch -t 04:00:00 remoto/lab150/bateria.sbatch ...    # outro limite de tempo (o padrão é 8 h)
-#   sbatch remoto/lab150/bateria.sbatch --checar baterias/...  # roda antes os testes (checar.sh, ~15 min)
+#   sbatch remoto/lab150/bateria.sbatch --checar baterias/...  # roda antes os testes (checar.sh, ~5 min)
 #                                                              # no mesmo job; se um falhar, a bateria não começa
 # Na fila do SLURM, --gpus 0 é a placa do job. Se o PC da sala cair, o job recomeça do zero e o
 # lançador retoma: runs com resumo.json são pulados, e o PPO continua do último retomada.pt (~5M passos).

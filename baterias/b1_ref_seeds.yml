@@ -1,0 +1,13 @@
+bateria: b1_ppo
+descricao: >
+  Seeds 2 e 3 do PPO padrão (o b1_ref: 4 jogadores, recompensa gol + checkpoints, obs_v1, do zero),
+  para a comparação principal do relatório ("por que não um PPO padrão?") com a regra das seeds
+  combinada em 03/11 (3 de cada; ver baterias/adiadas/b1b_confirma.yml). O baseline não depende de
+  qual receita vencer, então roda já. Grava em runs/b1_ppo/, ao lado do b1_ref_s1, e o
+  `baterias.resumir runs/b1_ppo` compara os três. ~2,3 h numa 5070 Ti; as duas seeds cabem numa rodada
+  das duas placas.
+base: configs/cuju/gpu_base.yml
+seeds: [2, 3]
+runs:
+  - nome: b1_ref
+    hipotese: "Referência (PPO padrão), mais seeds: o quanto o resultado do b1_ref_s1 varia com a seed?"

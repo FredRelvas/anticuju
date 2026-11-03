@@ -42,6 +42,7 @@ procure pela data ou pelo título.
 | 03/11 | Jogadores congelados contra a IA: ponto fixo da política determinística | No 0-0 do vídeo, a IA segura a bola parada e o nosso jogador repete "pare de andar" até o fim. Com sorteio isso some, mas na arena o agente sofre mais gols (contra o template, −0,80 ± 0,38 contra −0,12 ± 0,52 do determinístico). Solução: anticongelamento no exportador (sorteia da própria rede só com a bola parada há 3 s). Na arena, sem congelamentos e com o mesmo empate com o template (−0,32 ± 0,35 em 86 partidas). |
 | 03/11 | Revisão das baterias: correções e cortes | Os runs que partem de um checkpoint agora controlam os mesmos jogadores que ele (lançador e gerações); a `b4` usa um agente de 4; torneio da arena com 20 partidas por par. Só o crucial fica na fila: `b1c` (6 runs; 2 opcionais) → campeão → `b2` (4, imitar o template com 1 jogador) e `b3` (controle × liga) → gerações, se a liga vencer. `b4`, `b5` e o resto vão para `baterias/adiadas/`. |
 | 03/11 | Contra a IA mais forte: o `b1_agentes1` vence a IA no nível máximo | Até aqui só avaliávamos contra a IA 0,05. No cuju, o `b1_agentes1` faz +1,41 contra a IA 1,0 (41V 9E 14D) sem nunca ter treinado contra ela; os agentes de 4 jogadores empatam a partir de 0,6. A varredura entra na avaliação dos finalistas (tabela do relatório). |
+| 03/11 | As 4090 do professor (LAB150): primeira hora | Fila SLURM, 1 job por pessoa, 1 placa por job. Venv com torch 2.14.1 + CUDA 12.6 (o do container do laboratório), autoteste do cuju 24/24 na 4090. O cuju cru faz 25,1 mil passos/s com 4.096 partidas; dois processos juntos somam 23,4 mil: **um run por placa**. A `b2` roda lá (job 154). |
 <!-- /indice -->
 
 <details>
@@ -1072,3 +1073,33 @@ vieram da versão antiga: a conclusão não muda, mas eles não se repetem exata
 **Decisão.** A varredura de dificuldade (0,05 / 0,3 / 0,6 / 0,95 / 1,0) entra na avaliação dos
 finalistas e vira a tabela de "baselines de dificuldade" do relatório. Ela roda no cuju, que é o GRF
 bit a bit, porque a arena não muda a dificuldade.
+
+## 2026-11-03 — As 4090 do professor (LAB150): primeira hora
+
+**O que é.** O LAB150 é uma fila SLURM: 16 PCs da sala, cada um com 16 núcleos, 126 GB e uma RTX 4090,
+e uma máquina de acesso sem GPU. Cada pessoa tem 1 job por vez, com 1 placa e até 2 dias; o máximo
+por job é 12 núcleos. Nesta noite só 1 dos 16 PCs estava no ar. Scripts: `remoto/lab150/`; roteiro:
+`remoto/README.md`.
+
+**Ambiente.** O torch 2.15.0 do PyPI é a build CUDA 13 (driver ≥ 580), e não há build CUDA 12.6 dele.
+Como o driver dos PCs não aparece na máquina de acesso e o container do laboratório é CUDA 12.6, o
+venv de lá usa o torch 2.14.1 + CUDA 12.6. O cuju não depende disso (o kernel dele fala direto com o
+driver). Na 4090 (job 154): GPU visível, `cuju.check` 24/24 bit a bit, `treino.testes` ok.
+
+**Vazão crua do cuju** (`5_vs_5_l4_r0`, `checar.sh`):
+
+| lote | passos/s | memória na placa |
+|---|---|---|
+| 1.024 partidas | 10.841 | 9,8 GB |
+| 4.096 partidas | 25.136 | 11,0 GB |
+| 2 processos × 4.096 | 11.678 + 11.691 = 23.369 | 21,8 GB |
+
+O autor do cuju mede 9,9 mil e 22,7 mil numa 4090. Dois processos na mesma placa rendem 7% menos que
+um sozinho e, só com o jogo, já ocupam 21,8 dos 23,5 GB; com o PPO por cima (~2 GB por processo,
+estimado pela 5070 Ti), passariam do limite.
+
+**Decisão.** Um run por placa no LAB150 (`--por-gpu 1`). A `b2` já tinha sido lançada com
+`--por-gpu 2`; para os dois PPO não dividirem a placa, um passo dentro do próprio job
+(`srun --overlap`) segura o `resumo.json` da imitação v2 até o PPO v1 sair da placa. A vazão do nosso
+treino na 4090 sai do `progresso.csv` da `b2`.
+

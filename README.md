@@ -39,7 +39,8 @@ Leia o resumo (§0) antes de qualquer coisa.
 **Para acompanhar os treinos ao vivo:** as curvas de todos os runs das 4090 vão para o W&B, num
 projeto público (qualquer um vê, sem login), agrupadas por bateria e com a hipótese de cada run:
 **[wandb.ai/fredrelvas-ceia/gfootball-projeto](https://wandb.ai/fredrelvas-ceia/gfootball-projeto)**.
-Hoje ele está vazio; enche quando as baterias começarem. O projeto é público só para facilitar a
+Para saber o que filtrar e como ler cada gráfico, veja a colinha
+[`experimentos/WANDB.md`](experimentos/WANDB.md). O projeto é público só para facilitar a
 visualização dentro da equipe: as configs e as hipóteses de cada run ficam visíveis lá, então **não
 divulgue o link fora do grupo**.
 

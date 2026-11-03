@@ -30,7 +30,8 @@ jogadores). **Os runs que partem de um checkpoint controlam os mesmos jogadores 
 03/11): o resto da `b1`, a `b1b` a reescrever, imitar a IA, as variações de self-play, os
 especialistas (`b5`) e o modelo de mundo (`b4`). Cada arquivo diz por quê e quando retomar. Para
 retomar, lance o arquivo de lá: o lançador grava em `runs/<bateria>/` pelo nome de dentro do YAML,
-ao lado dos runs que já rodaram.
+ao lado dos runs que já rodaram. O `shaping_potencial.yml` precisa de código antes (o termo
+`r_potencial`).
 
 **Critério de "melhor":** saldo contra a IA 0,05 e contra o template no cuju, **no fim do run**
 (colunas `saldo×IA fim` e `saldo×template fim` do `resumir`), **confirmado na arena**
@@ -74,7 +75,8 @@ na 5070 Ti (2,3 h a cada 100M), nas duas placas:
    da `b1c`.
 4. Se a liga vencer o controle, o ciclo de gerações (~1,3 h por geração); a `b5` e as variações de
    self-play voltam se ainda houver tempo.
-5. Nas 4090, quando chegarem: a `b0`, a `b1b` reescrita (3 seeds da receita final) e os braços da `b1`
+5. Nas 4090, quando chegarem: a `b0`, a `b1b` reescrita (3 seeds da receita final e do PPO padrão; a
+   4ª e a 5ª só se as 3 ficarem a mais de ~0,5 gol uma da outra contra o template) e os braços da `b1`
    refeitos com a receita vencedora.
 
 ## Como lançar
