@@ -1,0 +1,12 @@
+[1/10] b1_agentes1_est 7-1 builtin  (seed 2105686293, 3001 steps)
+[2/10] builtin 1-9 b1_agentes1_est  (seed 1898909393, 3001 steps)
+[3/10] b1_agentes1_est 11-2 builtin  (seed 1875074336, 3001 steps)
+[4/10] builtin 3-6 b1_agentes1_est  (seed 1767222147, 3001 steps)
+[5/10] b1_agentes1_est 7-2 builtin  (seed 143673700, 3001 steps)
+[6/10] builtin 1-9 b1_agentes1_est  (seed 1533246827, 3001 steps)
+[7/10] b1_agentes1_est 4-2 builtin  (seed 508017745, 3001 steps)
+[8/10] builtin 1-7 b1_agentes1_est  (seed 1880227098, 3001 steps)
+[9/10] b1_agentes1_est 7-1 builtin  (seed 1636521614, 3001 steps)
+[10/10] builtin 2-7 b1_agentes1_est  (seed 1954720327, 3001 steps)
+
+b1_agentes1_est: 10 W  0 D  0 L   goals 74-16

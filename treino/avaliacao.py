@@ -64,11 +64,13 @@ PASSE_ESPERA = 30           # passos (3 s): passe pedido que não sai do pé nes
 @torch.no_grad()
 def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, deterministico: bool = True,
             adversario=None, adv_deterministico: bool = True, threads: int = 0, cenario: str = "5_vs_5",
-            dificuldade_ia: float | None = None, agentes_adv: int | None = None) -> dict:
+            dificuldade_ia: float | None = None, agentes_adv: int | None = None, parado_max: int = 0) -> dict:
     """`modelo` joga a esquerda. `adversario=None` -> IA do jogo; "template" -> o agente scriptado do
     template (1 jogador + IA, o mais forte do torneio local); senão uma rede joga a direita, com
     `agentes_adv` jogadores (padrão: os mesmos `agentes`). Uma rede treinada com 1 jogador contra uma
-    de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`)."""
+    de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`). `parado_max` > 0
+    liga o anticongelamento do agente exportado: determinístico, mas sorteia da política nas partidas em
+    que a bola está imóvel há `parado_max` passos seguidos."""
     tpl = isinstance(adversario, str) and adversario == "template"
     r = 0 if adversario is None else (1 if tpl else (agentes_adv or agentes))
     dif = None if dificuldade_ia is None else [(None, dificuldade_ia)]
@@ -111,21 +113,27 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     v_adv = VERSAO_POR_DIM[adversario.config["dim_obs"]] if (adversario is not None and not tpl) else v_mod
     for _ in range(3001):
         raw = b.raw()
-        f = obs_torch(simple, raw, v_mod)
-        a = modelo.age(f[:, :agentes], deterministico)
-        acoes[:, :agentes] = a.to(torch.int32)
-        hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
-
-        # comportamento (visão do agente 0 = o nosso time)
+        # bola imóvel: medida antes da ação, porque o anticongelamento (parado_max) depende dela
         dono = raw["ball_owned_team"][:, 0].long()              # -1 ninguém, 0 nós, 1 eles
         bola = raw["ball"][:, 0, :2]
-        posse += torch.bincount(dono + 1, minlength=3)[:3].float()
         if bola_ant is not None:
             imovel = (bola - bola_ant).norm(dim=-1) < 1e-4
             parada += torch.bincount((dono + 1)[imovel], minlength=3)[:3].float()
             corrida = torch.where(imovel, corrida + 1, torch.zeros_like(corrida))
             maior = torch.maximum(maior, corrida)
         bola_ant = bola.clone()
+
+        f = obs_torch(simple, raw, v_mod)
+        a = modelo.age(f[:, :agentes], deterministico)
+        if deterministico and parado_max:                       # como o agent.py exportado
+            sorteia = corrida >= parado_max
+            if bool(sorteia.any()):
+                a = torch.where(sorteia[:, None], modelo.age(f[:, :agentes], False), a)
+        acoes[:, :agentes] = a.to(torch.int32)
+        hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
+
+        # comportamento (visão do agente 0 = o nosso time)
+        posse += torch.bincount(dono + 1, minlength=3)[:3].float()
         territorio += bola[:, 0].sum()
         # disputa: distância (em metros) do jogador mais próximo de cada time até a bola
         z = raw["ball"][:, 0, 2]
@@ -289,6 +297,7 @@ def main():
     p.add_argument("--estocastico", action="store_true")
     p.add_argument("--seed", type=int, default=None, help="padrão: 12345 (4321 no --confronto)")
     p.add_argument("--threads", type=int, default=0)
+    p.add_argument("--parado-max", type=int, default=0, help="anticongelamento, como no exportar (0 = desligado)")
     a = p.parse_args()
     m = carrega(a.modelo)
     ag = a.agentes or agentes_do_treino(a.modelo)
@@ -304,7 +313,7 @@ def main():
               f"{res['vitorias']}V {res['empates']}E {res['derrotas']}D em {res['partidas']} partidas")
     else:
         res = so_escalares(avaliar(m, a.partidas, ag, 12345 if a.seed is None else a.seed, not a.estocastico,
-                                   adv, threads=a.threads, agentes_adv=ag_adv))
+                                   adv, threads=a.threads, agentes_adv=ag_adv, parado_max=a.parado_max))
         for k, v in res.items():
             print(f"{k:>18}: {v:.3f}" if isinstance(v, float) else f"{k:>18}: {v}")
     if a.json:

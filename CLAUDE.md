@@ -243,7 +243,10 @@ shaping e vários jogadores *"é de vocês projetar"*.
 no cuju se manteve no GRF original).
 
 **Exportação:** o `treino/exportar.py` gera o `agent.py` em numpy puro (com a mesma `obs_np`
-testada bit a bit contra o treino), os pesos em `.npz` e um **probe**. Sempre conferir com
+testada bit a bit contra o treino), os pesos em `.npz` e um **probe**. O agente é determinístico, com
+**anticongelamento** (`--parado-max`, padrão 30 passos): com a bola imóvel há 3 s, ele sorteia da
+própria rede, porque contra a IA a ação mais provável pode repetir "pare" até o fim da partida
+(DIARIO, 03/11). Sempre conferir com
 `arena.check`: o probe é a única defesa automática contra "funciona no treino, lixo no torneio" —
 e já pegou um bug real (DIARIO, 31/10).
 

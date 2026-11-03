@@ -39,6 +39,7 @@ procure pela data ou pelo título.
 | 02/11 | Resultados da `b0_infra_5070ti` | Treino a 14,7 mil passos/s com 4.096 × 64 (2× o M4 por placa) e 8,6 GiB: 1 run por placa. Paridade CPU × GPU ok. Rollout curto aprende pior: fica 4.096 × 64. Run de 100M: ~2,5 h. |
 | 03/11 | Resultados da `b1_ppo`: controlar 1 jogador | Com 4 jogadores o PPO quase não chuta. Com 1 (`b1_agentes1`) faz 52 chutes por partida e +6,8 contra a IA. Na arena, 10V 0E 0D contra a IA e empate com o template (−0,2 ± 0,5 em 46 partidas): o primeiro agente nosso no nível dele. Segunda leva: `b1c_um_jogador`, com 1 jogador como referência. |
 | 03/11 | Confronto direto: o `b1_gamma997` vence o `b1_agentes1` | Com 4 jogadores contra 1, o γ=0,997 vence por 0,4 gol por partida (IC 95% abaixo de 0, 128 partidas no cuju): o resultado não é transitivo, e o teto de 1 jogador é a IA 0,05 nos outros 3. Os 4 jogadores continuam na mesa: a `b1c` compara 1→1, 1→4 e 4→4 com 200M cada. |
+| 03/11 | Jogadores congelados contra a IA: ponto fixo da política determinística | No 0-0 do vídeo, a IA segura a bola parada e o nosso jogador repete "pare de andar" até o fim. Com sorteio isso some, mas na arena o agente sofre mais gols (contra o template, −0,80 ± 0,38 contra −0,12 ± 0,52 do determinístico). Solução: anticongelamento no exportador (sorteia da própria rede só com a bola parada há 3 s). Na arena, sem congelamentos e com o mesmo empate com o template (−0,32 ± 0,35 em 86 partidas). |
 <!-- /indice -->
 
 <details>
@@ -933,3 +934,61 @@ contra o template e na arena.
 Daqui em diante, comparar candidatos também por confronto direto entre eles, não só contra a IA e o
 template.
 
+## 2026-11-03 — Jogadores congelados contra a IA: ponto fixo da política determinística
+
+**O que se viu.** Num vídeo do `b1_agentes1` contra a IA na arena (0-0, seed 915893021,
+`relatorio/video/b1_agentes1_x_ia/`, fora do git), os jogadores ficam parados por minutos.
+
+**O que os dados mostram.** No cuju (64 partidas, `final.pt`, determinístico), o trecho mais longo
+durou 206 s, do passo 941 ao fim da partida:
+- a IA adversária está com a bola, parada, perto do nosso gol (x = −0,74), em jogo normal;
+- o nosso jogador ativo está a 9,3 m da bola, com velocidade 0;
+- ele repete a ação 14 (`release_direction`, "pare de andar") em todos os 2.060 passos.
+
+A IA 0,05 não sai do lugar com a bola se ninguém a pressiona, e a observação quase não muda (só o
+relógio). Então a ação mais provável continua a mesma: a partida trava num ponto fixo. No treino,
+o sorteio de ações tira o jogador desse ponto.
+
+| maior trecho parado contra a IA, média das 20 avaliações | determinístico | com sorteio |
+|---|---|---|
+| `b1_agentes1` | 153 s | 11 s |
+| `b1_ref` (4 jogadores) | 258 s | 267 s |
+
+Com 4 jogadores o congelamento acontece mesmo com sorteio: é o impasse do v0 (01/11), os jogadores
+longe da bola. Com 1, é um efeito de escolher sempre a mesma ação.
+
+**Sortear custa algo?** 128 partidas novas no cuju (seed 777), determinístico / com sorteio:
+contra a IA, +6,45 / +6,49 (maior trecho parado: 52 s / 16 s); contra o template, +0,35 ± 0,22 /
++0,46 ± 0,21. Dentro do ruído, o sorteio não custa nada.
+
+A partida exata do vídeo não se reproduz no cuju (com a mesma seed, deu 9-2 sem congelar), o que é
+esperado: a arena não promete repetir partidas.
+
+**Na arena** (`teams/b1_agentes1_est`, mesmos pesos, só o sorteio ligado; `arena.check` `PASS`):
+
+| `b1_agentes1` na arena | contra a IA (10) | contra o template (40) |
+|---|---|---|
+| determinístico | 10V, 55–5 | −0,12 ± 0,52 (17V 1E 22D, 176–181) |
+| com sorteio | 10V, 74–16 | −0,80 ± 0,38 (13V 5E 22D, 183–215) |
+
+O sorteio acabou com os congelamentos, mas deixou o jogo mais aberto: marca mais e **sofre mais**
+(contra a IA, 16 gols contra 5; contra o template, 5,4 por partida contra 4,5). Contra o template, o
+IC do sorteio fica todo abaixo de 0 (−1,55 a −0,05), e o do determinístico cruza o 0. A diferença
+entre os dois (−0,7 ± 0,6) ainda não é conclusiva. No cuju não houve diferença.
+
+O sorteio em todas as ações não fica. Testamos então um **meio-termo**: o agente segue
+determinístico e só sorteia da própria política quando a bola está imóvel há 30 passos (3 s). É
+o `--parado-max` do `treino/exportar.py`, com a mesma opção no `treino/avaliacao.py`.
+
+- **No cuju** (as mesmas 128 partidas): contra a IA, o maior trecho parado caiu de 52 s para 4 s, com
+  saldo e gols sofridos iguais (+6,48; 1,32). Contra o template, o resultado foi idêntico, partida a
+  partida: lá a bola nunca fica 3 s parada.
+- **Na arena** (`teams/b1_agentes1_ac`): `arena.check` `PASS`, com `deterministic: true` e o probe a
+  100%. Contra a IA, 10V, 67–14, sem nenhum congelamento. Contra o template, −0,45 ± 0,41 (18V 3E 19D;
+  IC 95% −1,25 a +0,35), dentro do ruído do determinístico (−0,12 ± 0,52). Como contra o template o
+  meio-termo joga igual ao determinístico, as 86 partidas juntas dão **−0,32 ± 0,35**: empate.
+
+**Decisão.** O anticongelamento entra no exportador **ligado por padrão** (`--parado-max 30`). Toda
+submissão nova sai com ele. Ele só age na inferência: o treino e a avaliação periódica do treino
+continuam sem ele, para as curvas seguirem comparáveis com as da `b1`. No relatório, ele entra na
+seção do pipeline, com este motivo e estes dados.

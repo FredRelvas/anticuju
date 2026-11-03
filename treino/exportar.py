@@ -3,6 +3,9 @@
     python -m treino.exportar runs/<exp>/melhor.pt --saida teams/<nome> [--agentes N] [--estocastico]
 
 Sem --agentes, usa o número de jogadores do treino (o `cfg` gravado no checkpoint).
+O agente determinístico tem anticongelamento (`--parado-max`, padrão 30 passos): com a bola imóvel há
+3 s, sorteia da própria política em vez da ação mais provável, o que desfaz o ponto fixo em que a IA
+segura a bola parada e a argmax repete "pare". Fora disso, joga a ação mais provável (DIARIO, 03/11).
 
 A pasta gerada é autocontida (a arena só deixa importar a própria pasta e os pacotes da imagem):
   agent.py            numpy puro: obs_np (copiada de treino/features.py) + forward da MLP
@@ -48,12 +51,22 @@ class Agent:
         self.camadas = [(w[f"W{{i}}"].astype(np.float32), w[f"b{{i}}"].astype(np.float32)) for i in range(n)]
         self.ativacao = str(w["ativacao"])
         self.deterministico = {deterministico}
-        self.rng = np.random.default_rng(0)
+        # Anticongelamento: com a bola imóvel há PARADO_MAX passos seguidos, sorteia da própria política
+        # em vez da ação mais provável (DIARIO, 03/11: a IA segura a bola parada e a argmax repete
+        # "pare" até o fim). 0 = desligado. O sorteio recomeça igual a cada partida (seed fixa no reset).
+        self.parado_max = {parado_max}
+        self.reset()
 
     def reset(self):
-        pass
+        self.rng = np.random.default_rng(0)
+        self.bola_ant = None
+        self.parado = 0
 
     def act(self, observations):
+        bola = np.asarray(observations[0]["ball"][:2], dtype=np.float64)
+        imovel = self.bola_ant is not None and float(np.hypot(*(bola - self.bola_ant))) < 1e-4
+        self.parado = self.parado + 1 if imovel else 0
+        self.bola_ant = bola
         x = np.stack([obs_np(o, VERSAO) for o in observations]).astype(np.float32)
         if self.normalizar:
             x = np.clip((x - self.media) / self.desvio, -self.clip, self.clip)
@@ -62,7 +75,7 @@ class Agent:
             h = h @ W.T + b
             if i < len(self.camadas) - 1:
                 h = np.tanh(h) if self.ativacao == "tanh" else np.maximum(h, 0.0)
-        if self.deterministico:
+        if self.deterministico and not (self.parado_max and self.parado >= self.parado_max):
             return [int(a) for a in h.argmax(-1)]
         p = np.exp(h - h.max(-1, keepdims=True))
         p /= p.sum(-1, keepdims=True)
@@ -78,7 +91,7 @@ def _features_src() -> str:
 
 
 def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True, time_nome: str | None = None,
-            descricao: str = "", probe_passos: int = 400, probe_envs: int = 2):
+            descricao: str = "", probe_passos: int = 400, probe_envs: int = 2, parado_max: int = 30):
     modelo = carrega(ckpt).eval()
     os.makedirs(os.path.join(saida, "weights"), exist_ok=True)
     lineares = [m for m in modelo.ator if isinstance(m, torch.nn.Linear)]
@@ -89,7 +102,7 @@ def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True
              clip=modelo.norm.clip, ativacao=modelo.config["ativacao"], **pesos)
     with open(os.path.join(saida, "agent.py"), "w", encoding="utf-8") as f:
         f.write(AGENTE.format(origem=ckpt, features=_features_src(), deterministico=deterministico,
-                              versao=VERSAO_POR_DIM[modelo.config["dim_obs"]]))
+                              versao=VERSAO_POR_DIM[modelo.config["dim_obs"]], parado_max=int(parado_max)))
     nome = time_nome or os.path.basename(os.path.normpath(saida))
     with open(os.path.join(saida, "manifest.yml"), "w", encoding="utf-8") as f:
         f.write(f"team: {nome}\nmembers: []\ncontrolled_players: {agentes}\n"
@@ -154,12 +167,15 @@ def main():
     p.add_argument("--estocastico", action="store_true")
     p.add_argument("--time", default=None)
     p.add_argument("--descricao", default="")
+    p.add_argument("--parado-max", type=int, default=30,
+                   help="anticongelamento: com a bola imóvel há N passos (padrão 30 = 3 s), sorteia da "
+                        "política em vez da ação mais provável; 0 desliga (DIARIO, 03/11)")
     a = p.parse_args()
     if a.agentes is None:
         from treino.rede import agentes_do_treino
         a.agentes = agentes_do_treino(a.ckpt)
         print(f"controlled_players: {a.agentes} (do treino)")
-    exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao)
+    exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao, parado_max=a.parado_max)
 
 
 if __name__ == "__main__":
