@@ -1,0 +1,6 @@
+team: estatua
+members: []
+controlled_players: 4
+deterministic: true
+description: >
+  Adversário de teste: os 4 jogadores de linha parados (ação 0). Não é uma submissão.

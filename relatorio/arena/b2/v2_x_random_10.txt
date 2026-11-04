@@ -1,0 +1,12 @@
+[1/10] b2_tpl_ppo1_v1_v2 5-0 random  (seed 420195313, 3001 steps)
+[2/10] random 0-11 b2_tpl_ppo1_v1_v2  (seed 1535954242, 3001 steps)
+[3/10] b2_tpl_ppo1_v1_v2 6-0 random  (seed 987815944, 3001 steps)
+[4/10] random 0-8 b2_tpl_ppo1_v1_v2  (seed 1770837552, 3001 steps)
+[5/10] b2_tpl_ppo1_v1_v2 5-0 random  (seed 301859262, 3001 steps)
+[6/10] random 0-8 b2_tpl_ppo1_v1_v2  (seed 1542820706, 3001 steps)
+[7/10] b2_tpl_ppo1_v1_v2 11-0 random  (seed 1914042529, 3001 steps)
+[8/10] random 0-8 b2_tpl_ppo1_v1_v2  (seed 1450898017, 3001 steps)
+[9/10] b2_tpl_ppo1_v1_v2 9-0 random  (seed 7256107, 3001 steps)
+[10/10] random 0-10 b2_tpl_ppo1_v1_v2  (seed 41520584, 3001 steps)
+
+b2_tpl_ppo1_v1_v2: 10 W  0 D  0 L   goals 81-0

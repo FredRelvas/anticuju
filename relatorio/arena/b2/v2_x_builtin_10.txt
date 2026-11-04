@@ -1,0 +1,12 @@
+[1/10] b2_tpl_ppo1_v1_v2 10-1 builtin  (seed 2036934428, 3001 steps)
+[2/10] builtin 0-9 b2_tpl_ppo1_v1_v2  (seed 341573472, 3001 steps)
+[3/10] b2_tpl_ppo1_v1_v2 11-2 builtin  (seed 413462300, 3001 steps)
+[4/10] builtin 2-5 b2_tpl_ppo1_v1_v2  (seed 2074237847, 3001 steps)
+[5/10] b2_tpl_ppo1_v1_v2 8-1 builtin  (seed 448608423, 3001 steps)
+[6/10] builtin 1-8 b2_tpl_ppo1_v1_v2  (seed 611405593, 3001 steps)
+[7/10] b2_tpl_ppo1_v1_v2 6-2 builtin  (seed 714725014, 3001 steps)
+[8/10] builtin 1-8 b2_tpl_ppo1_v1_v2  (seed 745310421, 3001 steps)
+[9/10] b2_tpl_ppo1_v1_v2 9-0 builtin  (seed 1495126008, 3001 steps)
+[10/10] builtin 0-8 b2_tpl_ppo1_v1_v2  (seed 217639678, 3001 steps)
+
+b2_tpl_ppo1_v1_v2: 10 W  0 D  0 L   goals 82-10

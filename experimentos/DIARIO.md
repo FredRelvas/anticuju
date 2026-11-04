@@ -43,6 +43,9 @@ procure pela data ou pelo título.
 | 03/11 | Revisão das baterias: correções e cortes | Os runs que partem de um checkpoint agora controlam os mesmos jogadores que ele (lançador e gerações); a `b4` usa um agente de 4; torneio da arena com 20 partidas por par. Só o crucial fica na fila: `b1c` (6 runs; 2 opcionais) → campeão → `b2` (4, imitar o template com 1 jogador) e `b3` (controle × liga) → gerações, se a liga vencer. `b4`, `b5` e o resto vão para `baterias/adiadas/`. |
 | 03/11 | Contra a IA mais forte: o `b1_agentes1` vence a IA no nível máximo | Até aqui só avaliávamos contra a IA 0,05. No cuju, o `b1_agentes1` faz +1,41 contra a IA 1,0 (41V 9E 14D) sem nunca ter treinado contra ela; os agentes de 4 jogadores empatam a partir de 0,6. A varredura entra na avaliação dos finalistas (tabela do relatório). |
 | 03/11 | As 4090 do professor (LAB150): primeira hora | Fila SLURM, 1 job por pessoa, 1 placa por job. Venv com torch 2.14.1 + CUDA 12.6 (o do container do laboratório), autoteste do cuju 24/24 na 4090. O cuju cru faz 25,1 mil passos/s com 4.096 partidas; dois processos juntos somam 23,4 mil: **um run por placa**. O treino faz ~25 mil (100M em 87 min). O PPO v2 da `b2` não rodou (o lançador encerrou a bateria com uma dependência segurada); ele e a `b2b` estão no job 160, um job longo que lê uma fila editável. |
+| 03/11 | `b2`: imitar o template e depois PPO (v1, 1 jogador) | Contra o template, o melhor até aqui: +0,50 no cuju (média das 3 últimas avaliações +0,81, contra +0,11 do `b1_agentes1`) e empate na arena (+0,10 ± 0,68 em 40 partidas). Contra a IA, igual ao do zero (+6,8). A imitação melhorou o ponto de chegada, não a velocidade: a entropia começou em 0,05 e ele só decolou quando a âncora acabou (20M). Nunca congela. O `b1_gamma997` (4 jogadores) ainda o vence (−0,41). |
+| 03/11 | Contra estátuas e contra 4 jogadores: os nossos agentes decoraram a IA 0,05 | Contra um time parado, o template faz 7,4 a 0 e os nossos agentes ~0,5 a 0: a bola fica no pé de uma estátua 90% do tempo e ninguém vai buscar (o anticongelamento não resolve). Contra o `b1_gamma997`, que avança os 4 jogadores, os nossos de 1 jogador mandam a bola pela linha de fundo 4 a 6 vezes por partida (0,3 contra a IA) e quase não chutam. O que vence os de 1 jogador não é defesa: é um adversário diferente da IA 0,05. |
+| 04/11 | Receita v2 (imitar o template com `obs_v2` + PPO): o melhor agente, confirmado com 3 seeds | Contra o template: +2,31 / +2,23 / +2,70 (cuju, 3 seeds a 0,47 gol uma da outra: paramos em 3); contra a IA +7,5 a +8,0. O PPO do zero com `obs_v2` fica em +0,28: o ganho é da imitação. É o primeiro agente de 1 jogador a vencer o `b1_gamma997` (+0,34, IC 95% +0,06 a +0,61). Falta a arena. |
 <!-- /indice -->
 
 <details>
@@ -1113,4 +1116,143 @@ um padrão nosso). Então o job 160 (`remoto/lab150/fila.sbatch`, até 2 dias) r
 `~/fila/fila.txt`, faz `git pull` a cada passada e termina quando a fila não muda: o PPO v2 da `b2` e
 depois a `b2b` com a versão da imitação escolhida pela regra (`remoto/lab150/b2b_pela_regra.sh`). A `b3`
 entra na fila quando o campeão for escolhido, sem voltar para a fila do laboratório.
+
+## 2026-11-03 — `b2`: imitar o template e depois PPO (v1, 1 jogador)
+
+**O que foi rodado.** `baterias/b2_imitacao.yml` no LAB150 (job 154, commit `a8f4bfa`, uma 4090). A
+imitação do template com 1 jogador (`b2_tpl_bc1`: 256 partidas de coleta com ruído DART 0,2, 15 épocas)
+acertou 91,4% e já fez +0,34 / +1,23 contra a IA (ação mais provável / sorteando). Depois, 100M de
+PPO a partir dela (`b2_tpl_ppo1_s1`), com 5 updates só do crítico e âncora KL 0,2 decaindo até os 20M:
+67 min de treino (~25 mil passos/s). A imitação v2 (`obs_v2`) acertou 99,0% (+1,41 / +1,61), mas o PPO
+dela não rodou neste job (ver a entrada do LAB150) e está no job 160. Resultados de confronto e
+varredura em `relatorio/dados/b2_imitacao/`; arena em `relatorio/arena/b2/`.
+
+**O que os números mostraram** (saldo por partida; cuju com 64 partidas e anticongelamento nos
+confrontos e na varredura):
+
+| | `b1_agentes1` (do zero) | `b2_tpl_ppo1_s1` |
+|---|---|---|
+| × IA, fim (det / est) | +6,78 / +6,47 | +6,77 / +8,06 |
+| × template, fim (média das 3 últimas avaliações) | −0,02 (+0,11) | **+0,50 (+0,81)** |
+| gols sofridos do template | 4,7 | 4,0 |
+| 1º passo com × IA ≥ 6 | 89M | 58M |
+| maior trecho de bola parada (det) | 206 s | 2,6 s |
+| entropia no fim | 1,87 | 0,79 |
+| varredura × IA 0,3 / 0,6 / 0,95 / 1,0 | +4,19 / +3,86 / +2,27 / +1,41 | +5,38 / +5,09 / +1,42 / +1,03 |
+| arena × IA (10) | 10V, 55–5 | 10V, 77–8 |
+| arena × template | −0,20 ± 0,47 (46 partidas) | +0,10 ± 0,68 (40; 16V 7E 17D, 178–174) |
+
+Confronto direto no cuju (128 partidas, cada um com os seus jogadores): **+0,31** contra o
+`b1_agentes1` (IC 95% −0,06 a +0,69) e **−0,41** contra o `b1_gamma997` (4 jogadores; IC −0,67 a
+−0,15), quase igual ao −0,38 do `b1_agentes1`.
+
+- **A imitação melhorou o ponto de chegada, não a velocidade.** A entropia começou em 0,05 (a rede
+  imita um script determinístico) e o saldo contra a IA ficou entre +0,2 e +0,9 até os 26M; ele só
+  decolou depois que a âncora acabou (20M). Daí em diante chegou a +6 aos 58M e terminou acima do
+  agente do zero contra o template, sofrendo menos gols. Pista para a próxima: sem âncora, ou com ela
+  mais curta.
+- **Não congela**: herdou do template o "vá na bola" (2,6 s de maior bola parada, contra 206 s).
+- **Na arena, empata com o template**, como o `b1_agentes1`: a diferença entre os dois cabe nos
+  intervalos.
+- **Os 4 jogadores continuam vencendo**: o `b1_gamma997` vence os dois agentes de 1 jogador. A
+  pergunta 1 × 4 da `b1c` segue decisiva.
+
+**Decisão.** O `b2_tpl_ppo1_s1` é candidato a campeão, junto com os braços de 200M da `b1c`. A escolha
+espera a `b1c` e o PPO v2 da `b2`.
+
+## 2026-11-03 — Contra estátuas e contra 4 jogadores: os nossos agentes decoraram a IA 0,05
+
+**Por quê.** Duas observações do Fred nos vídeos (`relatorio/video/b1_gamma997_x_agentes1/`): os
+agentes correm reto rumo ao gol e perdem a bola pela linha de fundo; e os agentes de 4 jogadores não
+parecem defensivos, os 4 avançam. E uma sugestão: testar contra um time parado ("estátuas") para achar
+comportamento estranho. O professor recomendou também testar contra oponentes publicados (GRF MARL).
+
+**O que foi feito.** Em `treino/avaliacao.py`: o adversário `estatua` (os 4 jogadores de linha deles
+com a ação 0 sempre; o goleiro continua com a IA) e duas métricas, `linha_fundo` (bolas que mandamos
+pela linha de fundo deles, ou seja, tiros de meta para eles) e `escanteios` (a favor). Cuju, 64
+partidas, `final.pt`. Dados em `relatorio/dados/b2_imitacao/estatua_e_linha_fundo.json`.
+
+**Contra estátuas** (anticongelamento de 30 passos ligado ou não, dá o mesmo):
+
+| agente | gols por partida | bola parada no pé deles | maior bola parada |
+|---|---|---|---|
+| template (1 jogador) | **7,4** – 0 | — (nossa posse 44%) | — |
+| `b2_tpl_ppo1_s1` | 0,4 – 0 | 90% | 298 s |
+| `b1_agentes1` | 0,6 – 0 | 86% | 289 s |
+| `b1_gamma997` | 0,5 – 0 | 94% | 289 s |
+| `b1_ref` | 0,4 – 0 | 94% | 289 s |
+
+Quando as estátuas ficam com a bola (a saída de bola delas, ou depois do nosso primeiro gol), nenhum
+agente nosso vai buscar: o jogo trava até o fim. Não é o motor: com o template, o jogo corre normal
+(96% do tempo em jogo corrido). O anticongelamento não ajuda, porque sortear da política só repete o
+que ela já faz ali (a ação mais usada contra as estátuas é a 0, "parado"). É o mesmo defeito do 0-0
+congelado contra a IA, em forma extrema. No torneio, um adversário que segure a bola parada depois de
+marcar nos venceria assim.
+
+**Contra o `b1_gamma997`** (confronto, 128 partidas):
+
+| | chutes por partida | pela linha de fundo deles | x médio dos jogadores |
+|---|---|---|---|
+| `b1_agentes1` × IA | 52 | 0,3 | — |
+| `b1_agentes1` × `b1_gamma997` | 8 | **3,7** | — |
+| `b2_tpl_ppo1_s1` × IA | 64 | 0,3 | — |
+| `b2_tpl_ppo1_s1` × `b1_gamma997` | 20 | **6,2** | — |
+| `b1_gamma997` (os 4 jogadores dele) | 17 | 2,0–2,5 | **+0,14 a +0,28** (campo de ataque) |
+
+O Fred estava certo e eu errado: o `b1_gamma997` não defende recuado, os 4 avançam. O que muda é o
+adversário: contra a IA 0,05, que vem na bola, os nossos agentes chutam dezenas de vezes; com o campo
+vazio na frente (os 4 dele estão lá na frente), eles correm reto e saem pela linha de fundo, sem
+chutar. O template, que chuta por distância ao gol ("chute perto"), não tem esse problema e massacra o
+`b1_gamma997`. Leitura: **as nossas políticas decoraram situações da IA 0,05** e não generalizam para
+adversários que se posicionam de outro jeito.
+
+**Decisão.** Testar contra adversários diferentes vira parte da avaliação: estátuas e linha de fundo
+em todo run (as métricas já entram nas avaliações periódicas) e, quando batermos IA e template com
+folga, os agentes publicados do GRF MARL (5 contra 5). Correções a testar: treinar contra adversários
+variados (a liga da `b3`, com estátuas no pool) e um anticongelamento que, com a bola parada no pé deles,
+age como o template (vai na bola) em vez de sortear da própria rede.
+
+## 2026-11-04 — Receita v2 (imitar o template com `obs_v2` + PPO): o melhor agente, confirmado com 3 seeds
+
+**O que foi rodado.** Job 160 no LAB150 (fila dinâmica, commit `9c4d4db`, uma 4090, 6h20): o PPO v2 da
+`b2` (`b2_tpl_ppo1_v2_s1`) e a `b2b` com a versão escolhida pela regra (v2 venceu: +2,31 contra +0,50
+do v1 no template): as seeds 2 e 3 do PPO a partir da mesma imitação e o PPO do zero com `obs_v2`. Cada
+run de 100M levou 94–95 min. O quarto run (+100M) falhou ao começar: o PyTorch não achou a GPU naquele
+instante, e o job terminou com a fila vazia. Ele voltou para a fila (job 178).
+
+**O que os números mostraram** (cuju, 64 partidas, última avaliação; × template com a ação mais provável):
+
+| run | × IA | × template (média das 3 últimas) | chutes | 1º passo com × IA ≥ 6 |
+|---|---|---|---|---|
+| `b2_tpl_ppo1_v2_s1` (seed 1) | +7,50 | +2,31 (+2,68) | 55 | 73M |
+| `b2b_ppo_v2_s2` | +7,59 | +2,23 (+2,19) | 62 | 58M |
+| `b2b_ppo_v2_s3` | +8,00 | +2,70 (+2,76) | 64 | 63M |
+| `b2b_zero_v2_s1` (PPO do zero, `obs_v2`) | +7,34 | +0,28 (+0,76) | 43 | 79M |
+| `b1_agentes1` (PPO do zero, `obs_v1`) | +6,78 | −0,02 (+0,11) | 52 | 89M |
+| `b2_tpl_ppo1_s1` (imitação v1 + PPO) | +6,77 | +0,50 (+0,81) | 64 | 58M |
+
+- **A receita se repete:** as 3 seeds ficam a 0,47 gol uma da outra contra o template, abaixo de 0,5
+  (a regra das seeds): paramos em 3.
+- **O ganho é da imitação com `obs_v2`.** A `obs_v2` sozinha (PPO do zero) melhora um pouco (+0,3 a
+  +0,8 contra o template, +7,3 contra a IA); imitar com a `obs_v1` também (+0,5); juntas, +2,2 a +2,7.
+  A imitação v2 acerta 99% das ações do template, a v1 91%.
+
+**Contra os outros agentes e os testes de adversário** (seed 1, cuju, anticongelamento v2;
+`relatorio/dados/b2_imitacao/analise_v2.json`):
+
+| adversário | saldo |
+|---|---|
+| `b1_gamma997` (4 jogadores), confronto 128 partidas | **+0,34** (IC 95% +0,06 a +0,61), 62V 29E 37D |
+| `b1_agentes1`, confronto | +1,74 (IC +1,32 a +2,17) |
+| `b2_tpl_ppo1_s1` (v1), confronto | +3,62 (IC +3,04 a +4,20) |
+| estátuas / aleatório | +4,23 / +6,27 |
+| IA 0,05 / 0,3 / 0,6 / 0,95 / 1,0 | +7,50 / +5,73 / +5,08 / +1,78 / +1,41 |
+
+É o primeiro agente de 1 jogador a vencer o `b1_gamma997`. Contra ele, ainda chuta pouco (3 por
+partida) e manda a bola pela linha de fundo 5,8 vezes: o defeito de generalização continua lá.
+
+**Decisão.** A receita v2 é a candidata a campeã. Falta confirmar na arena (40+ partidas contra o
+template; o Docker do Mac travou depois de o Mac dormir e precisa de um reinício do OrbStack). Próximo
+no LAB150 (job 178): +100M da v2 com 1 jogador e as seeds 2 e 3 do PPO padrão; depois, a v2 com 4
+jogadores (1→4), para responder 1 × 4 a partir do melhor agente.
 

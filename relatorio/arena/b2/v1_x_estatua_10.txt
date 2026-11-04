@@ -1,0 +1,12 @@
+[1/10] b2_tpl_ppo1_v1 0-0 estatua  (seed 1271601399, 3001 steps)
+[2/10] estatua 0-1 b2_tpl_ppo1_v1  (seed 1995336213, 3001 steps)
+[3/10] b2_tpl_ppo1_v1 0-0 estatua  (seed 1602253881, 3001 steps)
+[4/10] estatua 0-0 b2_tpl_ppo1_v1  (seed 2041174650, 3001 steps)
+[5/10] b2_tpl_ppo1_v1 0-0 estatua  (seed 421781210, 3001 steps)
+[6/10] estatua 0-0 b2_tpl_ppo1_v1  (seed 2071951957, 3001 steps)
+[7/10] b2_tpl_ppo1_v1 0-0 estatua  (seed 1180262359, 3001 steps)
+[8/10] estatua 0-0 b2_tpl_ppo1_v1  (seed 357560074, 3001 steps)
+[9/10] b2_tpl_ppo1_v1 0-0 estatua  (seed 505327953, 3001 steps)
+[10/10] estatua 0-0 b2_tpl_ppo1_v1  (seed 668195525, 3001 steps)
+
+b2_tpl_ppo1_v1: 1 W  9 D  0 L   goals 1-0

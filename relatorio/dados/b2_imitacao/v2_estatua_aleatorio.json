@@ -1,0 +1,356 @@
+{
+ "b2_v1 x IA [sorteio]": {
+  "saldo": 6.765625,
+  "gols_pro": 7.703125,
+  "gols_contra": 0.9375,
+  "posse_nossa": 0.4307105839252472,
+  "parada_deles": 0.002686604391783476,
+  "maior_impasse_s": 2.6,
+  "chutes": 63.625,
+  "linha_fundo": 0.34375
+ },
+ "b2_v1 x IA [template]": {
+  "saldo": 6.765625,
+  "gols_pro": 7.703125,
+  "gols_contra": 0.9375,
+  "posse_nossa": 0.4307105839252472,
+  "parada_deles": 0.002686604391783476,
+  "maior_impasse_s": 2.6,
+  "chutes": 63.625,
+  "linha_fundo": 0.34375
+ },
+ "b2_v1 x estatua [sorteio]": {
+  "saldo": 0.359375,
+  "gols_pro": 0.359375,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.04788507893681526,
+  "parada_deles": 0.9052087068557739,
+  "maior_impasse_s": 298.2,
+  "chutes": 8.140625,
+  "linha_fundo": 0.25
+ },
+ "b2_v1 x estatua [template]": {
+  "saldo": 2.6875,
+  "gols_pro": 2.6875,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.274835467338562,
+  "parada_deles": 0.4256497919559479,
+  "maior_impasse_s": 12.5,
+  "chutes": 50.921875,
+  "linha_fundo": 1.921875
+ },
+ "b2_v1 x aleatorio [sorteio]": {
+  "saldo": 5.390625,
+  "gols_pro": 5.40625,
+  "gols_contra": 0.015625,
+  "posse_nossa": 0.45802441239356995,
+  "parada_deles": 0.0017390036955475807,
+  "maior_impasse_s": 3.5,
+  "chutes": 83.515625,
+  "linha_fundo": 3.4375
+ },
+ "b2_v1 x aleatorio [template]": {
+  "saldo": 5.40625,
+  "gols_pro": 5.421875,
+  "gols_contra": 0.015625,
+  "posse_nossa": 0.45790985226631165,
+  "parada_deles": 0.0017442102544009686,
+  "maior_impasse_s": 3.5,
+  "chutes": 83.4375,
+  "linha_fundo": 3.4375
+ },
+ "b2_v1 x template [sorteio]": {
+  "saldo": 0.5,
+  "gols_pro": 4.453125,
+  "gols_contra": 3.953125,
+  "posse_nossa": 0.4058855473995209,
+  "parada_deles": 0.002728257328271866,
+  "maior_impasse_s": 2.6,
+  "chutes": 47.984375,
+  "linha_fundo": 0.828125
+ },
+ "b2_v1 x template [template]": {
+  "saldo": 0.5,
+  "gols_pro": 4.453125,
+  "gols_contra": 3.953125,
+  "posse_nossa": 0.4058855473995209,
+  "parada_deles": 0.002728257328271866,
+  "maior_impasse_s": 2.6,
+  "chutes": 47.984375,
+  "linha_fundo": 0.828125
+ },
+ "agentes1 x IA [sorteio]": {
+  "saldo": 6.75,
+  "gols_pro": 7.96875,
+  "gols_contra": 1.21875,
+  "posse_nossa": 0.44923046231269836,
+  "parada_deles": 0.0054617212153971195,
+  "maior_impasse_s": 4.0,
+  "chutes": 51.59375,
+  "linha_fundo": 0.34375
+ },
+ "agentes1 x IA [template]": {
+  "saldo": 6.9375,
+  "gols_pro": 8.109375,
+  "gols_contra": 1.171875,
+  "posse_nossa": 0.45484837889671326,
+  "parada_deles": 0.003769576782360673,
+  "maior_impasse_s": 4.7,
+  "chutes": 51.953125,
+  "linha_fundo": 0.34375
+ },
+ "agentes1 x estatua [sorteio]": {
+  "saldo": 0.59375,
+  "gols_pro": 0.59375,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.08155614882707596,
+  "parada_deles": 0.8590834140777588,
+  "maior_impasse_s": 289.0,
+  "chutes": 5.25,
+  "linha_fundo": 0.234375
+ },
+ "agentes1 x estatua [template]": {
+  "saldo": 2.5,
+  "gols_pro": 2.5625,
+  "gols_contra": 0.0625,
+  "posse_nossa": 0.2902313768863678,
+  "parada_deles": 0.41020700335502625,
+  "maior_impasse_s": 22.9,
+  "chutes": 20.578125,
+  "linha_fundo": 1.59375
+ },
+ "agentes1 x aleatorio [sorteio]": {
+  "saldo": 4.6875,
+  "gols_pro": 4.6875,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.5096113681793213,
+  "parada_deles": 0.0016973508754745126,
+  "maior_impasse_s": 4.0,
+  "chutes": 22.296875,
+  "linha_fundo": 2.015625
+ },
+ "agentes1 x aleatorio [template]": {
+  "saldo": 4.6875,
+  "gols_pro": 4.6875,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.5137662291526794,
+  "parada_deles": 0.0016296651447191834,
+  "maior_impasse_s": 4.0,
+  "chutes": 22.234375,
+  "linha_fundo": 2.015625
+ },
+ "agentes1 x template [sorteio]": {
+  "saldo": -0.015625,
+  "gols_pro": 4.6875,
+  "gols_contra": 4.703125,
+  "posse_nossa": 0.38958367705345154,
+  "parada_deles": 0.003160404972732067,
+  "maior_impasse_s": 2.6,
+  "chutes": 33.546875,
+  "linha_fundo": 1.21875
+ },
+ "agentes1 x template [template]": {
+  "saldo": -0.015625,
+  "gols_pro": 4.6875,
+  "gols_contra": 4.703125,
+  "posse_nossa": 0.38958367705345154,
+  "parada_deles": 0.003160404972732067,
+  "maior_impasse_s": 2.6,
+  "chutes": 33.546875,
+  "linha_fundo": 1.21875
+ },
+ "gamma997 x IA [sorteio]": {
+  "saldo": 2.5,
+  "gols_pro": 3.5,
+  "gols_contra": 1.0,
+  "posse_nossa": 0.3209034502506256,
+  "parada_deles": 0.18558917939662933,
+  "maior_impasse_s": 275.6,
+  "chutes": 24.703125,
+  "linha_fundo": 1.515625
+ },
+ "gamma997 x IA [template]": {
+  "saldo": 2.96875,
+  "gols_pro": 4.1875,
+  "gols_contra": 1.21875,
+  "posse_nossa": 0.38098758459091187,
+  "parada_deles": 0.033655449748039246,
+  "maior_impasse_s": 20.7,
+  "chutes": 30.1875,
+  "linha_fundo": 1.71875
+ },
+ "gamma997 x estatua [sorteio]": {
+  "saldo": 0.453125,
+  "gols_pro": 0.453125,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.04225674644112587,
+  "parada_deles": 0.9388172626495361,
+  "maior_impasse_s": 288.5,
+  "chutes": 0.0,
+  "linha_fundo": 0.15625
+ },
+ "gamma997 x estatua [template]": {
+  "saldo": 1.3125,
+  "gols_pro": 1.375,
+  "gols_contra": 0.0625,
+  "posse_nossa": 0.28805503249168396,
+  "parada_deles": 0.3936552405357361,
+  "maior_impasse_s": 16.8,
+  "chutes": 8.546875,
+  "linha_fundo": 4.046875
+ },
+ "gamma997 x aleatorio [sorteio]": {
+  "saldo": 2.0,
+  "gols_pro": 2.015625,
+  "gols_contra": 0.015625,
+  "posse_nossa": 0.4551868140697479,
+  "parada_deles": 0.0011975175002589822,
+  "maior_impasse_s": 7.8,
+  "chutes": 14.765625,
+  "linha_fundo": 5.828125
+ },
+ "gamma997 x aleatorio [template]": {
+  "saldo": 1.953125,
+  "gols_pro": 1.96875,
+  "gols_contra": 0.015625,
+  "posse_nossa": 0.4559521973133087,
+  "parada_deles": 0.001384955015964806,
+  "maior_impasse_s": 7.8,
+  "chutes": 15.234375,
+  "linha_fundo": 5.84375
+ },
+ "gamma997 x template [sorteio]": {
+  "saldo": -3.84375,
+  "gols_pro": 3.71875,
+  "gols_contra": 7.5625,
+  "posse_nossa": 0.30977174639701843,
+  "parada_deles": 0.0028792486991733313,
+  "maior_impasse_s": 2.6,
+  "chutes": 3.71875,
+  "linha_fundo": 1.5625
+ },
+ "gamma997 x template [template]": {
+  "saldo": -3.84375,
+  "gols_pro": 3.71875,
+  "gols_contra": 7.5625,
+  "posse_nossa": 0.30977174639701843,
+  "parada_deles": 0.0028792486991733313,
+  "maior_impasse_s": 2.6,
+  "chutes": 3.71875,
+  "linha_fundo": 1.5625
+ },
+ "confronto b2_v1 x gamma997 [template]": {
+  "saldo": -0.3828125,
+  "ic_lo": -0.641074310217616,
+  "ic_hi": -0.12455068978238398,
+  "vitorias": 36,
+  "empates": 32,
+  "derrotas": 60
+ },
+ "confronto agentes1 x gamma997 [template]": {
+  "saldo": -0.4765625,
+  "ic_lo": -0.765768782074386,
+  "ic_hi": -0.18735621792561397,
+  "vitorias": 38,
+  "empates": 27,
+  "derrotas": 63
+ },
+ "confronto b2_v1 x agentes1 [template]": {
+  "saldo": 0.3125,
+  "ic_lo": -0.0620066965329612,
+  "ic_hi": 0.6870066965329612,
+  "vitorias": 63,
+  "empates": 24,
+  "derrotas": 41
+ },
+ "time estatua x IA (advers\u00e1rio com v2)": {
+  "saldo": 0.0,
+  "gols_pro": 0.0,
+  "gols_contra": 0.0,
+  "posse_nossa": 0.9983391165733337,
+  "parada_nossa": 0.9980839490890503,
+  "maior_impasse_s": 300.0,
+  "linha_fundo": 0.0
+ },
+ "time estatua x template (advers\u00e1rio com v2)": {
+  "saldo": -6.9375,
+  "gols_pro": 0.046875,
+  "gols_contra": 6.984375,
+  "posse_nossa": 0.26604151725769043,
+  "parada_nossa": 0.0986337885260582,
+  "maior_impasse_s": 10.8,
+  "linha_fundo": 0.09375
+ },
+ "time estatua x b2_v1 (advers\u00e1rio com v2)": {
+  "saldo": -2.484375,
+  "gols_pro": 0.0,
+  "gols_contra": 2.484375,
+  "posse_nossa": 0.5596051216125488,
+  "parada_nossa": 0.44501832127571106,
+  "maior_impasse_s": 12.1,
+  "linha_fundo": 0.234375
+ },
+ "time estatua x agentes1 (advers\u00e1rio com v2)": {
+  "saldo": -2.375,
+  "gols_pro": 0.0,
+  "gols_contra": 2.375,
+  "posse_nossa": 0.5555492043495178,
+  "parada_nossa": 0.45568665862083435,
+  "maior_impasse_s": 21.7,
+  "linha_fundo": 0.078125
+ },
+ "time estatua x gamma997 (advers\u00e1rio com v2)": {
+  "saldo": -0.890625,
+  "gols_pro": 0.03125,
+  "gols_contra": 0.921875,
+  "posse_nossa": 0.500645637512207,
+  "parada_nossa": 0.38269534707069397,
+  "maior_impasse_s": 17.2,
+  "linha_fundo": 0.21875
+ },
+ "time aleatorio x IA (advers\u00e1rio com v2)": {
+  "saldo": -2.71875,
+  "gols_pro": 0.0,
+  "gols_contra": 2.71875,
+  "posse_nossa": 0.03762808069586754,
+  "parada_nossa": 0.0012860296992585063,
+  "maior_impasse_s": 258.1,
+  "linha_fundo": 0.015625
+ },
+ "time aleatorio x template (advers\u00e1rio com v2)": {
+  "saldo": -8.703125,
+  "gols_pro": 0.015625,
+  "gols_contra": 8.71875,
+  "posse_nossa": 0.04424045979976654,
+  "parada_nossa": 0.0014266078360378742,
+  "maior_impasse_s": 3.2,
+  "linha_fundo": 0.03125
+ },
+ "time aleatorio x b2_v1 (advers\u00e1rio com v2)": {
+  "saldo": -5.03125,
+  "gols_pro": 0.0,
+  "gols_contra": 5.03125,
+  "posse_nossa": 0.04783301427960396,
+  "parada_nossa": 0.0020149534102529287,
+  "maior_impasse_s": 4.5,
+  "linha_fundo": 0.03125
+ },
+ "time aleatorio x agentes1 (advers\u00e1rio com v2)": {
+  "saldo": -4.90625,
+  "gols_pro": 0.015625,
+  "gols_contra": 4.921875,
+  "posse_nossa": 0.0477028489112854,
+  "parada_nossa": 0.0015515661798417568,
+  "maior_impasse_s": 3.0,
+  "linha_fundo": 0.078125
+ },
+ "time aleatorio x gamma997 (advers\u00e1rio com v2)": {
+  "saldo": -1.96875,
+  "gols_pro": 0.03125,
+  "gols_contra": 2.0,
+  "posse_nossa": 0.03985130041837692,
+  "parada_nossa": 0.0021867710165679455,
+  "maior_impasse_s": 5.9,
+  "linha_fundo": 0.09375
+ }
+}

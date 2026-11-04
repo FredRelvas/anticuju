@@ -34,11 +34,14 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   amplitude_papeis              maior menos menor x_j: perto de 0 = os 4 fazem a mesma coisa
   passes_tentados               passes que saíram do pé (a bola deixou o passador), por partida
   passes_certos                 fração deles que chegou a um companheiro (nan sem passe)
+  linha_fundo                   por partida, bolas que NÓS mandamos pela linha de fundo deles (tiro de
+                                meta para eles): o ataque que corre reto e perde a bola na linha
+  escanteios                    por partida, escanteios a nosso favor
 
 e AÇÕES: acao_dominante é a fração da ação mais usada e acao_dominante_id diz qual é (0-18; 14 =
 "solta a direção", a do congelamento contra a IA, DIARIO 03/11). O verificador da arena avisa acima de 90%.
 
-    python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|<outro.pt>]
+    python -m treino.avaliacao runs/<exp>/melhor.pt --partidas 64 [--adversario template|estatua|<outro.pt>]
     python -m treino.avaliacao A.pt --adversario B.pt --confronto --json confronto.json   # os dois lados, IC 95%
     python -m treino.avaliacao A.pt --parado-max 30 --dificuldade 0.05 0.3 0.6 0.95 1.0    # baselines de dificuldade
 
@@ -65,16 +68,49 @@ ENXAME_M = 10.0             # "perto da jogada", para contar quantos correm para
 PASSE_ESPERA = 30           # passos (3 s): passe pedido que não sai do pé nesse tempo não conta
 
 
+class PoliticaFixa(torch.nn.Module):
+    """Time de teste sem rede, nos dois lados da avaliação: "estatua" (ação 0 sempre: os jogadores não
+    saem do lugar) ou "aleatorio" (uniforme nas 19 ações, gerador com seed; é o `random` da arena)."""
+
+    def __init__(self, tipo: str, dim_obs: int, seed: int = 0):
+        super().__init__()
+        assert tipo in ("estatua", "aleatorio"), tipo
+        self.tipo = tipo
+        self.config = {"dim_obs": dim_obs}
+        self._lugar = torch.nn.Parameter(torch.zeros(1), requires_grad=False)   # dá o device
+        self.g = torch.Generator().manual_seed(seed)
+
+    def logits(self, obs):
+        z = torch.zeros(*obs.shape[:-1], 19, device=obs.device)
+        if self.tipo == "estatua":
+            z[..., 0] = 50.0
+        return z
+
+    @torch.no_grad()
+    def age(self, obs, deterministico: bool = False):
+        if self.tipo == "estatua":
+            return torch.zeros(obs.shape[:-1], dtype=torch.long, device=obs.device)
+        return torch.randint(0, 19, obs.shape[:-1], generator=self.g).to(obs.device)
+
+
 @torch.no_grad()
 def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, deterministico: bool = True,
             adversario=None, adv_deterministico: bool = True, threads: int = 0, cenario: str = "5_vs_5",
-            dificuldade_ia: float | None = None, agentes_adv: int | None = None, parado_max: int = 0) -> dict:
+            dificuldade_ia: float | None = None, agentes_adv: int | None = None, parado_max: int = 0,
+            parado_modo: str = "sorteio") -> dict:
     """`modelo` joga a esquerda. `adversario=None` -> IA do jogo; "template" -> o agente scriptado do
-    template (1 jogador + IA, o mais forte do torneio local); senão uma rede joga a direita, com
+    template (1 jogador + IA, o mais forte do torneio local); "estatua" -> os jogadores de linha deles
+    parados (ação 0 sempre; o goleiro continua com a IA), para achar comportamento estranho contra um
+    adversário que o treino nunca viu; "aleatorio" -> ações uniformes (o `random` da arena); os dois
+    controlam 4 jogadores por padrão e também servem de `modelo` (PoliticaFixa); senão uma rede joga a direita, com
     `agentes_adv` jogadores (padrão: os mesmos `agentes`). Uma rede treinada com 1 jogador contra uma
     de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`). `parado_max` > 0
-    liga o anticongelamento do agente exportado: determinístico, mas sorteia da política nas partidas em
-    que a bola está imóvel há `parado_max` passos seguidos (vale também para a rede adversária)."""
+    liga o anticongelamento do agente exportado: determinístico, mas, nas partidas em que a bola está
+    imóvel há `parado_max` passos seguidos, sorteia da política (`parado_modo="sorteio"`) ou joga como o
+    template, que vai na bola (`"template"`, o anticongelamento v2). Vale também para a rede adversária."""
+    if isinstance(adversario, str) and adversario in ("estatua", "aleatorio"):
+        adversario = PoliticaFixa(adversario, modelo.config["dim_obs"], seed=seed + 1)
+        agentes_adv = agentes_adv or 4
     tpl = isinstance(adversario, str) and adversario == "template"
     r = 0 if adversario is None else (1 if tpl else (agentes_adv or agentes))
     dif = None if dificuldade_ia is None else [(None, dificuldade_ia)]
@@ -108,6 +144,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     pend = torch.full((E,), -1, dtype=torch.long, device=dev)   # passador com passe pendente (-1 nenhum)
     pend_t = torch.zeros(E, device=dev)
     p_tent = torch.zeros((), device=dev); p_certo = torch.zeros((), device=dev)
+    linha_fundo = torch.zeros((), device=dev); escanteios = torch.zeros((), device=dev)
+    modo_ant = None
     passos = 0
     bola_ant = None
     t0 = time.perf_counter()
@@ -123,6 +161,14 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         prob = torch.softmax(mod.logits(obs).float(), -1)
         return torch.multinomial(prob.reshape(-1, prob.shape[-1]), 1, generator=g_sorteio).reshape(prob.shape[:-1])
 
+    from treino.imitacao import acao_template
+
+    def destrava(mod, obs, raw, lados):
+        """A ação do anticongelamento para os jogadores `lados` (slice das colunas do raw)."""
+        if parado_modo == "template":
+            return acao_template({k: v[:, lados] for k, v in raw.items()}).to(obs.device)
+        return sorteia(mod, obs)
+
     for _ in range(3001):
         raw = b.raw()
         # bola imóvel: medida antes da ação, porque o anticongelamento (parado_max) depende dela
@@ -134,13 +180,21 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
             corrida = torch.where(imovel, corrida + 1, torch.zeros_like(corrida))
             maior = torch.maximum(maior, corrida)
         bola_ant = bola.clone()
+        # bola parada que recomeça do lado deles (x > 0): tiro de meta para eles = nós a mandamos pela
+        # linha de fundo; escanteio = eles mandaram (game_mode do GRF: 2 tiro de meta, 4 escanteio)
+        modo = raw["game_mode"][:, 0].long()
+        if modo_ant is not None:
+            entrou = (modo != modo_ant) & (bola[:, 0] > 0)
+            linha_fundo += (entrou & (modo == 2)).sum()
+            escanteios += (entrou & (modo == 4)).sum()
+        modo_ant = modo.clone()
 
         f = obs_torch(simple, raw, v_mod)
         a = modelo.age(f[:, :agentes], deterministico)
-        if deterministico and parado_max:                       # como o agent.py exportado
+        if deterministico and parado_max and not isinstance(modelo, PoliticaFixa):   # como o agent.py exportado
             parado = corrida >= parado_max
             if bool(parado.any()):
-                a = torch.where(parado[:, None], sorteia(modelo, f[:, :agentes]), a)
+                a = torch.where(parado[:, None], destrava(modelo, f[:, :agentes], raw, slice(0, agentes)), a)
         acoes[:, :agentes] = a.to(torch.int32)
         hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
 
@@ -203,13 +257,13 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         passos += 1
 
         if tpl:
-            from treino.imitacao import acao_template
             acoes[:, agentes] = acao_template({k: v[:, agentes:agentes + 1] for k, v in raw.items()})[:, 0].to(torch.int32)
         elif adversario is not None:
             fa = f if v_adv == v_mod else obs_torch(simple, raw, v_adv)
             a_adv = adversario.age(fa[:, agentes:], adv_deterministico)
-            if adv_deterministico and parado_max and bool((corrida >= parado_max).any()):
-                a_adv = torch.where((corrida >= parado_max)[:, None], sorteia(adversario, fa[:, agentes:]), a_adv)
+            if adv_deterministico and parado_max and bool((corrida >= parado_max).any()) and not isinstance(adversario, PoliticaFixa):
+                a_adv = torch.where((corrida >= parado_max)[:, None],
+                                    destrava(adversario, fa[:, agentes:], raw, slice(agentes, None)), a_adv)
             acoes[:, agentes:] = a_adv.to(torch.int32)
         simple, _, done, info = b.step(acoes)
         sr = info["score_reward"]
@@ -252,6 +306,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         **{f"x_j{i + 1}": v for i, v in enumerate(xj)},
         "amplitude_papeis": (max(xj) - min(xj)) if xj else float("nan"),
         "passes_tentados": tent / E, "passes_certos": float(p_certo.cpu()) / tent if tent else float("nan"),
+        "linha_fundo": float(linha_fundo.cpu()) / E, "escanteios": float(escanteios.cpu()) / E,
         "acao_dominante": float(hist.max() / hist.sum()), "acao_dominante_id": int(hist.argmax()),
         "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),
@@ -274,17 +329,19 @@ def ic95(valores) -> tuple[float, float, float]:
 
 @torch.no_grad()
 def confronto(m1, m2, partidas: int = 32, seed: int = 4321, agentes: int = 4, threads: int = 0,
-              agentes_adv: int | None = None, parado_max: int = 0) -> dict:
+              agentes_adv: int | None = None, parado_max: int = 0, parado_modo: str = "sorteio") -> dict:
     """m1 x m2 em 2*partidas, trocando de lado (as seeds de cada metade são as mesmas, então cada
     situação inicial é jogada pelos dois lados). m2 pode ser uma rede, "template" ou None (IA).
     `agentes` são os jogadores de m1 e `agentes_adv` os de m2 (padrão: os mesmos).
     Saldo do ponto de vista de m1, com IC 95%."""
     a2 = agentes_adv or agentes
-    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads, agentes_adv=a2, parado_max=parado_max)
+    ida = avaliar(m1, partidas, agentes, seed, True, m2, True, threads, agentes_adv=a2, parado_max=parado_max,
+                  parado_modo=parado_modo)
     saldos = list(ida["saldo_por_partida"])
     volta = None
     if m2 is not None and not isinstance(m2, str):
-        volta = avaliar(m2, partidas, a2, seed, True, m1, True, threads, agentes_adv=agentes, parado_max=parado_max)
+        volta = avaliar(m2, partidas, a2, seed, True, m1, True, threads, agentes_adv=agentes, parado_max=parado_max,
+                        parado_modo=parado_modo)
         saldos += [-s for s in volta["saldo_por_partida"]]
     media, lo, hi = ic95(saldos)
     return dict(saldo=media, ic_lo=lo, ic_hi=hi, partidas=len(saldos),
@@ -303,7 +360,8 @@ def main():
     from treino.rede import carrega, agentes_do_treino
     p = argparse.ArgumentParser()
     p.add_argument("modelo")
-    p.add_argument("--adversario", default=None, help="'template', outro .pt, ou vazio = IA do jogo")
+    p.add_argument("--adversario", default=None,
+                   help="'template', 'estatua' (linha deles parada), 'aleatorio', outro .pt, ou vazio = IA do jogo")
     p.add_argument("--partidas", type=int, default=64)
     p.add_argument("--agentes", type=int, default=None, help="padrão: o do treino (cfg do checkpoint), ou 4")
     p.add_argument("--agentes-adv", type=int, default=None, help="idem, para o adversário .pt")
@@ -314,13 +372,15 @@ def main():
     p.add_argument("--seed", type=int, default=None, help="padrão: 12345 (4321 no --confronto)")
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--parado-max", type=int, default=0, help="anticongelamento, como no exportar (0 = desligado)")
+    p.add_argument("--parado-modo", choices=["sorteio", "template"], default="sorteio",
+                   help="com a bola parada: sortear da rede ou jogar como o template (v2)")
     p.add_argument("--dificuldade", type=float, nargs="+", default=None,
                    help="dificuldade da IA do time adversário, de 0 a 1 (padrão: a do cenário, 0,05); os "
                         "nossos jogadores de IA ficam na do cenário. Com vários valores, faz a varredura")
     a = p.parse_args()
     m = carrega(a.modelo)
     ag = a.agentes or agentes_do_treino(a.modelo)
-    rede_adv = a.adversario not in (None, "template")
+    rede_adv = a.adversario not in (None, "template", "estatua", "aleatorio")
     adv = carrega(a.adversario) if rede_adv else a.adversario
     ag_adv = (a.agentes_adv or agentes_do_treino(a.adversario)) if rede_adv else None
     print(f"jogadores: {ag}" + (f" x {ag_adv}" if rede_adv else ""))
@@ -330,14 +390,14 @@ def main():
         if a.dificuldade:
             raise SystemExit("--dificuldade vale para a avaliação de um lado só, não para o --confronto")
         res = confronto(m, adv, a.partidas, 4321 if a.seed is None else a.seed, ag, a.threads, ag_adv,
-                        parado_max=a.parado_max)
+                        parado_max=a.parado_max, parado_modo=a.parado_modo)
         print(f"saldo de {a.modelo}: {res['saldo']:+.3f} (IC 95% {res['ic_lo']:+.3f} a {res['ic_hi']:+.3f}), "
               f"{res['vitorias']}V {res['empates']}E {res['derrotas']}D em {res['partidas']} partidas")
     else:
         difs = a.dificuldade or [None]
         aval = lambda d: so_escalares(avaliar(m, a.partidas, ag, 12345 if a.seed is None else a.seed,
                                               not a.estocastico, adv, threads=a.threads, agentes_adv=ag_adv,
-                                              parado_max=a.parado_max, dificuldade_ia=d))
+                                              parado_max=a.parado_max, parado_modo=a.parado_modo, dificuldade_ia=d))
         if len(difs) == 1:
             res = aval(difs[0])
             for k, v in res.items():

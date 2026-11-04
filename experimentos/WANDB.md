@@ -73,6 +73,8 @@ trava.
 | `aval/det_acao_dominante`, `_id` | fração da ação mais usada e qual é (tabela abaixo) | o verificador da arena avisa acima de 90%. `_id` = 14 com o saldo travado = congelamento |
 | `aval/*_posse_nossa`, `territorio` | posse e posição média da bola (x > 0 = campo deles) | explicam o placar: muita posse e saldo baixo = não finaliza |
 | `aval/tpl_gols_contra` | gols sofridos do template | a defesa contra quem ataca (o `b1_agentes1` sofre 4,7) |
+| `aval/*_linha_fundo` | bolas que mandamos pela linha de fundo deles, por partida | ~0,3 contra a IA; 4 a 6 contra um adversário que avança (o ataque corre reto e sai sem chutar) |
+| `aval/*_escanteios` | escanteios a nosso favor, por partida | — |
 
 **Padrões que já vimos:**
 - **Congelamento contra a IA:** `det_saldo` muito abaixo de `est_saldo`, `det_maior_impasse_s` alto e ação dominante 14 (DIARIO, 03/11).

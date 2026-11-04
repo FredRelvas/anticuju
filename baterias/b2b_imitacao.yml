@@ -32,6 +32,14 @@ runs:
     hipotese: "Mais 100M a partir do b2_tpl_ppo1_v2_s1 (1 jogador): a receita ainda sobe? 5 updates só do crítico, como na b1c."
     requer: [runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt]
     set: {seed: 1, init: runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt, agentes: 1, obs_versao: 2, aquecer_critico: 5}
+  - nome: b2b_v2_1para4_s1
+    hipotese: >
+      1->4 a partir do nosso melhor agente (04/11): mais 100M a partir do b2_tpl_ppo1_v2_s1 controlando os
+      4 jogadores, com 5 updates só do crítico (como o b1c_1para4). Mesmo ponto de partida e mesmo
+      orçamento do b2b_v2_fase2_s1 (1->1): 1 ou 4 jogadores para a receita v2. Motivo: o b1_gamma997 (4
+      jogadores) vencia todos os agentes de 1 jogador até a receita v2, que o vence por pouco (+0,34).
+    requer: [runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt]
+    set: {seed: 1, init: runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
   # --- as mesmas perguntas, se a imitação v1 (obs_v1) vencer
   - nome: b2b_ppo_v1_s2
     hipotese: "Seed 2 do PPO a partir da imitação v1 (mesma receita do b2_tpl_ppo1_s1)."

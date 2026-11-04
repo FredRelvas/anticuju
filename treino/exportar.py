@@ -4,8 +4,10 @@
 
 Sem --agentes, usa o número de jogadores do treino (o `cfg` gravado no checkpoint).
 O agente determinístico tem anticongelamento (`--parado-max`, padrão 30 passos): com a bola imóvel há
-3 s, sorteia da própria política em vez da ação mais provável, o que desfaz o ponto fixo em que a IA
-segura a bola parada e a argmax repete "pare". Fora disso, joga a ação mais provável (DIARIO, 03/11).
+3 s, sorteia da própria política em vez da ação mais provável (`--parado-modo sorteio`), o que desfaz o
+ponto fixo em que a IA segura a bola parada e a argmax repete "pare"; ou joga como o template, que vai
+na bola (`--parado-modo template`, o v2: contra um time de estátuas o sorteio não destrava, porque a
+rede também "fica parada" ali; padrão desde 04/11). Fora disso, joga a ação mais provável (DIARIO, 03/11).
 
 A pasta gerada é autocontida (a arena só deixa importar a própria pasta e os pacotes da imagem):
   agent.py            numpy puro: obs_np (copiada de treino/features.py) + forward da MLP
@@ -39,6 +41,21 @@ import numpy as np
 
 VERSAO = {versao}
 
+# o template do professor (my_team/agent.py): corre para a bola; com a bola, conduz para o gol e chuta perto
+_DIRECOES = [5, 4, 3, 2, 1, 8, 7, 6]   # right, top_right, top, top_left, left, bottom_left, bottom, bottom_right
+
+
+def _template(obs):
+    me = obs["active"]
+    pos = np.asarray(obs["left_team"][me], dtype=np.float64)
+    bola = np.asarray(obs["ball"][:2], dtype=np.float64)
+    gol = np.array([1.0, 0.0])
+    tem = obs["ball_owned_team"] == 0 and obs["ball_owned_player"] == me
+    if tem and np.linalg.norm(gol - pos) < 0.3:
+        return 12
+    dx, dy = (gol if tem else bola) - pos
+    return _DIRECOES[int(np.round(np.arctan2(-dy, dx) / (np.pi / 4))) % 8]
+
 
 class Agent:
     def __init__(self, path):
@@ -55,6 +72,7 @@ class Agent:
         # em vez da ação mais provável (DIARIO, 03/11: a IA segura a bola parada e a argmax repete
         # "pare" até o fim). 0 = desligado. O sorteio recomeça igual a cada partida (seed fixa no reset).
         self.parado_max = {parado_max}
+        self.parado_modo = {parado_modo!r}   # "sorteio" (sorteia da rede) ou "template" (vai na bola)
         self.reset()
 
     def reset(self):
@@ -75,8 +93,11 @@ class Agent:
             h = h @ W.T + b
             if i < len(self.camadas) - 1:
                 h = np.tanh(h) if self.ativacao == "tanh" else np.maximum(h, 0.0)
-        if self.deterministico and not (self.parado_max and self.parado >= self.parado_max):
+        travado = bool(self.parado_max) and self.parado >= self.parado_max
+        if self.deterministico and not travado:
             return [int(a) for a in h.argmax(-1)]
+        if self.deterministico and self.parado_modo == "template":
+            return [int(_template(o)) for o in observations]
         p = np.exp(h - h.max(-1, keepdims=True))
         p /= p.sum(-1, keepdims=True)
         return [int(self.rng.choice(len(pi), p=pi)) for pi in p]
@@ -91,7 +112,8 @@ def _features_src() -> str:
 
 
 def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True, time_nome: str | None = None,
-            descricao: str = "", probe_passos: int = 400, probe_envs: int = 2, parado_max: int = 30):
+            descricao: str = "", probe_passos: int = 400, probe_envs: int = 2, parado_max: int = 30,
+            parado_modo: str = "template"):
     modelo = carrega(ckpt).eval()
     os.makedirs(os.path.join(saida, "weights"), exist_ok=True)
     lineares = [m for m in modelo.ator if isinstance(m, torch.nn.Linear)]
@@ -102,7 +124,8 @@ def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True
              clip=modelo.norm.clip, ativacao=modelo.config["ativacao"], **pesos)
     with open(os.path.join(saida, "agent.py"), "w", encoding="utf-8") as f:
         f.write(AGENTE.format(origem=ckpt, features=_features_src(), deterministico=deterministico,
-                              versao=VERSAO_POR_DIM[modelo.config["dim_obs"]], parado_max=int(parado_max)))
+                              versao=VERSAO_POR_DIM[modelo.config["dim_obs"]], parado_max=int(parado_max),
+                              parado_modo=parado_modo))
     nome = time_nome or os.path.basename(os.path.normpath(saida))
     with open(os.path.join(saida, "manifest.yml"), "w", encoding="utf-8") as f:
         f.write(f"team: {nome}\nmembers: []\ncontrolled_players: {agentes}\n"
@@ -170,12 +193,16 @@ def main():
     p.add_argument("--parado-max", type=int, default=30,
                    help="anticongelamento: com a bola imóvel há N passos (padrão 30 = 3 s), sorteia da "
                         "política em vez da ação mais provável; 0 desliga (DIARIO, 03/11)")
+    p.add_argument("--parado-modo", choices=["sorteio", "template"], default="template",
+                   help="com a bola parada: jogar como o template, que vai na bola (v2, padrão desde 04/11: na "
+                        "arena, 10V contra estátuas, onde o sorteio fazia 9 empates) ou sortear da rede (v1)")
     a = p.parse_args()
     if a.agentes is None:
         from treino.rede import agentes_do_treino
         a.agentes = agentes_do_treino(a.ckpt)
         print(f"controlled_players: {a.agentes} (do treino)")
-    exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao, parado_max=a.parado_max)
+    exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao, parado_max=a.parado_max,
+            parado_modo=a.parado_modo)
 
 
 if __name__ == "__main__":

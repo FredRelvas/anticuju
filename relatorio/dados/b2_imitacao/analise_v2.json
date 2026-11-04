@@ -1,0 +1,98 @@
+{
+ "confronto x gamma997": {
+  "saldo": 0.3359375,
+  "ic_lo": 0.06416079165006511,
+  "ic_hi": 0.607714208349935,
+  "vitorias": 62,
+  "empates": 29,
+  "derrotas": 37,
+  "ida_linha_fundo": 5.8125,
+  "ida_chutes": 3.140625
+ },
+ "confronto x b2_v1": {
+  "saldo": 3.6171875,
+  "ic_lo": 3.0366291639867122,
+  "ic_hi": 4.197745836013288,
+  "vitorias": 104,
+  "empates": 4,
+  "derrotas": 20,
+  "ida_linha_fundo": 0.671875,
+  "ida_chutes": 85.484375
+ },
+ "confronto x agentes1": {
+  "saldo": 1.7421875,
+  "ic_lo": 1.317698026387955,
+  "ic_hi": 2.166676973612045,
+  "vitorias": 90,
+  "empates": 16,
+  "derrotas": 22,
+  "ida_linha_fundo": 0.765625,
+  "ida_chutes": 72.625
+ },
+ "x IA [v2]": {
+  "saldo": 7.5,
+  "gols_pro": 8.09375,
+  "gols_contra": 0.59375,
+  "parada_deles": 0.0006039653671905398,
+  "maior_impasse_s": 2.7,
+  "chutes": 54.796875,
+  "linha_fundo": 0.1875
+ },
+ "x template [v2]": {
+  "saldo": 2.3125,
+  "gols_pro": 6.109375,
+  "gols_contra": 3.796875,
+  "parada_deles": 0.001733797020278871,
+  "maior_impasse_s": 2.6,
+  "chutes": 57.109375,
+  "linha_fundo": 0.65625
+ },
+ "x estatua [v2]": {
+  "saldo": 4.234375,
+  "gols_pro": 4.265625,
+  "gols_contra": 0.03125,
+  "parada_deles": 0.21015910804271698,
+  "maior_impasse_s": 11.1,
+  "chutes": 46.390625,
+  "linha_fundo": 3.546875
+ },
+ "x aleatorio [v2]": {
+  "saldo": 6.265625,
+  "gols_pro": 6.265625,
+  "gols_contra": 0.0,
+  "parada_deles": 0.0015359463868662715,
+  "maior_impasse_s": 3.2,
+  "chutes": 52.921875,
+  "linha_fundo": 3.78125
+ },
+ "IA 0.05": {
+  "saldo": 7.5,
+  "vitorias": 64,
+  "empates": 0,
+  "derrotas": 0
+ },
+ "IA 0.3": {
+  "saldo": 5.734375,
+  "vitorias": 64,
+  "empates": 0,
+  "derrotas": 0
+ },
+ "IA 0.6": {
+  "saldo": 5.078125,
+  "vitorias": 64,
+  "empates": 0,
+  "derrotas": 0
+ },
+ "IA 0.95": {
+  "saldo": 1.78125,
+  "vitorias": 51,
+  "empates": 7,
+  "derrotas": 6
+ },
+ "IA 1.0": {
+  "saldo": 1.40625,
+  "vitorias": 46,
+  "empates": 11,
+  "derrotas": 7
+ }
+}

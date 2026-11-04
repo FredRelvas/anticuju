@@ -1,0 +1,12 @@
+[1/10] template-scripted 7-0 estatua  (seed 1189200925, 3001 steps)
+[2/10] estatua 0-6 template-scripted  (seed 1917957297, 3001 steps)
+[3/10] template-scripted 9-0 estatua  (seed 1027709851, 3001 steps)
+[4/10] estatua 0-10 template-scripted  (seed 1132757898, 3001 steps)
+[5/10] template-scripted 4-0 estatua  (seed 1580777664, 3001 steps)
+[6/10] estatua 0-7 template-scripted  (seed 177818850, 3001 steps)
+[7/10] template-scripted 7-0 estatua  (seed 114609343, 3001 steps)
+[8/10] estatua 0-7 template-scripted  (seed 1493587833, 3001 steps)
+[9/10] template-scripted 10-0 estatua  (seed 791929978, 3001 steps)
+[10/10] estatua 0-9 template-scripted  (seed 87712516, 3001 steps)
+
+template-scripted: 10 W  0 D  0 L   goals 76-0
