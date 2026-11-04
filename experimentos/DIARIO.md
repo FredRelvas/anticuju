@@ -42,7 +42,7 @@ procure pela data ou pelo título.
 | 03/11 | Jogadores congelados contra a IA: ponto fixo da política determinística | No 0-0 do vídeo, a IA segura a bola parada e o nosso jogador repete "pare de andar" até o fim. Com sorteio isso some, mas na arena o agente sofre mais gols (contra o template, −0,80 ± 0,38 contra −0,12 ± 0,52 do determinístico). Solução: anticongelamento no exportador (sorteia da própria rede só com a bola parada há 3 s). Na arena, sem congelamentos e com o mesmo empate com o template (−0,32 ± 0,35 em 86 partidas). |
 | 03/11 | Revisão das baterias: correções e cortes | Os runs que partem de um checkpoint agora controlam os mesmos jogadores que ele (lançador e gerações); a `b4` usa um agente de 4; torneio da arena com 20 partidas por par. Só o crucial fica na fila: `b1c` (6 runs; 2 opcionais) → campeão → `b2` (4, imitar o template com 1 jogador) e `b3` (controle × liga) → gerações, se a liga vencer. `b4`, `b5` e o resto vão para `baterias/adiadas/`. |
 | 03/11 | Contra a IA mais forte: o `b1_agentes1` vence a IA no nível máximo | Até aqui só avaliávamos contra a IA 0,05. No cuju, o `b1_agentes1` faz +1,41 contra a IA 1,0 (41V 9E 14D) sem nunca ter treinado contra ela; os agentes de 4 jogadores empatam a partir de 0,6. A varredura entra na avaliação dos finalistas (tabela do relatório). |
-| 03/11 | As 4090 do professor (LAB150): primeira hora | Fila SLURM, 1 job por pessoa, 1 placa por job. Venv com torch 2.14.1 + CUDA 12.6 (o do container do laboratório), autoteste do cuju 24/24 na 4090. O cuju cru faz 25,1 mil passos/s com 4.096 partidas; dois processos juntos somam 23,4 mil: **um run por placa**. A `b2` roda lá (job 154). |
+| 03/11 | As 4090 do professor (LAB150): primeira hora | Fila SLURM, 1 job por pessoa, 1 placa por job. Venv com torch 2.14.1 + CUDA 12.6 (o do container do laboratório), autoteste do cuju 24/24 na 4090. O cuju cru faz 25,1 mil passos/s com 4.096 partidas; dois processos juntos somam 23,4 mil: **um run por placa**. O treino faz ~25 mil (100M em 87 min). O PPO v2 da `b2` não rodou (o lançador encerrou a bateria com uma dependência segurada); ele e a `b2b` estão no job 160, um job longo que lê uma fila editável. |
 <!-- /indice -->
 
 <details>
@@ -1100,6 +1100,17 @@ estimado pela 5070 Ti), passariam do limite.
 
 **Decisão.** Um run por placa no LAB150 (`--por-gpu 1`). A `b2` já tinha sido lançada com
 `--por-gpu 2`; para os dois PPO não dividirem a placa, um passo dentro do próprio job
-(`srun --overlap`) segura o `resumo.json` da imitação v2 até o PPO v1 sair da placa. A vazão do nosso
-treino na 4090 sai do `progresso.csv` da `b2`.
+(`srun --overlap`) segurou o `resumo.json` da imitação v2 até o PPO v1 sair da placa.
+
+**O que deu errado.** Quando o PPO v1 terminou, nada estava rodando e o PPO v2 esperava um arquivo que
+"não existia" (o segurado). O lançador trata isso como impasse e encerra a bateria, então o job acabou
+sem o PPO v2. Lição: não segurar dependências por fora no meio de uma bateria. O treino do PPO na 4090
+fez ~25 mil passos/s (100M em 87 min com as avaliações), 1,6x a 5070 Ti.
+
+**Job longo com fila dinâmica.** O gargalo do laboratório é conseguir a placa: só 1 PC ligado, outro
+job de até 2 dias na frente, 1 job por pessoa; o limite do laboratório é 2 dias por job (as 8 h eram
+um padrão nosso). Então o job 160 (`remoto/lab150/fila.sbatch`, até 2 dias) roda os comandos de
+`~/fila/fila.txt`, faz `git pull` a cada passada e termina quando a fila não muda: o PPO v2 da `b2` e
+depois a `b2b` com a versão da imitação escolhida pela regra (`remoto/lab150/b2b_pela_regra.sh`). A `b3`
+entra na fila quando o campeão for escolhido, sem voltar para a fila do laboratório.
 

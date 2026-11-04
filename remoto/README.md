@@ -26,6 +26,22 @@ squeue -u $USER                                # PD = esperando, R = rodando; sc
 tail -f ~/runs/anticuju-bateria-<JOBID>.out
 ```
 
+**Job longo com fila dinâmica (`remoto/lab150/fila.sbatch`), o modo padrão desde 03/11.** O gargalo
+do laboratório é conseguir a placa (1 job por pessoa, poucos PCs ligados), não o limite de tempo
+(2 dias por job). O job pega a 4090, roda os testes e passa pelos comandos de `~/fila/fila.txt`
+(fora do clone; uma linha por comando, como `python -m baterias.lancar baterias/b3_selfplay.yml
+--gpus 0 --por-gpu 1`). Para acrescentar trabalho com o job rodando, basta editar o arquivo: no fim
+de cada passada ele faz `git pull` e, se a fila mudou, passa por ela de novo. Repetir uma linha é
+seguro, porque o lançador pula o que já terminou. Se a fila não mudou numa passada inteira, o job
+termina e libera a placa; uma linha `PARAR` encerra antes. Não segure dependências com truques no
+meio de uma bateria: se nada estiver rodando e um run esperar um arquivo que não existe, o lançador
+encerra a bateria (foi o que derrubou o PPO v2 da `b2` no job 154).
+
+```bash
+sbatch ~/fila/fila.sbatch                   # ou remoto/lab150/fila.sbatch depois do commit
+tail -f ~/runs/anticuju-fila-<JOBID>.out
+```
+
 **Um run por job (`--por-gpu 1`).** Medido na primeira hora (03/11, job 154): o cuju cru faz 25,1 mil
 passos/s com 4.096 partidas e ocupa 11,0 GB; dois processos juntos somam 23,4 mil (11,7 + 11,7) e
 ocupam 21,8 GB só com o jogo. Não rende mais, e com o PPO por cima passaria dos 24 GB.
