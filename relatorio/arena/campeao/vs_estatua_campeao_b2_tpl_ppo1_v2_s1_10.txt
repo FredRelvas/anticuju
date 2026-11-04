@@ -1,0 +1,12 @@
+[1/10] campeao_b2_tpl_ppo1_v2_s1 4-0 estatua  (seed 1619807695, 3001 steps)
+[2/10] estatua 0-7 campeao_b2_tpl_ppo1_v2_s1  (seed 947518028, 3001 steps)
+[3/10] campeao_b2_tpl_ppo1_v2_s1 7-0 estatua  (seed 1544829785, 3001 steps)
+[4/10] estatua 0-2 campeao_b2_tpl_ppo1_v2_s1  (seed 1664527913, 3001 steps)
+[5/10] campeao_b2_tpl_ppo1_v2_s1 7-0 estatua  (seed 1679872378, 3001 steps)
+[6/10] estatua 0-4 campeao_b2_tpl_ppo1_v2_s1  (seed 796088463, 3001 steps)
+[7/10] campeao_b2_tpl_ppo1_v2_s1 0-0 estatua  (seed 1122660606, 3001 steps)
+[8/10] estatua 0-2 campeao_b2_tpl_ppo1_v2_s1  (seed 1206744301, 3001 steps)
+[9/10] campeao_b2_tpl_ppo1_v2_s1 8-0 estatua  (seed 85260961, 3001 steps)
+[10/10] estatua 0-5 campeao_b2_tpl_ppo1_v2_s1  (seed 2052258298, 3001 steps)
+
+campeao_b2_tpl_ppo1_v2_s1: 9 W  1 D  0 L   goals 46-0

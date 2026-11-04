@@ -1,0 +1,12 @@
+[1/10] campeao_b2b_ppo_v2_s2 12-0 random  (seed 1548326743, 3001 steps)
+[2/10] random 0-12 campeao_b2b_ppo_v2_s2  (seed 1312333698, 3001 steps)
+[3/10] campeao_b2b_ppo_v2_s2 12-0 random  (seed 1664893410, 3001 steps)
+[4/10] random 0-10 campeao_b2b_ppo_v2_s2  (seed 204075091, 3001 steps)
+[5/10] campeao_b2b_ppo_v2_s2 11-0 random  (seed 1053309644, 3001 steps)
+[6/10] random 0-9 campeao_b2b_ppo_v2_s2  (seed 940562469, 3001 steps)
+[7/10] campeao_b2b_ppo_v2_s2 13-0 random  (seed 1196475912, 3001 steps)
+[8/10] random 0-8 campeao_b2b_ppo_v2_s2  (seed 622526232, 3001 steps)
+[9/10] campeao_b2b_ppo_v2_s2 15-0 random  (seed 942332618, 3001 steps)
+[10/10] random 0-7 campeao_b2b_ppo_v2_s2  (seed 2024643227, 3001 steps)
+
+campeao_b2b_ppo_v2_s2: 10 W  0 D  0 L   goals 109-0

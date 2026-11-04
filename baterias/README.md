@@ -31,7 +31,8 @@ jogadores). **Os runs que partem de um checkpoint controlam os mesmos jogadores 
 especialistas (`b5`) e o modelo de mundo (`b4`). Cada arquivo diz por quê e quando retomar. Para
 retomar, lance o arquivo de lá: o lançador grava em `runs/<bateria>/` pelo nome de dentro do YAML,
 ao lado dos runs que já rodaram. O `shaping_potencial.yml` precisa de código antes (o termo
-`r_potencial`).
+`r_potencial`). O `tatica_estatua.md` guarda uma ideia de submissão, não de treino: jogar normal e,
+ganhando, segurar a bola parada (a IA e os agentes treinados só contra ela não vão buscar).
 
 **Critério de "melhor":** saldo contra a IA 0,05 e contra o template no cuju, **no fim do run**
 (colunas `saldo×IA fim` e `saldo×template fim` do `resumir`), **confirmado na arena**

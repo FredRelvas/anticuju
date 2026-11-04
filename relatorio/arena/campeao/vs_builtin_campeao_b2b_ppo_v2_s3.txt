@@ -1,0 +1,5 @@
+[8/10] builtin 1-7 campeao_b2b_ppo_v2_s3  (seed 1552835732, 3001 steps)
+[9/10] campeao_b2b_ppo_v2_s3 8-0 builtin  (seed 964433, 3001 steps)
+[10/10] builtin 1-6 campeao_b2b_ppo_v2_s3  (seed 615800052, 3001 steps)
+
+campeao_b2b_ppo_v2_s3: 10 W  0 D  0 L   goals 84-4

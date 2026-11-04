@@ -20,6 +20,14 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 | `vazao.csv` | vazão crua do cuju e do treino PPO por `n_envs`, memória da GPU, custo do `escalonar` e da avaliação: a tabela de hardware e tempo do relatório |
 | `paridade_avaliacao.csv` | a curva do PPO do zero com 4.096 × 64 na GPU, para comparar com `preparacao/A_ppo_zero_avaliacao.csv` (160 × 128 na CPU) |
 
+## `b2_imitacao/` (LAB150 e Mac, 03–04/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `campeao_v2_s1.pt` | **o campeão** (04/11): imitar o template com `obs_v2` + 100M de PPO, 1 jogador, seed 1 (`b2_tpl_ppo1_v2_s1`). Vence o template por +3,02 ± 0,81 em 60 partidas na arena |
+| `confronto_*.json`, `varredura_v1.json`, `analise_v2.json` | confrontos diretos e baselines de dificuldade no cuju (tabelas da seção 3) |
+| `estatua_e_linha_fundo.json`, `v2_estatua_aleatorio.json` | os testes contra estátuas e time aleatório, e a tática estátua (DIARIO, 03/11) |
+
 ## Baterias
 
 O `python -m baterias.resumir runs/<bateria> --diario` grava aqui `<bateria>/resumo.md` e

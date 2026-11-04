@@ -46,6 +46,7 @@ procure pela data ou pelo título.
 | 03/11 | `b2`: imitar o template e depois PPO (v1, 1 jogador) | Contra o template, o melhor até aqui: +0,50 no cuju (média das 3 últimas avaliações +0,81, contra +0,11 do `b1_agentes1`) e empate na arena (+0,10 ± 0,68 em 40 partidas). Contra a IA, igual ao do zero (+6,8). A imitação melhorou o ponto de chegada, não a velocidade: a entropia começou em 0,05 e ele só decolou quando a âncora acabou (20M). Nunca congela. O `b1_gamma997` (4 jogadores) ainda o vence (−0,41). |
 | 03/11 | Contra estátuas e contra 4 jogadores: os nossos agentes decoraram a IA 0,05 | Contra um time parado, o template faz 7,4 a 0 e os nossos agentes ~0,5 a 0: a bola fica no pé de uma estátua 90% do tempo e ninguém vai buscar (o anticongelamento não resolve). Contra o `b1_gamma997`, que avança os 4 jogadores, os nossos de 1 jogador mandam a bola pela linha de fundo 4 a 6 vezes por partida (0,3 contra a IA) e quase não chutam. O que vence os de 1 jogador não é defesa: é um adversário diferente da IA 0,05. |
 | 04/11 | Receita v2 (imitar o template com `obs_v2` + PPO): o melhor agente, confirmado com 3 seeds | Contra o template: +2,31 / +2,23 / +2,70 (cuju, 3 seeds a 0,47 gol uma da outra: paramos em 3); contra a IA +7,5 a +8,0. O PPO do zero com `obs_v2` fica em +0,28: o ganho é da imitação. É o primeiro agente de 1 jogador a vencer o `b1_gamma997` (+0,34, IC 95% +0,06 a +0,61). Falta a arena. |
+| 04/11 | Arena: a receita v2 vence o template por ~3 gols por partida | Na arena oficial, as 3 seeds vencem o template (+3,02 / +2,60 / +2,73 por partida em 60 partidas cada, IC 95% acima de zero), o `random` (30 de 30) e as estátuas (28V 2E). No torneio de 7 times, as seeds 1 e 2 ficam em 1º e 2º (rating 1292 e 1281; template 1110). O `b1_gamma997` (4 jogadores) continua duro: só a seed 1 o vence (+0,55). Candidata a campeã: a seed 1. |
 <!-- /indice -->
 
 <details>
@@ -1255,4 +1256,65 @@ partida) e manda a bola pela linha de fundo 5,8 vezes: o defeito de generalizaç
 template; o Docker do Mac travou depois de o Mac dormir e precisa de um reinício do OrbStack). Próximo
 no LAB150 (job 178): +100M da v2 com 1 jogador e as seeds 2 e 3 do PPO padrão; depois, a v2 com 4
 jogadores (1→4), para responder 1 × 4 a partir do melhor agente.
+
+**Liga com estátuas e time aleatório (04/11).** O ambiente de treino ganhou dois adversários,
+`frac_estatua` (os 4 de linha deles parados) e `frac_aleatorio` (ações uniformes), no lote junto com
+IA, template e self-play (`treino/ambiente.py`; miniatura na CPU ok; as estátuas se mexem em 3,6% dos
+passos, só nos reposicionamentos de bola parada). A liga da `b3` passa a ser 40% self-play, 25%
+template, 5% estátuas, 5% aleatório e 25% IA. Se o campeão for a receita v2, o +100M dela que já
+está no job 178 é o controle da `b3`, que fica só com a liga.
+
+## 2026-11-04 — Arena: a receita v2 vence o template por ~3 gols por partida
+
+**O que foi rodado.** No Mac, na arena oficial (GRF original), os `final.pt` exportados com o
+anticongelamento v2 (agora o padrão): as 3 seeds da receita v2, a v1, o `b1_agentes1` e o
+`b1_gamma997`. Para cada um, `arena.check` (todos PASS, probe 100%) e 10 partidas contra a IA. Depois,
+um torneio de 7 times (os 6 e o template, mais IA e `random` como âncoras), 20 partidas por par, e mais
+40 partidas de cada seed da v2 contra o template, o `random` e as estátuas. Resultados em
+`relatorio/arena/campeao/`.
+
+**Torneio** (rating Bradley–Terry, IC 95%):
+
+| # | time | rating | V-E-D |
+|---|---|---|---|
+| 1 | v2 seed 1 (`b2_tpl_ppo1_v2_s1`) | 1292 (1241–1365) | 114-17-29 |
+| 2 | v2 seed 2 (`b2b_ppo_v2_s2`) | 1281 (1229–1341) | 108-25-27 |
+| 3 | v2 seed 3 (`b2b_ppo_v2_s3`) | 1186 (1126–1249) | 95-15-50 |
+| 4 | `b1_gamma997` (4 jogadores) | 1150 (1098–1225) | 76-39-45 |
+| 5 | template | 1110 (1056–1176) | 78-19-63 |
+| 6 | `b2_tpl_ppo1_s1` (v1) | 1110 (1062–1183) | 74-27-59 |
+| 7 | `b1_agentes1` | 1052 (1004–1116) | 66-21-73 |
+| 8 | IA (`builtin`) | 663 | |
+| 9 | `random` | 157 | |
+
+Saldo por partida das seeds da v2 contra o `b1_gamma997`: +0,55 / −0,30 / −1,50. O `b1_gamma997`
+perde do template por 4,3 e compete com a v2: o ciclo continua.
+
+**Contra o template, 60 partidas por seed** (as 20 do torneio e mais 40):
+
+| seed | saldo por partida (IC 95%) | V-E-D |
+|---|---|---|
+| 1 | **+3,02 ± 0,81** | 48-4-8 |
+| 2 | +2,60 ± 0,73 | 50-4-6 |
+| 3 | +2,73 ± 0,78 | 47-5-8 |
+
+Contra o `random`: 30V em 30 (98–0, 109–0, 119–0 em 10 partidas cada). Contra as estátuas: 28V 2E 0D.
+Contra a IA: 30V em 30 (79–4, 78–6, 84–4).
+
+**O que mostra.** É o primeiro agente nosso que vence o template na arena, e com folga: as 3 seeds,
+com o intervalo inteiro acima de zero e a 0,42 gol uma da outra (a regra das seeds vale também na
+arena). O cuju tinha previsto +2,2 a +2,7; a arena deu +2,6 a +3,0.
+
+**Decisão (confirmada pelo Fred em 04/11).** Campeã: a seed 1 (`runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt`,
+cópia versionada em `relatorio/dados/b2_imitacao/campeao_v2_s1.pt`; `runs/campeao.pt` aqui e no LAB150),
+a de maior rating e a única que vence todos os adversários do torneio, inclusive o `b1_gamma997`. Pela
+regra do projeto, um agente que vence o template no torneio da arena pode substituir o `my_team/`. A
+`b3` (liga) parte dela; o número de jogadores sai do 1→1 × 1→4 do job 178.
+
+**LAB150, 04/11 à tarde.** O job 178 (+100M da v2, 1→4, seeds do PPO padrão) falhou nos testes da placa
+em 45 s: no PC `b4`, o único ligado, o PyTorch dá "CUDA unknown error" (provavelmente o mesmo defeito que
+derrubou o último run do job 160 às 9h31 UTC). A `b3` entra na mesma fila, depois do 1→4:
+`remoto/lab150/b3_pela_regra.sh` decide 1 ou 4 jogadores pelo confronto direto entre o 1→4 e o 1→1 (4 só
+se o 1→4 vencer com IC 95% > 0) e roda a liga a partir do campeão, com 100M. Um vigia na máquina de
+acesso reenvia o job de hora em hora até ele rodar de verdade.
 

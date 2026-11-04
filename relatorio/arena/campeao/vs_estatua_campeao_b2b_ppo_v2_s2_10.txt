@@ -1,0 +1,12 @@
+[1/10] campeao_b2b_ppo_v2_s2 4-0 estatua  (seed 326421931, 3001 steps)
+[2/10] estatua 0-6 campeao_b2b_ppo_v2_s2  (seed 1774060309, 3001 steps)
+[3/10] campeao_b2b_ppo_v2_s2 5-0 estatua  (seed 697722093, 3001 steps)
+[4/10] estatua 0-5 campeao_b2b_ppo_v2_s2  (seed 1879767755, 3001 steps)
+[5/10] campeao_b2b_ppo_v2_s2 1-0 estatua  (seed 1633582202, 3001 steps)
+[6/10] estatua 0-4 campeao_b2b_ppo_v2_s2  (seed 61426314, 3001 steps)
+[7/10] campeao_b2b_ppo_v2_s2 0-0 estatua  (seed 1810462766, 3001 steps)
+[8/10] estatua 0-2 campeao_b2b_ppo_v2_s2  (seed 143384389, 3001 steps)
+[9/10] campeao_b2b_ppo_v2_s2 7-0 estatua  (seed 192424360, 3001 steps)
+[10/10] estatua 0-5 campeao_b2b_ppo_v2_s2  (seed 1732506776, 3001 steps)
+
+campeao_b2b_ppo_v2_s2: 9 W  1 D  0 L   goals 39-0

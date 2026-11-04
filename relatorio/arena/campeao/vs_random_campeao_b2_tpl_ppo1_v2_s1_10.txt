@@ -1,0 +1,12 @@
+[1/10] campeao_b2_tpl_ppo1_v2_s1 11-0 random  (seed 1625447199, 3001 steps)
+[2/10] random 0-11 campeao_b2_tpl_ppo1_v2_s1  (seed 520778157, 3001 steps)
+[3/10] campeao_b2_tpl_ppo1_v2_s1 9-0 random  (seed 589484772, 3001 steps)
+[4/10] random 0-11 campeao_b2_tpl_ppo1_v2_s1  (seed 518838809, 3001 steps)
+[5/10] campeao_b2_tpl_ppo1_v2_s1 11-0 random  (seed 1949799506, 3001 steps)
+[6/10] random 0-9 campeao_b2_tpl_ppo1_v2_s1  (seed 2088034937, 3001 steps)
+[7/10] campeao_b2_tpl_ppo1_v2_s1 8-0 random  (seed 1259422590, 3001 steps)
+[8/10] random 0-11 campeao_b2_tpl_ppo1_v2_s1  (seed 83590076, 3001 steps)
+[9/10] campeao_b2_tpl_ppo1_v2_s1 10-0 random  (seed 1821143570, 3001 steps)
+[10/10] random 0-7 campeao_b2_tpl_ppo1_v2_s1  (seed 224440838, 3001 steps)
+
+campeao_b2_tpl_ppo1_v2_s1: 10 W  0 D  0 L   goals 98-0

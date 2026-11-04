@@ -13,6 +13,8 @@ O que existe além do PPO "de livro", cada coisa ligada por config (default = de
 - `frac_selfplay` + `pool_*`: parte do lote joga contra snapshots antigos da própria rede e/ou
   contra redes FIXAS de outros runs (`pool_fixos`: especialistas, campeões anteriores);
 - `frac_template`: parte do lote contra o agente scriptado do template;
+- `frac_estatua` / `frac_aleatorio`: parte do lote contra um time parado / de ações aleatórias (os
+  agentes treinados só contra a IA 0,05 não iam buscar a bola no pé de quem não se mexe; DIARIO, 03/11);
 - `avaliar_contra`: redes de outros runs contra as quais avaliar a cada avaliação;
 - `bateria` / `hipotese`: o que este run testa (o lançador preenche) — vai para meta.json e W&B;
 - `fim`: 'terminal' (relógio no estado, ver ambiente.py) ou 'bootstrap'.
@@ -47,7 +49,7 @@ from treino.rede import AtorCritico, agentes_do_treino, carrega, salva
 PADRAO = dict(
     nome="ppo_base", seed=1,
     # ambiente
-    agentes=4, n_envs=160, threads=0, device="cpu", frac_selfplay=0.0, frac_template=0.0, dificuldade_ia=None, obs_versao=1,
+    agentes=4, n_envs=160, threads=0, device="cpu", frac_selfplay=0.0, frac_template=0.0, frac_estatua=0.0, frac_aleatorio=0.0, dificuldade_ia=None, obs_versao=1,
     escalonar=True,
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
@@ -154,7 +156,8 @@ def main():
                           avanco=cfg["r_avanco"], perda_bola=cfg["r_perda_bola"])
     amb = Ambiente(ConfigAmbiente(agentes=cfg["agentes"], n_envs=cfg["n_envs"], threads=cfg["threads"],
                                   device=cfg["device"], seed=cfg["seed"], frac_selfplay=cfg["frac_selfplay"],
-                                  frac_template=cfg["frac_template"],
+                                  frac_template=cfg["frac_template"], frac_estatua=cfg["frac_estatua"],
+                                  frac_aleatorio=cfg["frac_aleatorio"],
                                   dificuldade_ia=cfg["dificuldade_ia"], obs_versao=cfg["obs_versao"], recompensa=rc))
     dev = amb.dev
     if cfg["init"]:

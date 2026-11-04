@@ -1,0 +1,5 @@
+[8/10] builtin 2-7 campeao_b1_agentes1_s1  (seed 645416878, 3001 steps)
+[9/10] campeao_b1_agentes1_s1 11-2 builtin  (seed 173458058, 3001 steps)
+[10/10] builtin 0-3 campeao_b1_agentes1_s1  (seed 1984000185, 3001 steps)
+
+campeao_b1_agentes1_s1: 10 W  0 D  0 L   goals 71-13

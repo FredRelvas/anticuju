@@ -42,6 +42,9 @@ class ConfigAmbiente:
     frac_selfplay: float = 0.0            # fração do lote em self-play (o resto contra a IA)
     frac_template: float = 0.0            # fração do lote contra o agente scriptado do template (1 jogador
                                           # dele + IA; no torneio local ele venceu todos os nossos agentes)
+    frac_estatua: float = 0.0             # fração contra um time PARADO (os 4 de linha com a ação 0): ensina a
+                                          # ir buscar a bola no pé de quem não se mexe (DIARIO, 03/11)
+    frac_aleatorio: float = 0.0           # fração contra um time de ações aleatórias (o `random` da arena)
     dificuldade_ia: float | list | None = None   # None = a do cenário (0,05 em 5_vs_5); lista = mistura no lote
     action_set: str = "default"
     obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141)
@@ -54,10 +57,13 @@ class Ambiente:
         A, E = cfg.agentes, cfg.n_envs
         n_sp = int(round(E * cfg.frac_selfplay))
         n_tp = int(round(E * cfg.frac_template))
+        n_es = int(round(E * cfg.frac_estatua))
+        n_al = int(round(E * cfg.frac_aleatorio))
         bundles, assignment, dif = [], [], []
-        if E - n_sp - n_tp > 0:
+        # ordem no lote: IA, estátuas, aleatório, template, self-play (as máscaras abaixo seguem esta ordem)
+        if E - n_sp - n_tp - n_es - n_al > 0:
             difs = cfg.dificuldade_ia if isinstance(cfg.dificuldade_ia, (list, tuple)) else [cfg.dificuldade_ia]
-            n_ia = E - n_sp - n_tp
+            n_ia = E - n_sp - n_tp - n_es - n_al
             for i, dv in enumerate(difs):     # divide os ambientes contra a IA entre as dificuldades
                 n_i = n_ia // len(difs) + (1 if i < n_ia % len(difs) else 0)
                 if n_i == 0:
@@ -65,6 +71,11 @@ class Ambiente:
                 bundles.append(f"{cfg.cenario}_l{A}_r0")
                 assignment += [len(bundles) - 1] * n_i
                 dif.append((None, dv))
+        for n_x in (n_es, n_al):            # estátuas e aleatório: os 4 de linha deles controlados por nós
+            if n_x > 0:
+                bundles.append(f"{cfg.cenario}_l{A}_r4")
+                assignment += [len(bundles) - 1] * n_x
+                dif.append((None, None))
         if n_tp > 0:
             bundles.append(f"{cfg.cenario}_l{A}_r1")
             assignment += [len(bundles) - 1] * n_tp
@@ -88,6 +99,13 @@ class Ambiente:
         self.template = torch.zeros(E, dtype=torch.bool, device=self.dev)
         self.template[E - n_sp - n_tp:E - n_sp] = n_tp > 0
         self.n_template = n_tp
+        fim_al = E - n_sp - n_tp
+        self.aleatorio = torch.zeros(E, dtype=torch.bool, device=self.dev)
+        self.aleatorio[fim_al - n_al:fim_al] = n_al > 0
+        self.estatua = torch.zeros(E, dtype=torch.bool, device=self.dev)
+        self.estatua[fim_al - n_al - n_es:fim_al - n_al] = n_es > 0
+        self.n_estatua, self.n_aleatorio = n_es, n_al
+        self._g_aleatorio = torch.Generator(device=self.dev).manual_seed(cfg.seed + 104729)
         self.acoes = torch.zeros((E, self.b.agents), dtype=torch.int32, device=self.dev)
         self.adversario = None          # rede (AtorCritico) que joga o lado direito no self-play
         self.adv_deterministico = False
@@ -156,6 +174,13 @@ class Ambiente:
             sl = {k: v[:, A:A + 1] for k, v in self._raw.items()}      # o agente da direita (visão espelhada)
             tpl = acao_template(sl)[:, 0].to(torch.int32)
             self.acoes[:, A] = torch.where(self.template, tpl, self.acoes[:, A])
+        if self.n_estatua or self.n_aleatorio:
+            # os 4 de linha do adversário ficam nas colunas A..A+3 nesses ambientes (cenário _l{A}_r4)
+            cols = slice(A, A + 4)
+            sorteio = torch.randint(0, 19, (self.E, 4), generator=self._g_aleatorio, device=self.dev, dtype=torch.int32)
+            atual = self.acoes[:, cols]
+            novo = torch.where(self.aleatorio[:, None], sorteio, atual)
+            self.acoes[:, cols] = torch.where(self.estatua[:, None], torch.zeros_like(novo), novo)
         bola_antes, dono_antes = self._raw_bola, self._raw_dono
 
         simple, r_cuju, done, info = self.b.step(self.acoes)
@@ -190,7 +215,10 @@ class Ambiente:
         d = done.bool()
         if bool(d.any()):
             for e in torch.nonzero(d).flatten().tolist():
-                self.partidas.append((float(self.gols_pro[e]), float(self.gols_contra[e]), bool(self.selfplay[e])))
+                # o 3º campo tira a partida das estatísticas de gols do treino (self-play, estátuas e
+                # aleatório não são o adversário que medimos ali)
+                fora = bool(self.selfplay[e] or self.estatua[e] or self.aleatorio[e])
+                self.partidas.append((float(self.gols_pro[e]), float(self.gols_contra[e]), fora))
             self.gols_pro[d] = 0
             self.gols_contra[d] = 0
         return obs.clone(), r, done.clone(), info

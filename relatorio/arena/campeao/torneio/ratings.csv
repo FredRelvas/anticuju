@@ -1,0 +1,10 @@
+name,rating,low,high
+campeao_b2_tpl_ppo1_v2_s1,1292.2,1240.9,1364.8
+campeao_b2b_ppo_v2_s2,1280.9,1228.6,1341.1
+campeao_b2b_ppo_v2_s3,1185.5,1126.4,1249.0
+campeao_b1_gamma997_s1,1150.1,1097.5,1225.4
+campeao_b2_tpl_ppo1_s1,1109.5,1061.5,1183.2
+template-scripted,1109.5,1056.0,1176.0
+campeao_b1_agentes1_s1,1051.9,1003.6,1115.6
+[builtin],663.0,566.5,722.9
+[random],157.4,-67.4,277.2

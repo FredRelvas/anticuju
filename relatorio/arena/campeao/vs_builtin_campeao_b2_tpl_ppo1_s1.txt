@@ -1,0 +1,5 @@
+[8/10] builtin 1-6 campeao_b2_tpl_ppo1_s1  (seed 1714365755, 3001 steps)
+[9/10] campeao_b2_tpl_ppo1_s1 10-1 builtin  (seed 1268585714, 3001 steps)
+[10/10] builtin 2-8 campeao_b2_tpl_ppo1_s1  (seed 174926913, 3001 steps)
+
+campeao_b2_tpl_ppo1_s1: 10 W  0 D  0 L   goals 81-11

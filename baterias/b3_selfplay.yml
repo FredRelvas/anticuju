@@ -12,6 +12,12 @@ descricao: >
   explicam por que a liga ajudou, se ajudar. ANTES DE LANÇAR: 200M ou 100M, conforme a curva do
   b1c_1para1 (se de 100M para 200M quase não melhorou, passos_totais: 100000000). Os runs controlam
   os mesmos jogadores do campeão: o lançador lê o número do checkpoint do init.
+  Atualização de 04/11: (1) a liga ganhou estátuas e um time aleatório (5% cada): os agentes treinados
+  só contra a IA 0,05 não iam buscar a bola no pé de quem não se mexe e saíam pela linha de fundo
+  contra adversários que avançam (DIARIO, 03/11); (2) se o campeão for a receita v2 e o +100M dela já
+  tiver rodado na b2b (b2b_v2_fase2_s1 com 1 jogador, b2b_v2_1para4_s1 com 4), esse run É o controle
+  (mesmo ponto de partida, só contra a IA): rode só a liga, com --somente b3_liga e passos_totais
+  igual ao do controle.
 base: configs/cuju/gpu_base.yml
 seeds: [1]
 runs:
@@ -22,7 +28,9 @@ runs:
 
   - nome: b3_liga
     hipotese: >
-      "Liga" mínima: 40% self-play (pool de snapshots), 30% template, 30% IA. Três estilos de adversário
-      no mesmo lote, como o WeKick/TiZero recomendam contra o ciclo do self-play puro.
+      "Liga" mínima: 40% self-play (pool de snapshots), 25% template, 5% estátuas, 5% time aleatório e
+      25% IA. Estilos de adversário diferentes no mesmo lote, como o WeKick/TiZero recomendam contra o
+      ciclo do self-play puro, e contra a política decorada da IA 0,05.
     requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.4, frac_template: 0.3, pool_p_ultimo: 0.3}
+    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.4, frac_template: 0.25,
+          frac_estatua: 0.05, frac_aleatorio: 0.05, pool_p_ultimo: 0.3}
