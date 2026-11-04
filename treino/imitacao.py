@@ -284,7 +284,7 @@ def treina_bc(X, y, epocas=10, lr=1e-3, bs=4096, ocultas=(256, 256)):
 
 # ----------------------------------------------------------------------------- professor scriptado
 
-_DIR_TEMPLATE = torch.tensor([5, 4, 3, 2, 1, 8, 7, 6])   # right, top_right, top, top_left, left, ... (my_team/agent.py)
+_DIR_TEMPLATE = torch.tensor([5, 4, 3, 2, 1, 8, 7, 6])   # right, top_right, top, top_left, left, ... (experimentos/adversarios/template/agent.py)
 
 
 def acao_template(raw) -> torch.Tensor:

@@ -23,9 +23,9 @@ for ck in "$@"; do
   rm -rf "teams/torneio_$rotulo/$nome"; cp -r "teams/$nome" "teams/torneio_$rotulo/$nome"
 done
 # o template scripted e as versões anteriores entram no torneio como referência fixa
-[ -d teams/torneio_$rotulo/template ] || cp -r my_team "teams/torneio_$rotulo/template"
+[ -d teams/torneio_$rotulo/template ] || cp -r experimentos/adversarios/template "teams/torneio_$rotulo/template"
 # 20 partidas por par (com 6, o b1_agentes1 parecia perder do template e empatava em 46; DIARIO, 03/11),
 # 4 em paralelo. Para os finalistas, jogue 40+ contra o template à parte:
-#   docker compose run --rm arena python -m arena.match teams/<nome> my_team -n 40
+#   docker compose run --rm arena python -m arena.match teams/<nome> experimentos/adversarios/template -n 40
 docker compose run --rm arena python -m arena.tournament "teams/torneio_$rotulo" --out "$out/torneio" -n 20 --workers 4
 echo "Ratings (Bradley-Terry, IC 95%): $out/torneio/ratings.csv"

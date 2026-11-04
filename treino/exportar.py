@@ -41,7 +41,7 @@ import numpy as np
 
 VERSAO = {versao}
 
-# o template do professor (my_team/agent.py): corre para a bola; com a bola, conduz para o gol e chuta perto
+# o template do professor (experimentos/adversarios/template/agent.py): corre para a bola; com a bola, conduz para o gol e chuta perto
 _DIRECOES = [5, 4, 3, 2, 1, 8, 7, 6]   # right, top_right, top, top_left, left, bottom_left, bottom, bottom_right
 
 

@@ -145,7 +145,7 @@ Isso exporta cada `.pt` para uma submissão (com probe e anticongelamento), roda
 joga 10 partidas contra a IA no **GRF real** e um torneio com 20 partidas por par entre eles, o
 template e as âncoras. Use o `final.pt` (o `melhor.pt` tem viés de seleção). Uma partida tem ~9 gols
 e desvio de ~3 gols no saldo: para os finalistas, jogue 40+ partidas contra o template
-(`docker compose run --rm arena python -m arena.match teams/<nome> my_team -n 40`) e confronte os
+(`docker compose run --rm arena python -m arena.match teams/<nome> experimentos/adversarios/template -n 40`) e confronte os
 candidatos entre si no cuju (`python -m treino.avaliacao A.pt --adversario B.pt --confronto`).
 
 **Baselines de dificuldade** (o fim da seção 3 do relatório): a arena só joga contra a IA 0,05, então

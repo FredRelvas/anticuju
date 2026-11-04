@@ -48,14 +48,16 @@ Em uma tabela:
 
 | Agente | Contra a IA do jogo (GRF real) | Torneio local (rating) |
 |---|---|---|
-| **Template scripted** (o `my_team/` atual: corre para a bola, conduz, chuta perto) | saldo +1,83 por partida (6 partidas) | **1416** |
+| **Template scripted** (`experimentos/adversarios/template/`: corre para a bola, conduz, chuta perto) | saldo +1,83 por partida (6 partidas) | **1416** |
 | **v0** = B: imitação da IA do GRF + PPO (25M passos, ~1 h de CPU) | 11V 7E 12D em 30 partidas (57–59); contra o template: 0V 10D (34–75) | 1023 |
 | A: PPO do zero (25M passos) | 0V 7E 3D (1–5) | 891 |
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Ainda nenhum agente treinado vence o template.** Um agente só substitui o `my_team/` quando
-vencê-lo no torneio local. As hipóteses para chegar lá estão nas **baterias** (`baterias/`), que
+**Desde 04/11, o `my_team/` é um agente treinado:** a receita v2 (imitar o template com a `obs_v2` e
+depois 100M de PPO, 1 jogador) vence o template por **+3,02 ± 0,81 gols por partida** em 60 partidas
+na arena, e as 3 seeds da receita ficam entre +2,6 e +3,0 (`relatorio/arena/campeao/`). A tabela acima
+é da preparação (31/10). Um agente só substitui o `my_team/` quando vence o atual no torneio local. As hipóteses para chegar lá estão nas **baterias** (`baterias/`), que
 vamos rodar nas RTX 4090 do professor.
 
 ## O plano

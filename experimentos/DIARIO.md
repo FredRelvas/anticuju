@@ -47,6 +47,7 @@ procure pela data ou pelo título.
 | 03/11 | Contra estátuas e contra 4 jogadores: os nossos agentes decoraram a IA 0,05 | Contra um time parado, o template faz 7,4 a 0 e os nossos agentes ~0,5 a 0: a bola fica no pé de uma estátua 90% do tempo e ninguém vai buscar (o anticongelamento não resolve). Contra o `b1_gamma997`, que avança os 4 jogadores, os nossos de 1 jogador mandam a bola pela linha de fundo 4 a 6 vezes por partida (0,3 contra a IA) e quase não chutam. O que vence os de 1 jogador não é defesa: é um adversário diferente da IA 0,05. |
 | 04/11 | Receita v2 (imitar o template com `obs_v2` + PPO): o melhor agente, confirmado com 3 seeds | Contra o template: +2,31 / +2,23 / +2,70 (cuju, 3 seeds a 0,47 gol uma da outra: paramos em 3); contra a IA +7,5 a +8,0. O PPO do zero com `obs_v2` fica em +0,28: o ganho é da imitação. É o primeiro agente de 1 jogador a vencer o `b1_gamma997` (+0,34, IC 95% +0,06 a +0,61). Falta a arena. |
 | 04/11 | Arena: a receita v2 vence o template por ~3 gols por partida | Na arena oficial, as 3 seeds vencem o template (+3,02 / +2,60 / +2,73 por partida em 60 partidas cada, IC 95% acima de zero), o `random` (30 de 30) e as estátuas (28V 2E). No torneio de 7 times, as seeds 1 e 2 ficam em 1º e 2º (rating 1292 e 1281; template 1110). O `b1_gamma997` (4 jogadores) continua duro: só a seed 1 o vence (+0,55). Candidata a campeã: a seed 1. |
+| 04/11 | O `my_team/` passa a ser o campeão | A submissão deixa de ser o template do professor e passa a ser a receita v2 seed 1 exportada (`team: anticuju`, provisório; 1 jogador; anticongelamento v2). `arena.check my_team`: PASS (probe 100%, 13–0 contra `random`, 5–2 contra `builtin`, `act` de 0,06 ms). O template foi para `experimentos/adversarios/template/`, o adversário de referência dos torneios locais. |
 <!-- /indice -->
 
 <details>
@@ -1317,4 +1318,20 @@ derrubou o último run do job 160 às 9h31 UTC). A `b3` entra na mesma fila, dep
 `remoto/lab150/b3_pela_regra.sh` decide 1 ou 4 jogadores pelo confronto direto entre o 1→4 e o 1→1 (4 só
 se o 1→4 vencer com IC 95% > 0) e roda a liga a partir do campeão, com 100M. Um vigia na máquina de
 acesso reenvia o job de hora em hora até ele rodar de verdade.
+
+## 2026-11-04 — O `my_team/` passa a ser o campeão
+
+**O que mudou.** Pela regra do projeto (um agente substitui o `my_team/` quando vence o atual no
+torneio da arena), a submissão deixa de ser o template do professor. Agora é a receita v2 seed 1
+(`relatorio/dados/b2_imitacao/campeao_v2_s1.pt`), exportada com
+`python -m treino.exportar relatorio/dados/b2_imitacao/campeao_v2_s1.pt --saida my_team --time anticuju`:
+`agent.py` em numpy, `weights/politica.npz` e `probe.pkl` (0,6 MB no total), 1 jogador, determinístico
+com o anticongelamento v2. O nome `anticuju` é provisório, e os membros continuam em aberto.
+
+`arena.check my_team`: **PASS** (probe 200/200, 13–0 contra `random`, 5–2 contra `builtin`, `act` com
+média de 0,06 ms e máximo de 1,2 ms; o limite é 20 ms de média).
+
+O template foi para `experimentos/adversarios/template/` (também PASS), e os scripts que o usavam como
+"o `my_team`" passaram a apontar para lá: `baterias/avaliar_arena.sh`, `experimentos/scripts/video_partida.sh`
+e os comentários do exportador e da imitação.
 

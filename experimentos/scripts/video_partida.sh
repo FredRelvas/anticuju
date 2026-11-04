@@ -3,7 +3,7 @@
 #
 #   bash experimentos/scripts/video_partida.sh <A> <B> <pasta_saida> [n_partidas] [max_passos]
 #   ex.: bash experimentos/scripts/video_partida.sh teams/v0 builtin relatorio/video/v0_x_ia
-#        bash experimentos/scripts/video_partida.sh teams/v0 my_team relatorio/video/v0_x_template 2
+#        bash experimentos/scripts/video_partida.sh teams/v0 experimentos/adversarios/template relatorio/video/v0_x_template 2
 #
 # A e B são pastas de submissão ou as âncoras `builtin` (IA do jogo) / `random`. Com mais de uma
 # partida, os lados se alternam (A joga à esquerda nas partidas pares). Renderizar é lento (~10–20
