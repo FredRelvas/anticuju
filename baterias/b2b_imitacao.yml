@@ -40,6 +40,16 @@ runs:
       jogadores) vencia todos os agentes de 1 jogador até a receita v2, que o vence por pouco (+0,34).
     requer: [runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt]
     set: {seed: 1, init: runs/b2_imitacao/b2_tpl_ppo1_v2_s1/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  # --- 05/11: o 1->4 virou o campeão (arena: +3,80 contra a receita v2 s1, rating 1552; DIARIO, 05/11).
+  # Seeds 2 e 3 da receita inteira: cada uma parte da seed correspondente da receita v2 (1 jogador).
+  - nome: b2b_v2_1para4_s2
+    hipotese: "Seed 2 do 1->4: +100M com 4 jogadores a partir da receita v2 seed 2. O ganho de controlar os 4 se repete?"
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt]
+    set: {seed: 2, init: runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  - nome: b2b_v2_1para4_s3
+    hipotese: "Seed 3 do 1->4: +100M com 4 jogadores a partir da receita v2 seed 3."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt]
+    set: {seed: 3, init: runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
   # --- as mesmas perguntas, se a imitação v1 (obs_v1) vencer
   - nome: b2b_ppo_v1_s2
     hipotese: "Seed 2 do PPO a partir da imitação v1 (mesma receita do b2_tpl_ppo1_s1)."
