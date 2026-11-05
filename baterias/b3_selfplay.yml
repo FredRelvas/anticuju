@@ -17,14 +17,15 @@ descricao: >
   contra adversários que avançam (DIARIO, 03/11); (2) se o campeão for a receita v2 e o +100M dela já
   tiver rodado na b2b (b2b_v2_fase2_s1 com 1 jogador, b2b_v2_1para4_s1 com 4), esse run É o controle
   (mesmo ponto de partida, só contra a IA): rode só a liga, com --somente b3_liga e passos_totais
-  igual ao do controle.
+  igual ao do controle. 05/11: o campeão v2 pede obs_versao 2 (sem ela o run morre no init, job 193)
+  e aquecer_critico 5, como os controles da b2b.
 base: configs/cuju/gpu_base.yml
 seeds: [1]
 runs:
   - nome: b3_continua_ia
     hipotese: "Controle: o campeão continua só contra a IA 0,05."
     requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000}
+    set: {init: runs/campeao.pt, passos_totais: 200000000, obs_versao: 2, aquecer_critico: 5}
 
   - nome: b3_liga
     hipotese: >
@@ -32,5 +33,5 @@ runs:
       25% IA. Estilos de adversário diferentes no mesmo lote, como o WeKick/TiZero recomendam contra o
       ciclo do self-play puro, e contra a política decorada da IA 0,05.
     requer: [runs/campeao.pt]
-    set: {init: runs/campeao.pt, passos_totais: 200000000, frac_selfplay: 0.4, frac_template: 0.25,
+    set: {init: runs/campeao.pt, passos_totais: 200000000, obs_versao: 2, aquecer_critico: 5, frac_selfplay: 0.4, frac_template: 0.25,
           frac_estatua: 0.05, frac_aleatorio: 0.05, pool_p_ultimo: 0.3}

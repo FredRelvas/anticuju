@@ -40,6 +40,7 @@ encerra a bateria (foi o que derrubou o PPO v2 da `b2` no job 154).
 ```bash
 sbatch ~/fila/fila.sbatch                   # ou remoto/lab150/fila.sbatch depois do commit
 tail -f ~/runs/anticuju-fila-<JOBID>.out
+ssh lab150 bash -s < remoto/lab150/estado.sh  # do Mac: job, GPU, run em andamento e quanto falta
 ```
 
 **Um run por job (`--por-gpu 1`).** Medido na primeira hora (03/11, job 154): o cuju cru faz 25,1 mil
