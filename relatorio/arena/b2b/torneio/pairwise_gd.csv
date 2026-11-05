@@ -1,0 +1,7 @@
+row_vs_col,[builtin],[random],b2b_b2b_v2_1para4_s1,b2b_b2b_v2_fase2_s1,campeao,template-scripted
+[builtin],,2.9,-7.45,-8.05,-7.25,-2.4
+[random],-2.9,,-9.3,-10.65,-9.6,-7.5
+b2b_b2b_v2_1para4_s1,7.45,9.3,,2.85,3.8,2.9
+b2b_b2b_v2_fase2_s1,8.05,10.65,-2.85,,0.7,2.1
+campeao,7.25,9.6,-3.8,-0.7,,1.2
+template-scripted,2.4,7.5,-2.9,-2.1,-1.2,

@@ -48,6 +48,8 @@ procure pela data ou pelo título.
 | 04/11 | Receita v2 (imitar o template com `obs_v2` + PPO): o melhor agente, confirmado com 3 seeds | Contra o template: +2,31 / +2,23 / +2,70 (cuju, 3 seeds a 0,47 gol uma da outra: paramos em 3); contra a IA +7,5 a +8,0. O PPO do zero com `obs_v2` fica em +0,28: o ganho é da imitação. É o primeiro agente de 1 jogador a vencer o `b1_gamma997` (+0,34, IC 95% +0,06 a +0,61). Falta a arena. |
 | 04/11 | Arena: a receita v2 vence o template por ~3 gols por partida | Na arena oficial, as 3 seeds vencem o template (+3,02 / +2,60 / +2,73 por partida em 60 partidas cada, IC 95% acima de zero), o `random` (30 de 30) e as estátuas (28V 2E). No torneio de 7 times, as seeds 1 e 2 ficam em 1º e 2º (rating 1292 e 1281; template 1110). O `b1_gamma997` (4 jogadores) continua duro: só a seed 1 o vence (+0,55). Candidata a campeã: a seed 1. |
 | 04/11 | O `my_team/` passa a ser o campeão | A submissão deixa de ser o template do professor e passa a ser a receita v2 seed 1 exportada (`team: anticuju`, provisório; 1 jogador; anticongelamento v2). `arena.check my_team`: PASS (probe 100%, 13–0 contra `random`, 5–2 contra `builtin`, `act` de 0,06 ms). O template foi para `experimentos/adversarios/template/`, o adversário de referência dos torneios locais. |
+| 05/11 | Job 193: com 4 jogadores, o campeão vira o melhor agente; a liga caiu no início | O +100M da receita v2 controlando 4 jogadores (1→4) vence o mesmo +100M com 1 (1→1) por +2,32 no cuju e lidera o torneio da arena com folga: rating 1552 (1470–1669), +3,80 por partida contra o campeão e +2,90 contra o template. O 1→1 só empata com o campeão (+0,70, IC cruza o zero). O 1→4 vira o campeão. A liga (`b3`) morreu no init por falta de `obs_versao=2`; corrigida, roda no mesmo job. |
+| 05/11 | O `my_team/` passa a ser o 1→4 | A submissão passa a controlar os 4 jogadores: o 1→4 exportado (`relatorio/dados/b2b_imitacao/campeao_1para4_s1.pt`). `arena.check my_team`: PASS (probe 800/800, 11–0 contra `random`, 6–0 contra `builtin`, `act` de 0,12 ms). |
 <!-- /indice -->
 
 <details>
@@ -1335,3 +1337,79 @@ O template foi para `experimentos/adversarios/template/` (também PASS), e os sc
 "o `my_team`" passaram a apontar para lá: `baterias/avaliar_arena.sh`, `experimentos/scripts/video_partida.sh`
 e os comentários do exportador e da imitação.
 
+## 2026-11-05 — Job 193: com 4 jogadores, o campeão vira o melhor agente; a liga caiu no início
+
+**LAB150.** Depois da falha da GPU do PC `b4` (04/11), o reenvio automático tentou de hora em hora: 8
+jobs (180 a 190) morreram em ~45 s com "CUDA unknown error". Na manhã de 05/11 o laboratório voltou
+com 14 PCs, e o job 193 pegou a 4090 do `b6` às 07h53 (commit `4b20721`). A fila: o 1→1, o 1→4, a liga
+`b3` e as seeds 2 e 3 do PPO padrão (`b1_ref`).
+
+**O que foi rodado.** Dois runs de +100M a partir da receita v2 seed 1 (`b2_tpl_ppo1_v2_s1/final.pt`),
+com 5 updates só do crítico (`baterias/b2b_imitacao.yml`): `b2b_v2_fase2_s1` (1 jogador, 1→1) e
+`b2b_v2_1para4_s1` (4 jogadores, 1→4). Cada um levou ~1h30: 66–68 min de treino a ~25 mil passos/s e
+~21 min de avaliação. Resultados em `runs/b2b_imitacao/` (trazidos por rsync).
+
+**No cuju** (64 partidas por avaliação):
+
+| run | contra a IA, 5M → 100M | contra o template, 5M → pico → 100M |
+|---|---|---|
+| 1→1 | +6,98 → +8,41 | +1,28 → +3,09 (89M) → +2,56 |
+| 1→4 | +2,38 → +7,97 | +1,08 → +4,52 (89M) → +4,06 |
+
+O 1→4 começa pior (ao assumir os 4 jogadores, cai de ~+7 para +2,4 contra a IA) e leva ~60M para
+voltar, mas termina melhor contra o template. Confronto direto no cuju
+(`runs/b2b_imitacao/confronto_1para4_x_fase2.json`): **1→4 × 1→1 = +2,32 (IC 95% +1,79 a +2,85)**,
+91V 13E 24D em 128 partidas. Pela regra da fila (`remoto/lab150/b3_pela_regra.sh`), a liga usa 4 jogadores.
+
+**Na arena** (`bash baterias/avaliar_arena.sh b2b ...`, com o campeão atual e o template; 20 partidas
+por par; `relatorio/arena/b2b/`): os dois passam no `arena.check` (probe 100%, `act` de 0,05 e 0,13 ms)
+e fazem 10V em 10 contra a IA (88–3 e 78–7).
+
+| # | time | rating (IC 95%) | V-E-D |
+|---|---|---|---|
+| 1 | 1→4 (`b2b_v2_1para4_s1`) | **1552** (1470–1669) | 90-3-7 |
+| 2 | 1→1 (`b2b_v2_fase2_s1`) | 1328 (1252–1416) | 69-6-25 |
+| 3 | campeão (receita v2 s1, o `my_team/`) | 1233 (1161–1310) | 60-5-35 |
+| 4 | template | 1131 (1060–1217) | 48-9-43 |
+| 5 | IA (`builtin`) | 645 | |
+| 6 | `random` | 111 | |
+
+Saldo por partida (IC 95% por bootstrap, 20 partidas): o 1→4 vence o 1→1 por +2,85 (+1,70 a +3,95),
+o campeão por **+3,80 (+2,85 a +4,70)** e o template por +2,90 (+1,80 a +3,95). O 1→1 vence o template
+(+2,10) mas só empata com o campeão (+0,70, −0,55 a +1,75).
+
+**O que mostra.** Mais 100M contra a IA quase não melhora o agente de 1 jogador; passar a controlar os
+4 melhora muito, a ponto de o intervalo de rating do 1→4 não encostar no de nenhum outro time. É o
+inverso do que a `b1` mostrou do zero (lá o PPO com 4 jogadores perdia do template): partindo de uma
+política que já sabe jogar (a imitação do template), controlar os 4 vale a pena. Uma seed só.
+
+**A liga caiu no início.** O `b3_liga_s1` morreu no init em 0 min: o `b3_selfplay.yml` foi escrito
+quando o campeão era o v0 e não pedia `obs_versao: 2` ("init com dim_obs=141 mas obs_versao=1"). A fila
+seguiu para o `b1_ref`. Correção: `obs_versao: 2` e `aquecer_critico: 5` (como os controles da `b2b`) no
+YAML (commit `1a5cbee`) e uma linha explícita no `~/fila/fila.txt` do lab (miniatura na CPU passou). A
+liga roda no mesmo job, depois do `b1_ref`; o controle dela é o próprio 1→4 (mesmo ponto de partida e
+orçamento, só contra a IA).
+
+**Decisão (confirmada pelo Fred em 05/11).** Campeão: o 1→4 (`runs/b2b_imitacao/b2b_v2_1para4_s1/final.pt`,
+cópia versionada em `relatorio/dados/b2b_imitacao/campeao_1para4_s1.pt`), que cumpre a regra (vence o
+campeão com IC 95% > 0 e vence o template na arena). Antes de afirmar no relatório que 4 jogadores
+vencem 1, faltam as seeds 2 e 3 do 1→4: entraram na fila do job 193, depois da liga, cada uma partindo
+da seed correspondente da receita v2 (`b2b_v2_1para4_s2` e `_s3`, commit `f7bb688`). No LAB150, o
+`runs/campeao.pt` continua sendo a receita v2 até a liga terminar, porque é o ponto de partida dela e
+do controle.
+
+## 2026-11-05 — O `my_team/` passa a ser o 1→4
+
+**O que mudou.** A submissão passa a ser o 1→4 exportado
+(`python -m treino.exportar relatorio/dados/b2b_imitacao/campeao_1para4_s1.pt --saida my_team --time anticuju`):
+**4 jogadores controlados**, determinístico, com o anticongelamento v2; 1,0 MB. `runs/campeao.pt` no Mac
+também passou a ser ele (a receita v2 ficou em `runs/campeao_v2_s1.pt` e em
+`relatorio/dados/b2_imitacao/campeao_v2_s1.pt`).
+
+`arena.check my_team`: **PASS** (probe 800/800, 11–0 contra `random`, 6–0 contra `builtin`, `act` com
+média de 0,12 ms para os 4 jogadores e máximo de 0,7 ms; o limite é 20 ms de média).
+
+**Vídeos** (`relatorio/video/campeao_1para4_x_template/`, fora do git). Gravadas 12 partidas contra o
+template: **12V em 12, 102–41**. Para ter uma derrota, rejogamos a seed de uma do torneio (template 5–3)
+pela biblioteca da arena (`play_specs(..., seed=)`): sem render, o placar se repetiu (5–3); com o vídeo,
+a partida divergiu, mas ainda foi derrota (5–6).

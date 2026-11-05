@@ -54,9 +54,11 @@ Em uma tabela:
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Desde 04/11, o `my_team/` é um agente treinado:** a receita v2 (imitar o template com a `obs_v2` e
-depois 100M de PPO, 1 jogador) vence o template por **+3,02 ± 0,81 gols por partida** em 60 partidas
-na arena, e as 3 seeds da receita ficam entre +2,6 e +3,0 (`relatorio/arena/campeao/`). A tabela acima
+**Desde 05/11, o `my_team/` é o 1→4:** imitar o template com a `obs_v2`, 100M de PPO controlando 1
+jogador e mais 100M controlando os 4. No torneio da arena ele vence o campeão anterior (a receita v2
+com 1 jogador, no `my_team/` desde 04/11) por **+3,80 gols por partida** e o template por +2,90, com
+rating 1552 contra 1233 e 1131 (`relatorio/arena/b2b/`; uma seed, as outras duas estão na fila do
+LAB150). A receita v2 sozinha já vencia o template por +3,02 ± 0,81 em 60 partidas (`relatorio/arena/campeao/`). A tabela acima
 é da preparação (31/10). Um agente só substitui o `my_team/` quando vence o atual no torneio local. As hipóteses para chegar lá estão nas **baterias** (`baterias/`), que
 vamos rodar nas RTX 4090 do professor.
 

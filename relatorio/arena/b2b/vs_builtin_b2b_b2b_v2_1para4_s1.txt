@@ -1,0 +1,5 @@
+[8/10] builtin 1-10 b2b_b2b_v2_1para4_s1  (seed 1786953587, 3001 steps)
+[9/10] b2b_b2b_v2_1para4_s1 4-0 builtin  (seed 1042354629, 3001 steps)
+[10/10] builtin 1-11 b2b_b2b_v2_1para4_s1  (seed 1416108553, 3001 steps)
+
+b2b_b2b_v2_1para4_s1: 10 W  0 D  0 L   goals 78-7

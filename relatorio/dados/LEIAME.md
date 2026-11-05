@@ -24,9 +24,16 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 
 | Arquivo | Por que está aqui |
 |---|---|
-| `campeao_v2_s1.pt` | **o campeão** (04/11): imitar o template com `obs_v2` + 100M de PPO, 1 jogador, seed 1 (`b2_tpl_ppo1_v2_s1`). Vence o template por +3,02 ± 0,81 em 60 partidas na arena |
+| `campeao_v2_s1.pt` | o campeão de 04/11 (até 05/11 no `my_team/`): imitar o template com `obs_v2` + 100M de PPO, 1 jogador, seed 1 (`b2_tpl_ppo1_v2_s1`). Vence o template por +3,02 ± 0,81 em 60 partidas na arena |
 | `confronto_*.json`, `varredura_v1.json`, `analise_v2.json` | confrontos diretos e baselines de dificuldade no cuju (tabelas da seção 3) |
 | `estatua_e_linha_fundo.json`, `v2_estatua_aleatorio.json` | os testes contra estátuas e time aleatório, e a tática estátua (DIARIO, 03/11) |
+
+## `b2b_imitacao/` (LAB150, 05/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `campeao_1para4_s1.pt` | **o campeão** (05/11, no `my_team/`): o `campeao_v2_s1` + 100M de PPO controlando os 4 jogadores (`b2b_v2_1para4_s1`). Na arena, vence o campeão anterior por +3,80 e o template por +2,90 por partida (20 partidas cada) |
+| `confronto_1para4_x_fase2.json` | o confronto no cuju entre o 1→4 e o 1→1 (+100M com 1 jogador), que decidiu os 4 jogadores da liga |
 
 ## Baterias
 

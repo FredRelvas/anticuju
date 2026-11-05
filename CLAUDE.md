@@ -87,7 +87,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `README.md` | porta de entrada para o grupo (estado, instalação, comandos, regras) |
 | `CLAUDE.md` | este arquivo — contexto completo para o Claude Code |
 | `referencia/` | **local, fora do git**: cópias datadas dos documentos do professor — leitura, não edição (originais: seção 1) |
-| `my_team/` | a pasta de submissão. Desde 04/11, o campeão exportado (receita v2: imitar o template com `obs_v2` + PPO, 1 jogador), que vence o template por ~3 gols por partida na arena |
+| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4), que vence o campeão anterior por +3,8 e o template por +2,9 gols por partida na arena |
 | `experimentos/adversarios/` | adversários de teste para a arena: o `template/` do professor (a submissão até 04/11, hoje o adversário de referência) e a `estatua/` |
 | `treino/` | o nosso código de treino sobre o cuju: `ppo.py`, `ambiente.py`, `imitacao.py`, `mundo.py`, `exportar.py`… (`treino/LEIAME.md`) |
 | `configs/cuju/` | configs YAML do treino (CPU e GPU) |
@@ -290,6 +290,9 @@ e já pegou um bug real (DIARIO, 31/10).
   template) está no Google Drive, com link e miniatura no fim do `README.md`.
 - **Partidas da arena não são reprodutíveis** gol a gol: cada uma usa uma seed nova do motor. Jogue
   partidas suficientes para ver tendência — e para o relatório, use os intervalos do `ratings.csv`.
+  A seed fica no `matches.jsonl`, e `arena.match.play_specs(A, B, seed=...)` repete o placar **sem**
+  render; com `video_path` a partida diverge (DIARIO, 05/11). Para gravar um tipo de resultado (uma
+  derrota), rejogue a seed com vídeo e confira o placar.
 
 ### Do cuju e do treino
 
@@ -437,7 +440,9 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
     4V 3E 3D no GRF original. O PPO do zero (A) estacionou abaixo de zero.
   - **O template scripted (até 04/11 o `my_team/`, hoje em `experimentos/adversarios/template/`) vencia
     todos os nossos agentes treinados** (torneio local: 1416 contra 1023 do B). Em 04/11 a receita v2
-    o venceu por +3,02 ± 0,81 em 60 partidas na arena e virou o `my_team/` (DIARIO, 04/11). Em 03/11, o
+    o venceu por +3,02 ± 0,81 em 60 partidas na arena e virou o `my_team/` (DIARIO, 04/11); em 05/11 o
+    1→4 (a mesma receita e mais 100M controlando os 4 jogadores) a venceu por +3,80 e tomou o lugar
+    dela (DIARIO, 05/11). Em 03/11, o
     `b1_agentes1` (1 jogador, 100M passos na GPU) foi o primeiro a empatar com ele: −0,2 ± 0,5 de
     saldo por partida em 46 partidas na arena (DIARIO, 03/11).
   - `obs_v2` (features egocêntricas) melhora o BC do template de 85% para 93% de acerto.
