@@ -50,6 +50,7 @@ procure pela data ou pelo título.
 | 04/11 | O `my_team/` passa a ser o campeão | A submissão deixa de ser o template do professor e passa a ser a receita v2 seed 1 exportada (`team: anticuju`, provisório; 1 jogador; anticongelamento v2). `arena.check my_team`: PASS (probe 100%, 13–0 contra `random`, 5–2 contra `builtin`, `act` de 0,06 ms). O template foi para `experimentos/adversarios/template/`, o adversário de referência dos torneios locais. |
 | 05/11 | Job 193: com 4 jogadores, o campeão vira o melhor agente; a liga caiu no início | O +100M da receita v2 controlando 4 jogadores (1→4) vence o mesmo +100M com 1 (1→1) por +2,32 no cuju e lidera o torneio da arena com folga: rating 1552 (1470–1669), +3,80 por partida contra o campeão e +2,90 contra o template. O 1→1 só empata com o campeão (+0,70, IC cruza o zero). O 1→4 vira o campeão. A liga (`b3`) morreu no init por falta de `obs_versao=2`; corrigida, roda no mesmo job. |
 | 05/11 | O `my_team/` passa a ser o 1→4 | A submissão passa a controlar os 4 jogadores: o 1→4 exportado (`relatorio/dados/b2b_imitacao/campeao_1para4_s1.pt`). `arena.check my_team`: PASS (probe 800/800, 11–0 contra `random`, 6–0 contra `builtin`, `act` de 0,12 ms). |
+| 05/11 | Varredura de dificuldade: o enxame do 1→4 sofre mais contra a IA forte | Contra a IA 1,0, o 1→4 e o 1→1 empatam no saldo (+2,75 ± 0,47 e +2,91 ± 0,44), mas o 1→4 sofre 50% mais gols (1,36 contra 0,92); a vantagem de +2,85 dele sobre o 1→1 na arena não aparece aqui. Todos os da receita v2 vencem a IA 1,0; o `b1_gamma997` (4 jogadores do zero) empata. |
 <!-- /indice -->
 
 <details>
@@ -1413,3 +1414,41 @@ média de 0,12 ms para os 4 jogadores e máximo de 0,7 ms; o limite é 20 ms de 
 template: **12V em 12, 102–41**. Para ter uma derrota, rejogamos a seed de uma do torneio (template 5–3)
 pela biblioteca da arena (`play_specs(..., seed=)`): sem render, o placar se repetiu (5–3); com o vídeo,
 a partida divergiu, mas ainda foi derrota (5–6).
+
+## 2026-11-05 — Varredura de dificuldade: o enxame do 1→4 sofre mais contra a IA forte
+
+**Motivo.** Nos vídeos do 1→4 contra o template, o Fred viu os 4 jogadores correndo juntos atrás da
+bola e o time com dificuldade para voltar nos contra-ataques; a hipótese dele é que um adversário que
+toque a bola puna esse enxame. As métricas confirmam o enxame: contra o template, 3 ou mais dos nossos
+ficam a menos de 10 m da bola em 50% do tempo (11% no 1→1), e o zagueiro (j4) sobe de x = −0,18 para
+−0,01 (a amplitude entre os papéis cai de 0,15 para 0,09: os 4 fazem a mesma coisa). O adversário mais
+forte que temos à mão é a IA do jogo em dificuldade alta.
+
+**O que foi rodado.** No Mac, `python -m treino.avaliacao <pt> --partidas 64 --parado-max 30
+--parado-modo template --dificuldade 0.05 0.3 0.6 0.95 1.0` (a dificuldade é a do time adversário; os
+nossos jogadores de IA ficam em 0,05, como no torneio), para o 1→4, o 1→1, o campeão anterior (receita
+v2 s1) e o `b1_gamma997` (4 jogadores do zero). ~5 min, os 4 em paralelo. Resultados em
+`relatorio/dados/b2b_imitacao/varredura_*.json`.
+
+| IA adversária | 1→4 | 1→1 | receita v2 s1 | `b1_gamma997` |
+|---|---|---|---|---|
+| 0,05 | +7,95 (8,52–0,56) | +8,41 (8,88–0,47) | +7,50 | +2,97 |
+| 0,3 | +5,36 (6,19–0,83) | +6,19 (6,72–0,53) | +5,73 | +1,34 |
+| 0,6 | +5,16 (6,17–1,02) | +5,91 (6,72–0,81) | +5,08 | −0,05 |
+| 0,95 | +3,05 (4,23–1,19) | +3,28 (4,03–0,75) | +1,78 | −0,16 |
+| 1,0 | **+2,75 ± 0,47** (4,11–1,36), 58V 2E 4D | **+2,91 ± 0,44** (3,83–0,92), 59V 3E 2D | +1,41 ± 0,40 | −0,03 ± 0,42 |
+
+Saldo por partida (gols pró–contra), 64 partidas por ponto; ± é o IC 95%.
+
+**O que mostra.** A hipótese se confirma em parte: contra a IA forte, o 1→4 sofre **~50% mais gols**
+que o 1→1 (1,19 contra 0,75 em 0,95; 1,36 contra 0,92 em 1,0; em 0,05 a diferença é só 0,09), e perde
+4 partidas contra 2. Ele compensa marcando mais, e o saldo empata. Ou seja, a vantagem de +2,85 do 1→4
+sobre o 1→1 na arena é contra adversários parecidos com os nossos (que correm para a bola), não contra
+um time melhor. O enxame se mantém em todas as dificuldades (28–33%). Os dois +100M melhoram muito o
+campeão anterior contra a IA forte (+1,41 → +2,75 / +2,91). O `b1_gamma997` (4 jogadores do zero) é o
+oposto do enxame (0,03): o zagueiro fica em x = +0,30, e ele empata com a IA a partir de 0,6.
+
+**Decisão.** O 1→4 continua campeão (vence o 1→1, o campeão anterior e o template na arena, e empata
+com o 1→1 contra a IA forte). O teste da defesa é a liga, que treina contra adversários que
+contra-atacam (25% template, 40% self-play). Se ela não ensinar a voltar, o caminho é a `obs_v3`
+(companheiros relativos) e a `b6` (papéis).
