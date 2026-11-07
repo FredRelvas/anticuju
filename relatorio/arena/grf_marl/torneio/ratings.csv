@@ -1,0 +1,15 @@
+name,rating,low,high
+grf_GKBug_v0,1301.0,1237.2,1367.6
+grf_GKBug_v1,1255.6,1193.2,1320.6
+grf_GKBug_v3,1171.6,1106.0,1239.1
+grf_PassingMain_v2,1154.6,1102.5,1212.2
+grf_defense_v3,1151.2,1098.5,1205.7
+grf_3-1_LongPass,1131.3,1091.3,1183.4
+grf_GKBug_v2,1095.5,1038.5,1160.3
+b2b_b3_liga_s1,964.4,917.2,1015.4
+grf_PassingMain_v1,948.0,889.4,1000.8
+template-scripted,876.7,799.1,939.8
+b2b_b2b_v2_1para4_s3,847.9,786.4,905.5
+grf_3-1_formation,836.8,758.0,902.7
+[builtin],813.8,753.4,876.9
+[random],451.6,314.0,520.9

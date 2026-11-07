@@ -1,0 +1,24 @@
+bateria: b3c_espelho
+descricao: >
+  O espelho de cima para baixo no treino (07/11). Espelhada (y -> -y), a s3 cai de +5,39 para -0,59
+  contra a IA 1,0 no cuju e de +9,47 para +0,30 contra o builtin na arena; contra o template não muda
+  (DIARIO, 07/11). Ela ataca 97% pelo lado de baixo, onde a formação da IA (GK, RM, CF, LB, CB) deixa um
+  defensor só: decorou um flanco desse adversário. Com frac_espelho 0,5, metade das partidas é o mundo
+  refletido (o nosso time vê o campo espelhado e a ação volta espelhada), onde o buraco da IA está do
+  outro lado: a rede tem de achar o lado fraco olhando a defesa. Mesmo ponto de partida (1->4 s3),
+  orçamento e adversários dos braços da b3b_adversarios, que servem de controle: b3c_espelho x
+  b3b_controle (só a IA 0,05) e b3c_espelho_ia_dificil x b3b_ia_dificil. Critério: o pior dos dois
+  lados contra a IA 1,0 (varredura no Mac com e sem --espelho) sobe, sem perder para a s3 nem para o
+  template na arena. ~1,2 h por run numa 4090.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b3c_espelho
+    hipotese: "Metade das partidas espelhadas, só contra a IA 0,05 (o par do b3b_controle)."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          frac_espelho: 0.5}
+  - nome: b3c_espelho_ia_dificil
+    hipotese: "Metade das partidas espelhadas, contra a IA em 4 dificuldades (o par do b3b_ia_dificil)."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          frac_espelho: 0.5, dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}

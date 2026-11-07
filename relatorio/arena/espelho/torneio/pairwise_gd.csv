@@ -1,0 +1,6 @@
+row_vs_col,[builtin],[random],b2b_b2b_v2_1para4_s3,espelho_s3,template-scripted
+[builtin],,2.6,-9.47,-0.3,-2.4
+[random],-2.6,,-10.7,-10.45,-7.45
+b2b_b2b_v2_1para4_s3,9.47,10.7,,0.28,3.52
+espelho_s3,0.3,10.45,-0.28,,4.03
+template-scripted,2.4,7.45,-3.52,-4.03,

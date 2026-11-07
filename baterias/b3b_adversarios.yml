@@ -31,3 +31,20 @@ runs:
     set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
           frac_selfplay: 0.2, frac_template: 0.15, frac_estatua: 0.05, frac_aleatorio: 0.05, pool_p_ultimo: 0.3,
           dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}
+  # --- 07/11, noite: seeds 2 dos 3 braços (mesmo ponto de partida, a s3; muda só a seed do PPO), para a
+  # regra das seeds. Na fila do job 219, logo depois das seeds 1.
+  - nome: b3b_controle_s2
+    hipotese: "Seed 2 do controle (só a IA 0,05)."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 2, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  - nome: b3b_ia_dificil_s2
+    hipotese: "Seed 2 da IA difícil (0,05/0,3/0,6/1,0 no mesmo lote)."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 2, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}
+  - nome: b3b_liga_equilibrada_s2
+    hipotese: "Seed 2 da liga equilibrada."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 2, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          frac_selfplay: 0.2, frac_template: 0.15, frac_estatua: 0.05, frac_aleatorio: 0.05, pool_p_ultimo: 0.3,
+          dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}

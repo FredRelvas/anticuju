@@ -19,6 +19,7 @@ import torch
 import cuju
 
 from treino.features import obs_torch, VERSAO_POR_DIM
+from treino.espelho import espelhar_obs, ACAO_ESPELHO
 
 
 @dataclass
@@ -48,6 +49,9 @@ class ConfigAmbiente:
     dificuldade_ia: float | list | None = None   # None = a do cenário (0,05 em 5_vs_5); lista = mistura no lote
     action_set: str = "default"
     obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141)
+    frac_espelho: float = 0.0             # fração das partidas (de todos os tipos) em que o NOSSO time vê o campo
+                                          # espelhado de cima para baixo e a ação volta espelhada: o mundo
+                                          # refletido, de graça. Sem isto a s3 decorou um flanco da IA (DIARIO, 07/11)
     recompensa: ConfigRecompensa = field(default_factory=ConfigRecompensa)
 
 
@@ -114,12 +118,19 @@ class Ambiente:
         self.partidas = []              # (gols_pro, gols_contra, selfplay?) das partidas encerradas
         self._obs_esq = None
         self._obs_dir = None
+        # espelho: espalhado pelo lote (não em bloco), para cair em todos os tipos de adversário
+        i = torch.arange(E, device=self.dev, dtype=torch.float64)
+        self.espelho = (torch.floor((i + 1) * cfg.frac_espelho) > torch.floor(i * cfg.frac_espelho))
+        self.n_espelho = int(self.espelho.sum())
+        self._acao_espelho = torch.tensor(ACAO_ESPELHO, dtype=torch.int32, device=self.dev)
 
     # -- observações ------------------------------------------------------------------------
     def _obs(self, simple, raw):
         f = obs_torch(simple, raw, self.cfg.obs_versao)
         A = self.A
         self._obs_esq = f[:, :A]
+        if self.n_espelho:
+            self._obs_esq = torch.where(self.espelho[:, None, None], espelhar_obs(f[:, :A]), f[:, :A])
         self._obs_dir = f[:, A:2 * A] if self.b.agents >= 2 * A else None
         self._raw = raw
         self._simple = simple          # buffers do cuju: valem até o próximo b.step (usados antes dele)
@@ -158,7 +169,10 @@ class Ambiente:
     # -- passo ------------------------------------------------------------------------------
     def step(self, acoes_esq: torch.Tensor):
         A = self.A
-        self.acoes[:, :A] = acoes_esq.to(torch.int32)
+        acoes_esq = acoes_esq.to(torch.int32)
+        if self.n_espelho:      # a rede decidiu no mundo espelhado: a ação volta espelhada
+            acoes_esq = torch.where(self.espelho[:, None], self._acao_espelho[acoes_esq.long()], acoes_esq)
+        self.acoes[:, :A] = acoes_esq
         if self.n_selfplay and self._obs_dir is not None:
             if self.adversario is None:
                 adv = torch.zeros((self.E, A), dtype=torch.int32, device=self.dev)
@@ -225,7 +239,8 @@ class Ambiente:
 
     def obs_final(self, info):
         """obs_v1 da última observação de cada partida encerrada (para fim='bootstrap')."""
-        return obs_torch(info["final_observation"], self.b.final_raw(), self.cfg.obs_versao)[:, :self.A]
+        f = obs_torch(info["final_observation"], self.b.final_raw(), self.cfg.obs_versao)[:, :self.A]
+        return torch.where(self.espelho[:, None, None], espelhar_obs(f), f) if self.n_espelho else f
 
     def close(self):
         self.b.close()

@@ -374,11 +374,16 @@ def main():
     p.add_argument("--parado-max", type=int, default=0, help="anticongelamento, como no exportar (0 = desligado)")
     p.add_argument("--parado-modo", choices=["sorteio", "template"], default="sorteio",
                    help="com a bola parada: sortear da rede ou jogar como o template (v2)")
+    p.add_argument("--espelho", action="store_true",
+                   help="o modelo joga com o campo espelhado de cima para baixo (treino/espelho.py)")
     p.add_argument("--dificuldade", type=float, nargs="+", default=None,
                    help="dificuldade da IA do time adversário, de 0 a 1 (padrão: a do cenário, 0,05); os "
                         "nossos jogadores de IA ficam na do cenário. Com vários valores, faz a varredura")
     a = p.parse_args()
     m = carrega(a.modelo)
+    if a.espelho:
+        from treino.espelho import Espelhado
+        m = Espelhado(m)
     ag = a.agentes or agentes_do_treino(a.modelo)
     rede_adv = a.adversario not in (None, "template", "estatua", "aleatorio")
     adv = carrega(a.adversario) if rede_adv else a.adversario

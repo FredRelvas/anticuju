@@ -15,6 +15,8 @@ O que existe além do PPO "de livro", cada coisa ligada por config (default = de
 - `frac_template`: parte do lote contra o agente scriptado do template;
 - `frac_estatua` / `frac_aleatorio`: parte do lote contra um time parado / de ações aleatórias (os
   agentes treinados só contra a IA 0,05 não iam buscar a bola no pé de quem não se mexe; DIARIO, 03/11);
+- `frac_espelho`: parte das partidas em que o nosso time vê o campo espelhado de cima para baixo (a
+  ação volta espelhada): a s3 tinha decorado um flanco da IA (DIARIO, 07/11);
 - `avaliar_contra`: redes de outros runs contra as quais avaliar a cada avaliação;
 - `bateria` / `hipotese`: o que este run testa (o lançador preenche) — vai para meta.json e W&B;
 - `fim`: 'terminal' (relógio no estado, ver ambiente.py) ou 'bootstrap'.
@@ -50,7 +52,7 @@ PADRAO = dict(
     nome="ppo_base", seed=1,
     # ambiente
     agentes=4, n_envs=160, threads=0, device="cpu", frac_selfplay=0.0, frac_template=0.0, frac_estatua=0.0, frac_aleatorio=0.0, dificuldade_ia=None, obs_versao=1,
-    escalonar=True,
+    frac_espelho=0.0, escalonar=True,
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
     # rede
@@ -158,7 +160,8 @@ def main():
                                   device=cfg["device"], seed=cfg["seed"], frac_selfplay=cfg["frac_selfplay"],
                                   frac_template=cfg["frac_template"], frac_estatua=cfg["frac_estatua"],
                                   frac_aleatorio=cfg["frac_aleatorio"],
-                                  dificuldade_ia=cfg["dificuldade_ia"], obs_versao=cfg["obs_versao"], recompensa=rc))
+                                  dificuldade_ia=cfg["dificuldade_ia"], obs_versao=cfg["obs_versao"],
+                                  frac_espelho=cfg["frac_espelho"], recompensa=rc))
     dev = amb.dev
     if cfg["init"]:
         modelo = carrega(cfg["init"]).to(dev)

@@ -54,6 +54,9 @@ procure pela data ou pelo título.
 | 05/11 | Fim do job 193: a liga vence todos os nossos agentes por ~8 gols, mas quase empata com a IA forte | Na arena, a `b3_liga_s1` faz 20V em 20 contra o 1→4 (+8,00), o template (+9,55) e o campeão anterior (+7,25); rating 1872 contra 1257 do melhor 1→4. Contra a IA 1,0, só +0,66 (o 1→4 seed 3 faz +5,39). O 1→4 se repete nas 3 seeds (template +3,8 a +4,6 no cuju) e a seed 3 é a melhor. PPO padrão (`b1_ref`, 3 seeds): −3,5 a −4,2 contra o template. `my_team` em aberto. |
 | 07/11 | Job 199 (seeds) e o estilo da liga; `b3b_adversarios` preparada | 1→4 com 5 seeds: +4,44 contra o template no cuju (+3,83 a +5,22); 1→1 com 3: +3,35; vence o 1→1 nos 3 pares. A liga joga uma pressão alta em bloco (45% de posse e o adversário fica 2 s com a bola contra o 1→4), que não alcança a IA. Próxima bateria: o melhor 1→4 contra a IA em 4 dificuldades. |
 | 07/11 | Arena e varredura das 5 seeds do 1→4: a s4 lidera a arena, a s3 é a melhor contra a IA forte | Arena: s4 1299, s3 1209 (s4 vence s3 por +1,20, IC +0,25 a +2,05); a s5 vence o template por +4,95 mas perde da s3 e da s4 por 4 a 5,5 gols. Contra a IA 1,0: s3 +5,39, s4 +2,95. Média contra a IA 1,0: 1→4 +4,09 (5 seeds), 1→1 +2,95 (3). O `b3b` segue a partir da s3, e o `my_team/` passa a ser a s3. |
+| 07/11 | Diagnósticos da rede do `my_team`: a 2ª camada do ator está saturada; jogar na direita não é um problema nosso | Ator: 107.027 parâmetros, `act` 0,12 ms (limite 20 ms). 76% das ativações da camada 2 com \|h\| > 0,99 (já 67% na imitação). Na arena, todos os times (até `builtin` e `random`) vão um pouco melhor na esquerda: +0,17 ± 0,16 no geral. |
+| 07/11 | Espelho de cima para baixo: a s3 vence a IA atacando 97% pelo lado de baixo | Espelhada (y → −y), a s3 cai de +9,47 para +0,30 contra o `builtin` na arena e de +5,39 para −0,59 contra a IA 1,0 no cuju. Contra o template não muda (+4,03 contra +3,52). A formação da IA deixa um flanco com um defensor só. |
+| 07/11 | Adversários externos (GRF MARL): os 9 vencem a s3 e a liga | 9 políticas 5 contra 5 pré-treinadas do GRF_MARL, montadas como times da arena (10 partidas por par). A s3 (`my_team/`) fica em 11º de 14 (rating 848) e perde de 8 dos 9, de −0,5 a −8,5 gols por partida. A liga (8ª) também perde de todos. O melhor é o `GKBug_v0` (1301). |
 <!-- /indice -->
 
 <details>
@@ -1580,3 +1583,123 @@ arena ela vence o template por +3,50, o 1→4 s1 (o `my_team/` anterior) por +0,
 +1,60 (20 partidas por par). Exportada de `runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt` (os mesmos pesos
 do torneio), `arena.check` PASS (probe 800/800, 15–1 contra `builtin`, `act` 0,12 ms); cópia em
 `relatorio/dados/b2b_imitacao/campeao_1para4_s3.pt`.
+
+## 2026-11-07 — Diagnósticos da rede do `my_team`: a 2ª camada do ator está saturada; jogar na direita não é um problema nosso
+
+Motivo: ideias da turma (quinta, 05/11) sobre neurônios mortos e sobre jogar "espelhado".
+
+**A rede.** É uma MLP. Ator e crítico são separados, cada um com 2 camadas de 256 (tanh), sobre a
+`obs_v2` (141, normalizada). O ator tem 107.027 parâmetros e é o que vai na submissão. O crítico tem
+102.401 e só existe no treino. No `arena.check` o `act` dos 4 jogadores leva 0,12 ms (máximo 0,4 ms),
+contra o limite de 20 ms de média: a folga é de ~160×.
+
+**Saturação** (tanh não "morre" como ReLU; o equivalente é \|h\| ≈ 1, onde o gradiente 1 − h² some).
+Medida nas 800 observações do probe (2 trechos de partida, amostra pequena):
+
+| checkpoint | ator, camada 2: ativações com \|h\| > 0,99 | gradiente médio que passa (1 − h²) | neurônios saturados > 50% do tempo |
+|---|---|---|---|
+| imitação v2 (`b2_tpl_bc1_v2/bc.pt`) | 67% | 0,13 | 235/256 |
+| 1→4 s3 (`my_team/`) | 76% | 0,09 | 252/256 |
+
+A camada 1 do ator e as duas do crítico estão saudáveis (nenhum neurônio saturado mais de 95% do tempo
+nem constante). A saturação nasce na imitação (99% de acerto empurra os logits) e cresce com o PPO. A
+política funciona (a s3 subiu +100M em cima disso), mas as camadas de baixo do ator recebem ~9% do
+gradiente: é o que a literatura chama de perda de plasticidade (Sokar et al. 2023; Lyle et al. 2023), e
+pesa nas fases longas que vêm (liga, memória).
+
+**Esquerda × direita** (1.560 partidas do torneio de `relatorio/arena/b2b/`). Os nossos 9 agentes vão
+melhor na esquerda: +2,24 contra +1,85, diferença +0,39 ± 0,24. Mas o template, o `builtin` e o
+`random` também (o time da esquerda faz +0,17 ± 0,16 no geral). É do motor ou do sorteio, não da rede.
+
+**Decisão.** Nada muda no `my_team/`. A saturação vira hipótese para o próximo treino longo (medir em
+rollouts de verdade e testar um remédio, como ReLU com LayerNorm ou reinicializar os neurônios
+saturados). O espelho de cima para baixo (y → −y, com as direções das ações trocadas) ainda não foi
+testado.
+
+## 2026-11-07 — Espelho de cima para baixo: a s3 vence a IA atacando 97% pelo lado de baixo
+
+Motivo: a turma comentou que, jogando "espelhado", a rede nem sempre era tão boa quanto parecia. A
+leitura testada: refletir o campo de cima para baixo (y → −y).
+
+**Como.** `teams/espelho_s3` é a s3 (o `my_team/`) com um invólucro. Ele espelha a observação bruta
+(posições, velocidades, bola e `sticky_actions`) e devolve a ação espelhada (cima ↔ baixo). No cuju, é o
+`treino.avaliacao --espelho` (`treino/espelho.py`), que dá as mesmas ações do invólucro em 800/800
+observações do probe. Conferências:
+- espelhar duas vezes dá o original;
+- o template, simétrico por construção, decide igual em 800/800 observações;
+- a s3 decide igual em só 166/400 passos.
+
+| saldo por partida | s3 | s3 espelhada |
+|---|---|---|
+| arena, contra o `builtin` (40 partidas, IC 95%) | **+9,47 ± 0,73** (40V 0E 0D) | **+0,30 ± 0,40** (17V 12E 11D) |
+| arena, contra o template | +3,52 ± 0,79 | +4,03 ± 0,80 |
+| arena, contra o `random` | +10,70 | +10,45 |
+| arena, s3 espelhada contra a s3 | | −0,28 ± 0,74 |
+| cuju, IA 0,05 (64 partidas) | +9,28 | +0,59 |
+| cuju, IA 0,6 | +7,53 | −0,33 |
+| cuju, IA 1,0 | **+5,39** | **−0,59** |
+
+(Arena: `relatorio/arena/espelho/torneio/`. Cuju: `relatorio/dados/b2b_imitacao/varredura_1para4_s3_espelho.json`.)
+
+**Por quê.** Medido em 32 partidas contra a IA 0,05 no cuju, a s3 conduz a bola no terço final 97% do
+tempo pelo lado de baixo (y > 0), e 97% dos gols saem de lá. Espelhada, ataca 96% por cima e faz 60 gols
+em vez de 316. O jogo só deixa de ser simétrico por causa do cenário. A IA de cada time tem GK, RM, CF,
+LB e CB (`5_vs_5.py`: CB a y = +0,1, LB a y = −0,1, RM do lado do CB e CF do lado do LB). Com a
+observação do adversário virada em 180°, o nosso lado de baixo tem o LB e o CF deles. Um centroavante
+não volta para defender, então ali fica um defensor só. Contra o template, que não defende por posição,
+o lado não importa.
+
+**O que mostra.** Todo o saldo da s3 contra a IA, inclusive o +5,39 contra a IA 1,0 que a escolheu
+para o `my_team/`, vem de atacar sempre o mesmo flanco da formação da IA. É uma exploração desse
+adversário, não uma habilidade geral. Times treinados (os das outras equipes) não têm esse buraco fixo.
+
+**Decisão.** O `my_team/` fica: contra o template, que é a referência fora da IA, o espelho não muda
+nada. Hipóteses que saem daqui:
+- **espelhar metade do lote no treino** (data augmentation de graça). No mundo espelhado o buraco da IA
+  muda de lado, então a rede tem de aprender a achar o lado fraco olhando a defesa, em vez de decorar
+  um flanco;
+- **o critério de "robusto contra a IA" tem de incluir o espelho:** a varredura de dificuldade sozinha
+  premia quem decorou o flanco;
+- rodar o espelho na liga e nas outras seeds do 1→4.
+
+## 2026-11-07 — Adversários externos (GRF MARL): os 9 vencem a s3 e a liga
+
+Motivo: a turma conhece as políticas pré-treinadas do GRF_MARL (github.com/jidiai/GRF_MARL), e algumas
+equipes devem usá-las como base. A pergunta: onde estamos contra redes de fora?
+
+**Como.** O `experimentos/adversarios/grf_marl/montar.py` baixa os 9 modelos 5 contra 5 do repositório
+(commit `6cf67a5`) e monta cada um como pasta de submissão em `teams/grf_<nome>/`, fora do git.
+- Os pesos saem do `actor.pt` sem executar o pickle (unpickler restrito).
+- O `agent_grf.py` é o codificador de observação e a máscara de ações deles, copiados para numpy (Apache 2.0).
+- São MLPs ReLU 256-128-64 (128-64 no `defense_v3`), com LayerNorm na entrada.
+- Há dois codificadores: 133 entradas (`3-1_*`, `defense_v3`) e 192 (`GKBug_*`, `PassingMain_*`, com
+  impedimento e estado da partida).
+- Todos controlam 4 jogadores e passam no `arena.check` (sem probe), a ~1 ms por `act`.
+
+Torneio na arena com 10 partidas por par, 910 partidas no total (`relatorio/arena/grf_marl/torneio/`):
+
+| # | time | rating (IC 95%) | saldo da s3 contra ele |
+|---|---|---|---|
+| 1 | `GKBug_v0` | 1301 (1237–1368) | −3,7 |
+| 2 | `GKBug_v1` | 1256 | −3,0 |
+| 3 | `GKBug_v3` | 1172 | −4,1 |
+| 4 | `PassingMain_v2` | 1155 | −4,2 |
+| 5 | `defense_v3` | 1151 | **−8,5** |
+| 6 | `3-1_LongPass` | 1131 | −3,7 |
+| 7 | `GKBug_v2` | 1096 | −1,4 |
+| 8 | liga (`b3_liga_s1`) | 964 | −9,2 |
+| 9 | `PassingMain_v1` | 948 | −1,4 |
+| 10 | template | 877 | +4,6 |
+| 11 | **s3 (`my_team/`)** | **848 (786–906)** | — |
+| 12 | `3-1_formation` | 837 | −0,5 |
+| 13 | `builtin` | 814 | +8,2 |
+
+**O que mostra.** O `my_team/` só vence o template, o `builtin` e o `random`, e perde de todas as redes
+de fora. A liga vai um pouco melhor (8ª), mas também perde dos 9. O nosso rating vinha de uma família
+(os nossos agentes, o template e a IA) que não contém nenhum desses estilos. Junto com o espelho: a
+nossa força era específica dos adversários do treino.
+
+**Decisão.** Os adversários do GRF MARL entram no treino, como pool fixo da liga. O cuju expõe no lote
+todos os campos que o codificador deles usa (papéis, cansaço, cartões, impedimento), então dá para
+portar o codificador para torch. Até lá, eles são a régua da arena: um agente novo só substitui o
+`my_team/` se subir neste torneio.
