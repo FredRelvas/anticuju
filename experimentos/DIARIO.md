@@ -53,6 +53,7 @@ procure pela data ou pelo título.
 | 05/11 | Varredura de dificuldade: o enxame do 1→4 sofre mais contra a IA forte | Contra a IA 1,0, o 1→4 e o 1→1 empatam no saldo (+2,75 ± 0,47 e +2,91 ± 0,44), mas o 1→4 sofre 50% mais gols (1,36 contra 0,92); a vantagem de +2,85 dele sobre o 1→1 na arena não aparece aqui. Todos os da receita v2 vencem a IA 1,0; o `b1_gamma997` (4 jogadores do zero) empata. |
 | 05/11 | Fim do job 193: a liga vence todos os nossos agentes por ~8 gols, mas quase empata com a IA forte | Na arena, a `b3_liga_s1` faz 20V em 20 contra o 1→4 (+8,00), o template (+9,55) e o campeão anterior (+7,25); rating 1872 contra 1257 do melhor 1→4. Contra a IA 1,0, só +0,66 (o 1→4 seed 3 faz +5,39). O 1→4 se repete nas 3 seeds (template +3,8 a +4,6 no cuju) e a seed 3 é a melhor. PPO padrão (`b1_ref`, 3 seeds): −3,5 a −4,2 contra o template. `my_team` em aberto. |
 | 07/11 | Job 199 (seeds) e o estilo da liga; `b3b_adversarios` preparada | 1→4 com 5 seeds: +4,44 contra o template no cuju (+3,83 a +5,22); 1→1 com 3: +3,35; vence o 1→1 nos 3 pares. A liga joga uma pressão alta em bloco (45% de posse e o adversário fica 2 s com a bola contra o 1→4), que não alcança a IA. Próxima bateria: o melhor 1→4 contra a IA em 4 dificuldades. |
+| 07/11 | Arena e varredura das 5 seeds do 1→4: a s4 lidera a arena, a s3 é a melhor contra a IA forte | Arena: s4 1299, s3 1209 (s4 vence s3 por +1,20, IC +0,25 a +2,05); a s5 vence o template por +4,95 mas perde da s3 e da s4 por 4 a 5,5 gols. Contra a IA 1,0: s3 +5,39, s4 +2,95. Média contra a IA 1,0: 1→4 +4,09 (5 seeds), 1→1 +2,95 (3). O `b3b` segue a partir da s3, e o `my_team/` passa a ser a s3. |
 <!-- /indice -->
 
 <details>
@@ -1542,3 +1543,40 @@ controle (só a IA 0,05), IA difícil (0,05 / 0,3 / 0,6 / 1,0 no mesmo lote) e l
 nessas dificuldades, 20% self-play, 15% template, 5% estátuas, 5% aleatório), 100M cada. Miniatura na
 CPU da liga equilibrada passou. Critério: melhorar contra a IA 1,0 sem perder para o ponto de partida na
 arena.
+
+## 2026-11-07 — Arena e varredura das 5 seeds do 1→4: a s4 lidera a arena, a s3 é a melhor contra a IA forte
+
+**O que rodou.** No Mac, o torneio de `relatorio/arena/b2b/` com as seeds 4 e 5 do 1→4 e as 2 e 3 do
+1→1 (840 partidas novas, 20 por par, ~50 min; todos PASS e 10V em 10 contra a IA), e a varredura de
+dificuldade deles (`relatorio/dados/b2b_imitacao/varredura_{1para4_s4,1para4_s5,1para1_s2,1para1_s3}.json`).
+
+| time | rating arena (IC 95%) | IA 0,05 | IA 0,6 | IA 1,0 |
+|---|---|---|---|---|
+| liga | 1944 (1819–2141) | +3,20 | +1,88 | +0,66 |
+| 1→4 s4 | **1299** (1255–1348) | +8,06 | +5,61 | +2,95 |
+| 1→4 s3 | 1209 (1162–1257) | +9,28 | +7,53 | **+5,39** |
+| 1→1 s3 | 1183 | +8,39 | +5,97 | +3,75 |
+| 1→4 s1 (o `my_team/`) | 1175 | +7,95 | +5,16 | +2,75 |
+| 1→1 s2 | 1137 | +8,66 | +5,80 | +2,20 |
+| 1→4 s5 | 1074 | +9,47 | +7,98 | +4,56 |
+| 1→4 s2 | 1056 | +9,12 | +8,02 | +4,80 |
+| 1→1 s1 | 1018 | +8,41 | +5,91 | +2,91 |
+| campeão anterior | 1010 | +7,50 | +5,08 | +1,41 |
+| template | 784 | | | |
+
+Confrontos: a s4 vence a s3 por +1,20 (IC +0,25 a +2,05) e o template por +4,90 (19V 1E). A s5 vence o
+template por +4,95 (20V) mas perde da s3 (−4,05) e da s4 (−5,55): seeds da mesma receita com estilos que
+se anulam. Contra a IA 1,0, a média do 1→4 é +4,09 (5 seeds, +2,75 a +5,39) e a do 1→1 +2,95 (3 seeds).
+
+**O que mostra.** De novo, a ordem na arena (a nossa família) não é a ordem contra a IA: a s4 lidera a
+arena e é das mais fracas contra a IA 1,0; a s3 é a 2ª do 1→4 na arena e a melhor contra a IA. A
+dispersão entre seeds é grande (contra a IA 1,0, de +2,75 a +5,39; dentro do 1→4, confrontos de até 5
+gols): uma seed só não decide nada.
+
+**Decisão.** O `b3b_adversarios` (job 219, esperando PC) segue a partir da s3, a mais robusta contra a
+IA, que é o que a bateria mede. **O `my_team/` passa a ser o 1→4 s3** (decisão do Fred, 07/11): a mais
+robusta contra a IA forte e a 2ª do 1→4 na arena, porque não sabemos como as outras equipes jogam. Na
+arena ela vence o template por +3,50, o 1→4 s1 (o `my_team/` anterior) por +0,85 e a receita v2 s1 por
++1,60 (20 partidas por par). Exportada de `runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt` (os mesmos pesos
+do torneio), `arena.check` PASS (probe 800/800, 15–1 contra `builtin`, `act` 0,12 ms); cópia em
+`relatorio/dados/b2b_imitacao/campeao_1para4_s3.pt`.

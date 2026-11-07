@@ -1,0 +1,5 @@
+[8/10] builtin 0-7 b2b_b2b_v2_fase2_s2  (seed 2095836113, 3001 steps)
+[9/10] b2b_b2b_v2_fase2_s2 4-0 builtin  (seed 1353129260, 3001 steps)
+[10/10] builtin 1-7 b2b_b2b_v2_fase2_s2  (seed 88572939, 3001 steps)
+
+b2b_b2b_v2_fase2_s2: 10 W  0 D  0 L   goals 78-2

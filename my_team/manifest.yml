@@ -3,4 +3,4 @@ members: []
 controlled_players: 4
 deterministic: true
 description: >
-  Imitação do template com obs_v2, 100M de PPO controlando 1 jogador e mais 100M controlando os 4 (cuju); anticongelamento: com a bola parada há 3 s, joga como o template.
+  Imitação do template com obs_v2, 100M de PPO controlando 1 jogador e mais 100M controlando os 4 (cuju), seed 3; anticongelamento: com a bola parada há 3 s, joga como o template.
