@@ -51,6 +51,8 @@ procure pela data ou pelo título.
 | 05/11 | Job 193: com 4 jogadores, o campeão vira o melhor agente; a liga caiu no início | O +100M da receita v2 controlando 4 jogadores (1→4) vence o mesmo +100M com 1 (1→1) por +2,32 no cuju e lidera o torneio da arena com folga: rating 1552 (1470–1669), +3,80 por partida contra o campeão e +2,90 contra o template. O 1→1 só empata com o campeão (+0,70, IC cruza o zero). O 1→4 vira o campeão. A liga (`b3`) morreu no init por falta de `obs_versao=2`; corrigida, roda no mesmo job. |
 | 05/11 | O `my_team/` passa a ser o 1→4 | A submissão passa a controlar os 4 jogadores: o 1→4 exportado (`relatorio/dados/b2b_imitacao/campeao_1para4_s1.pt`). `arena.check my_team`: PASS (probe 800/800, 11–0 contra `random`, 6–0 contra `builtin`, `act` de 0,12 ms). |
 | 05/11 | Varredura de dificuldade: o enxame do 1→4 sofre mais contra a IA forte | Contra a IA 1,0, o 1→4 e o 1→1 empatam no saldo (+2,75 ± 0,47 e +2,91 ± 0,44), mas o 1→4 sofre 50% mais gols (1,36 contra 0,92); a vantagem de +2,85 dele sobre o 1→1 na arena não aparece aqui. Todos os da receita v2 vencem a IA 1,0; o `b1_gamma997` (4 jogadores do zero) empata. |
+| 05/11 | Fim do job 193: a liga vence todos os nossos agentes por ~8 gols, mas quase empata com a IA forte | Na arena, a `b3_liga_s1` faz 20V em 20 contra o 1→4 (+8,00), o template (+9,55) e o campeão anterior (+7,25); rating 1872 contra 1257 do melhor 1→4. Contra a IA 1,0, só +0,66 (o 1→4 seed 3 faz +5,39). O 1→4 se repete nas 3 seeds (template +3,8 a +4,6 no cuju) e a seed 3 é a melhor. PPO padrão (`b1_ref`, 3 seeds): −3,5 a −4,2 contra o template. `my_team` em aberto. |
+| 07/11 | Job 199 (seeds) e o estilo da liga; `b3b_adversarios` preparada | 1→4 com 5 seeds: +4,44 contra o template no cuju (+3,83 a +5,22); 1→1 com 3: +3,35; vence o 1→1 nos 3 pares. A liga joga uma pressão alta em bloco (45% de posse e o adversário fica 2 s com a bola contra o 1→4), que não alcança a IA. Próxima bateria: o melhor 1→4 contra a IA em 4 dificuldades. |
 <!-- /indice -->
 
 <details>
@@ -1452,3 +1454,91 @@ oposto do enxame (0,03): o zagueiro fica em x = +0,30, e ele empata com a IA a p
 com o 1→1 contra a IA forte). O teste da defesa é a liga, que treina contra adversários que
 contra-atacam (25% template, 40% self-play). Se ela não ensinar a voltar, o caminho é a `obs_v3`
 (companheiros relativos) e a `b6` (papéis).
+
+## 2026-11-05 — Fim do job 193: a liga vence todos os nossos agentes por ~8 gols, mas quase empata com a IA forte
+
+**O que rodou.** O job 193 terminou às 19h10 (11h20 no PC `b6`), todos os runs `ok`: as seeds 2 e 3
+do PPO padrão (`b1_ref`, 94 min cada), a liga `b3_liga_s1` (103 min, 22,8 mil passos/s) e as seeds 2 e
+3 do 1→4 (95 min cada). Trazidos por rsync. No Mac, o torneio de `relatorio/arena/b2b/` foi retomado com
+os 3 times novos (420 partidas novas, 20 por par, ~20 min), e a varredura de dificuldade rodou para eles
+(`relatorio/dados/b2b_imitacao/varredura_{liga,1para4_s2,1para4_s3}.json`).
+
+**No cuju (última avaliação, 64 partidas):**
+
+| run | contra a IA 0,05 | contra o template | enxame |
+|---|---|---|---|
+| 1→4 s1 / s2 / s3 | +7,97 / +9,12 / +9,28 | +4,06 / +3,83 / +4,62 | 0,33 / 0,31 / 0,31 |
+| liga | +3,20 | **+9,19** | 0,56 |
+| `b1_ref` s1 / s2 / s3 (PPO padrão) | — / +0,77 / +0,53 | — / −3,53 / −4,20 | 0,03 |
+
+As 3 seeds do 1→4 ficam a 0,79 gol uma da outra contra o template: acima de ~0,5, a regra das seeds
+pede a 4ª e a 5ª (job 199).
+
+**Na arena** (Bradley–Terry, IC 95%; 20 partidas por par):
+
+| # | time | rating |
+|---|---|---|
+| 1 | **liga** | **1872** (1726–2093) |
+| 2 | 1→4 s3 | 1257 (1192–1331) |
+| 3 | 1→4 s1 (o `my_team/`) | 1214 (1152–1281) |
+| 4 | 1→4 s2 | 1149 (1085–1217) |
+| 5 | 1→1 | 1118 |
+| 6 | campeão anterior (receita v2 s1) | 1103 |
+| 7 | template | 901 |
+
+A liga vence **todas** as 20 partidas contra o 1→4 s1 (+8,00, IC +6,90 a +9,15), o template (+9,55) e
+o campeão anterior (+7,25). Entre as seeds do 1→4, a s1 perde das outras duas (−1,00 contra a s2 e −0,85
+contra a s3; os dois IC encostam no zero).
+
+**Contra a IA do jogo** (saldo por partida, 64 partidas):
+
+| IA adversária | liga | 1→4 s1 | 1→4 s2 | 1→4 s3 | 1→1 s1 |
+|---|---|---|---|---|---|
+| 0,05 | +3,20 (3,7–0,48) | +7,95 | +9,12 | +9,28 | +8,41 |
+| 0,6 | +1,88 | +5,16 | +8,02 | +7,53 | +5,91 |
+| 1,0 | **+0,66** (1,4–0,70) | +2,75 (4,1–1,36) | +4,80 (5,5–0,70) | **+5,39** (6,3–0,94) | +2,91 |
+
+**O que mostra.** A liga é o caso mais forte de não transitividade até aqui: massacra todos os times da
+nossa família (os agentes que correm para a bola e o template, que ela enfrentou no treino), mas contra
+a IA forte quase empata, porque marca pouco (1,4 gol). Sofre pouco (0,70, metade do 1→4 s1), mas o
+enxame ficou ainda maior (54–56% em todas as dificuldades). Ou seja, ela aprendeu a vencer o nosso estilo
+de jogo, não a jogar melhor em geral. O torneio de verdade é contra times de outras equipes, que não
+sabemos de que família são. O 1→4 s3 é o mais equilibrado: 2º na arena e o melhor contra a IA em todas
+as dificuldades. O PPO padrão (`b1_ref`), agora com 3 seeds, perde do template por 3,5 a 4,2 gols.
+
+**Decisão (pendente com o Fred).** O `my_team/` continua o 1→4 s1 por enquanto. As candidatas são a liga
+(domina a nossa família) e o 1→4 s3 (o mais robusto contra a IA). O job 199 (1→1 s2/s3 e as seeds 4 e 5
+da receita) segue no lab.
+
+## 2026-11-07 — Job 199 (seeds) e o estilo da liga; `b3b_adversarios` preparada
+
+**Job 199** (05/11 19h45 a 06/11 04h55, PC `e6`, todos `ok`, 91–94 min por run; YAML em
+`baterias/b2b_imitacao.yml`): as seeds 2 e 3 do 1→1 e a receita inteira com as seeds 4 e 5 (fase 1 com
+1 jogador e o 1→4 a partir dela). Contra o template, no cuju (última avaliação):
+
+| receita | s1 | s2 | s3 | s4 | s5 | média |
+|---|---|---|---|---|---|---|
+| receita v2 (fase 1, 1 jogador) | +2,31 | +2,23 | +2,70 | +2,66 | +2,91 | +2,56 |
+| 1→1 (+100M com 1) | +2,56 | +3,31 | +4,19 | | | +3,35 |
+| 1→4 (+100M com 4) | +4,06 | +3,83 | +4,62 | +5,22 | +4,45 | **+4,44** |
+
+O 1→4 vence o 1→1 nos 3 pares de seeds (+1,50, +0,52, +0,43). Contra a IA 0,05, o 1→4 fica entre +7,97
+e +9,44. A arena e a varredura das seeds novas estão rodando no Mac.
+
+**O estilo da liga.** Confronto no cuju contra o 1→4 s1 (`relatorio/dados/b2b_imitacao/confronto_liga_x_1para4_s1.json`):
++7,39 (IC +6,93 a +7,85), 128V em 128. Métricas do confronto (liga × 1→4): posse 45% × 19%; posse média
+5,1 s × 2,2 s; com a bola no pé do adversário, um jogador da liga a < 2 m em 48% do tempo (× 17%); 3,0
+jogadores perto da bola (× 2,1), 6,6 m entre companheiros; os 4 jogadores em x = +0,05 a +0,08 (o 1→4 em
+−0,06 a −0,10); 87 chutes por partida × 5,7. Ações na arena: mais "para a frente" (30,6% × 22,5%), sprint
+(3,7% × 0) e menos chutão (passe longo 1,7% × 7,0%; alto 1,0% × 3,9%). É uma **pressão alta em bloco**:
+sobe compacta, cerca o dono da bola e fica com ela. Contra a IA não funciona: a IA espalha os jogadores
+(20 m entre eles) e segura a bola ~12 s, a liga só chega a < 2 m em 8% das posses dela, tem 27% da posse
+e marca 3,7. Ela aprendeu a vencer a nossa família, não a jogar melhor em geral (leitura do Fred).
+Vídeos da liga contra o 1→4 em `relatorio/video/liga_x_1para4_s1/` (fora do git).
+
+**Decisão.** Treinar contra a própria família especializa. Próxima bateria, só de configuração:
+`baterias/b3b_adversarios.yml`, a partir do 1→4 s3 (o melhor na arena e contra a IA 1,0 até aqui):
+controle (só a IA 0,05), IA difícil (0,05 / 0,3 / 0,6 / 1,0 no mesmo lote) e liga equilibrada (55% IA
+nessas dificuldades, 20% self-play, 15% template, 5% estátuas, 5% aleatório), 100M cada. Miniatura na
+CPU da liga equilibrada passou. Critério: melhorar contra a IA 1,0 sem perder para o ponto de partida na
+arena.

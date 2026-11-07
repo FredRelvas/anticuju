@@ -16,6 +16,7 @@ O código é o mesmo do Mac (`treino/`). Só muda `device: cuda` e o tamanho do 
 | `b1c_um_jogador` | 1 ou 4 jogadores com o mesmo treino (1→1, 1→4, 4→4, 200M cada); o que melhora o de 1 (seeds, template, 2 jogadores, γ) | 8 | 100M | b1 | **campeão** → `runs/campeao.pt` |
 | `b2_imitacao` | Imitar o template (1 jogador, obs v1 e v2) e partir dele no PPO ajuda? (imitar a IA e o template com 4: `adiadas/`) | 2 CPU + 2 | 100M | — (paralelo a b1c) | se BC+PPO > `b1_agentes1`, vira candidato a campeão |
 | `b3_selfplay` | Contra quem treinar: continuar contra a IA 0,05 (controle) ou a liga (self-play + template + IA)? (5 variações em `adiadas/`) | 2 | 100–200M (pela curva do `b1c_1para1`) | campeão | o vencedor do **torneio entre snapshots** (não a recompensa) |
+| `b3b_adversarios` | Depois da liga (07/11): a IA em 4 dificuldades (e uma liga com pouco self-play) melhora o time em geral, sem especializar na nossa família? | 3 | 100M | o melhor 1→4 | quem melhorar contra a IA 1,0 sem perder para o ponto de partida na arena |
 | `b4_mundo` | **Adiada** (`adiadas/`). Por que o MPC piorou no Mac: modelo ou valor? (oráculo = simulador como modelo; margem conservadora; modelo residual). Só 4 jogadores: usa o `b1_gamma997`. Pergunta do relatório | 6 CPU | — | b1 | se o oráculo ganhar, investir em modelo melhor (ou destilar); se não, em crítico melhor |
 | `b5_estilos` | **Adiada** (`adiadas/`), volta se a liga da `b3` vencer. Especialistas como sparrings: defensor e atacante (com uma rodada de coevolução) e um principal treinado contra eles, comparado com um controle sem eles | 6 | 100–200M | campeão | o principal, se vencer o controle, o campeão anterior e o template |
 | **gerações** (`geracoes.yml`) | O self-play que "vai sempre melhorando": candidatos a partir do campeão contra todos os campeões anteriores (+ especialistas, template, IA); promove só quem vence o campeão com IC 95% > 0 sem piorar contra os anteriores, o template e a IA | 2 por geração | 50M | campeão; só se a liga da `b3` vencer o controle | um campeão novo por geração; para após 3 gerações sem promoção |
@@ -192,12 +193,37 @@ Só a IA do adversário fica mais forte; os nossos jogadores de IA continuam em 
   (e se cada um está livre de marcação). Combina com a `b6`.
 - **Exploradores (AlphaStar):** agentes treinados só para achar falhas no campeão atual. O pool de
   adversários fixos (`pool_fixos`) e as gerações já dão a estrutura; falta a receita do explorador.
-- **Sorteio de adversários por dificuldade (PFSP):** hoje o pool sorteia por igual. O certo é jogar mais
-  contra quem ainda nos vence.
+- **Sorteio de adversários por dificuldade (PFSP, AlphaStar):** hoje a liga usa frações fixas (40%
+  self-play, 25% template, 25% IA, 5% estátuas, 5% aleatório) e o pool sorteia por igual. Proposta do
+  Fred (05/11): sortear cada adversário com peso **(1 − p)^k, k = 3**, em que p é a nossa taxa de vitória
+  contra ele (empate = 0,5). Assim, joga-se mais contra quem ainda nos vence. Motivo observado: a
+  `b3_liga_s1` faz +8,6 contra o template, que ocupou 25% do treino, mas só +3,6 contra a IA (DIARIO, 05/11).
+  Notas para implementar:
+  - p vem dos resultados das próprias partidas de treino (média móvel por adversário), sem custo extra;
+  - um **piso** por adversário (ex.: 5%), porque com p ≈ 1 o peso vai a zero e o time esquece como vencer a IA;
+  - no cuju, o tipo de adversário é fixo por ambiente do lote (bundles diferentes), então as frações
+    teriam de ser refeitas a cada N updates. Dentro do pool de snapshots, dá para sortear a cada partida;
+  - k entra como hiperparâmetro (k = 3 de partida); comparar com as frações fixas da `b3_liga_s1` no
+    mesmo orçamento;
+  - **risco de ciclo** (Fred, 05/11): a rede vira especialista contra quem está sendo sorteado, esquece
+    os outros, e o sorteio fica oscilando. Já vimos não transitividade (DIARIO, 03/11). Defesas: o piso;
+    p com média lenta e frações refeitas com pouca frequência; todos os snapshots antigos no pool, não só
+    os recentes; só metade do lote por PFSP e a outra metade com frações fixas (como a liga do
+    AlphaStar); e, como alarme, as curvas de avaliação por adversário (IA, template, estátuas,
+    snapshots): uma subindo enquanto outra cai é o ciclo. O portão das gerações (não perder para nenhum
+    campeão anterior) pega o esquecimento antes da promoção.
 - **Crítico centralizado (MAPPO) e recompensa de time:** hoje cada agente tem seu valor (IPPO). Como a
   `simple115v2` já vê o campo inteiro, a diferença deve ser pequena, mas é barata de testar.
 - **Memória (LSTM ou pilha de 4 observações):** o GRF tem inércia e animações que a observação de um
-  passo não mostra.
+  passo não mostra. Notas de 05/11:
+  - a pilha é o caminho barato: os quadros anteriores entram como entradas novas com peso zero, então a
+    rede começa jogando igual ao campeão (mesmo truque de uma `obs_v3`);
+  - a LSTM pede PPO com sequências (o estado oculto guardado no rollout) e, na submissão, estado entre
+    chamadas do `act` (zerado no `reset`); conferir se o probe do verificador reproduz um agente com
+    memória.
+- **Política por entidades (atenção sobre jogadores e bola):** em vez de um vetor fixo, cada jogador e a
+  bola viram um "token", e a rede aprende as relações (quem está mais perto, quem está livre). É a
+  arquitetura que mais combina com o problema do enxame; combina com a `b6` e a `obs_v3`.
 - **Destilar o MPC-oráculo na política (iteração de especialista, estilo AlphaZero). É a de maior
   valor esperado.** No Mac, o MPC com o simulador como modelo (H=16) levou a política B de +0,56 para
   +1,06 nas mesmas 32 partidas. O oráculo não cabe na arena (22–37 ms por decisão, e a arena não tem o

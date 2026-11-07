@@ -34,7 +34,7 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 |---|---|
 | `campeao_1para4_s1.pt` | **o campeão** (05/11, no `my_team/`): o `campeao_v2_s1` + 100M de PPO controlando os 4 jogadores (`b2b_v2_1para4_s1`). Na arena, vence o campeão anterior por +3,80 e o template por +2,90 por partida (20 partidas cada) |
 | `confronto_1para4_x_fase2.json` | o confronto no cuju entre o 1→4 e o 1→1 (+100M com 1 jogador), que decidiu os 4 jogadores da liga |
-| `varredura_*.json` | baselines de dificuldade (IA de 0,05 a 1,0, 64 partidas por ponto) do 1→4, do 1→1, da receita v2 s1 e do `b1_gamma997` (DIARIO, 05/11) |
+| `varredura_*.json` | baselines de dificuldade (IA de 0,05 a 1,0, 64 partidas por ponto) das 3 seeds do 1→4, do 1→1, da liga, da receita v2 s1 e do `b1_gamma997` (DIARIO, 05/11) |
 
 ## Baterias
 

@@ -1,0 +1,33 @@
+bateria: b3b_adversarios
+descricao: >
+  Contra quem treinar, depois da liga (07/11). A b3_liga_s1 venceu todos os nossos agentes na arena
+  (20V em 20, +8 contra o 1->4), mas contra a IA 1,0 fez só +0,66 (o 1->4 s3 faz +5,39): aprendeu uma
+  pressão alta em bloco que destrói times que conduzem a bola sozinhos (a nossa família e o template), e
+  não alcança a IA, que espalha os jogadores e segura a bola (DIARIO, 05/11 e 07/11). Treinar contra a
+  própria família especializa. A pergunta: a partir do melhor 1->4, adversários de OUTRO estilo (a IA
+  em dificuldades variadas, de graça) melhoram o time em geral? Três braços, mesmo ponto de partida e
+  orçamento: o controle (só a IA 0,05), a IA difícil (0,05 / 0,3 / 0,6 / 1,0 no mesmo lote) e a liga
+  equilibrada (metade IA nessas dificuldades, pouco self-play). Critério: melhorar contra a IA 1,0 (a
+  varredura de dificuldade no Mac) sem perder para o ponto de partida na arena. 5 updates só do crítico,
+  porque os adversários mudam. ~1,5 h por run numa 4090 (~4,5 h os três).
+  O init é a seed 3 do 1->4 (a melhor na arena e contra a IA 1,0 até 07/11). Se a arena das seeds 4 e 5
+  apontar outra, troque na linha da fila: --set init=runs/b2b_imitacao/b2b_v2_1para4_sN/final.pt.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b3b_controle
+    hipotese: "Controle: +100M só contra a IA 0,05, a partir do melhor 1->4."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  - nome: b3b_ia_dificil
+    hipotese: "IA em 4 dificuldades no mesmo lote (0,05/0,3/0,6/1,0): um adversário de outro estilo, e melhor, sem self-play."
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}
+  - nome: b3b_liga_equilibrada
+    hipotese: >
+      Liga sem o excesso da própria família: 20% self-play (pool de snapshots), 15% template, 5% estátuas,
+      5% aleatório e 55% IA em 4 dificuldades (0,05/0,3/0,6/1,0).
+    requer: [runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt]
+    set: {seed: 1, init: runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5,
+          frac_selfplay: 0.2, frac_template: 0.15, frac_estatua: 0.05, frac_aleatorio: 0.05, pool_p_ultimo: 0.3,
+          dificuldade_ia: [0.05, 0.3, 0.6, 1.0]}

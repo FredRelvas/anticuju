@@ -50,6 +50,32 @@ runs:
     hipotese: "Seed 3 do 1->4: +100M com 4 jogadores a partir da receita v2 seed 3."
     requer: [runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt]
     set: {seed: 3, init: runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  # --- 05/11, noite: o 1->1 com 3 seeds (a comparação 1 x 4 pareada) e as seeds 4 e 5 da receita inteira
+  # (as 3 do 1->4 ficaram a 0,79 gol uma da outra contra o template no cuju; a regra pede 5 acima de ~0,5)
+  - nome: b2b_v2_fase2_s2
+    hipotese: "Seed 2 do 1->1: +100M com 1 jogador a partir da receita v2 seed 2 (o par do b2b_v2_1para4_s2)."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt]
+    set: {seed: 2, init: runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt, agentes: 1, obs_versao: 2, aquecer_critico: 5}
+  - nome: b2b_v2_fase2_s3
+    hipotese: "Seed 3 do 1->1: +100M com 1 jogador a partir da receita v2 seed 3 (o par do b2b_v2_1para4_s3)."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt]
+    set: {seed: 3, init: runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt, agentes: 1, obs_versao: 2, aquecer_critico: 5}
+  - nome: b2b_ppo_v2_s4
+    hipotese: "Seed 4 da receita v2 (fase 1: PPO de 100M com 1 jogador a partir da imitação v2)."
+    requer: [runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt]
+    set: {seed: 4, init: runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt, agentes: 1, obs_versao: 2, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_ppo_v2_s5
+    hipotese: "Seed 5 da receita v2 (fase 1)."
+    requer: [runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt]
+    set: {seed: 5, init: runs/b2_imitacao/b2_tpl_bc1_v2/bc.pt, agentes: 1, obs_versao: 2, kl_ref: 0.2, kl_passos: 20000000, aquecer_critico: 5}
+  - nome: b2b_v2_1para4_s4
+    hipotese: "Seed 4 do 1->4 (fase 2 a partir do b2b_ppo_v2_s4)."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s4/final.pt]
+    set: {seed: 4, init: runs/b2b_imitacao/b2b_ppo_v2_s4/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
+  - nome: b2b_v2_1para4_s5
+    hipotese: "Seed 5 do 1->4 (fase 2 a partir do b2b_ppo_v2_s5)."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s5/final.pt]
+    set: {seed: 5, init: runs/b2b_imitacao/b2b_ppo_v2_s5/final.pt, agentes: 4, obs_versao: 2, aquecer_critico: 5}
   # --- as mesmas perguntas, se a imitação v1 (obs_v1) vencer
   - nome: b2b_ppo_v1_s2
     hipotese: "Seed 2 do PPO a partir da imitação v1 (mesma receita do b2_tpl_ppo1_s1)."
