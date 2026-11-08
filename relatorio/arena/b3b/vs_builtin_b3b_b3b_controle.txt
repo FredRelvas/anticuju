@@ -1,0 +1,5 @@
+[8/10] builtin 0-15 b3b_b3b_controle  (seed 1603930482, 3001 steps)
+[9/10] b3b_b3b_controle 11-0 builtin  (seed 1375275780, 3001 steps)
+[10/10] builtin 0-12 b3b_b3b_controle  (seed 2049469845, 3001 steps)
+
+b3b_b3b_controle: 10 W  0 D  0 L   goals 118-1

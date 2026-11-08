@@ -5,7 +5,7 @@
 #
 # Versões fixadas em 01/11/2026 a partir do venv onde rodaram os baselines do Mac. O torch do PyPI
 # é a build CPU no macOS e a build com CUDA no Linux (a 4090) — mesma versão, mesmo código.
-cuju==0.1.0
+cuju==0.2.0
 torch==2.15.0
 numpy==2.5.4
 pyyaml==6.0.3

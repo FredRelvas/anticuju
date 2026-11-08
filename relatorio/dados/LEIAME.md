@@ -32,10 +32,16 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 
 | Arquivo | Por que está aqui |
 |---|---|
-| `campeao_1para4_s3.pt` | **o campeão** (07/11, no `my_team/`): o 1→4 seed 3 (`b2b_v2_1para4_s3`), a mais robusta das 5 seeds contra a IA 1,0 (+5,39). Na arena, vence o template por +3,50 e o 1→4 s1 por +0,85 (20 partidas cada) |
+| `campeao_1para4_s3.pt` | o campeão de 07/11 a 08/11: o 1→4 seed 3 (`b2b_v2_1para4_s3`), a mais robusta das 5 seeds contra a IA 1,0 (+5,39). Na arena, vence o template por +3,50 e o 1→4 s1 por +0,85 (20 partidas cada) |
 | `campeao_1para4_s1.pt` | o campeão de 05/11 a 07/11: o `campeao_v2_s1` + 100M de PPO controlando os 4 jogadores (`b2b_v2_1para4_s1`). Na arena, vence o campeão anterior por +3,80 e o template por +2,90 por partida (20 partidas cada) |
 | `confronto_1para4_x_fase2.json` | o confronto no cuju entre o 1→4 e o 1→1 (+100M com 1 jogador), que decidiu os 4 jogadores da liga |
 | `varredura_*.json` | baselines de dificuldade (IA de 0,05 a 1,0, 64 partidas por ponto) das 5 seeds do 1→4, das 3 do 1→1, da liga, da receita v2 s1 e do `b1_gamma997` (DIARIO, 05/11) |
+
+## `b3_selfplay/` (LAB150, 05/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `campeao_liga_s1.pt` | **o campeão** (08/11, no `my_team/`): a liga `b3_liga_s1`, que é a receita v2 s1 mais 100M de liga controlando os 4 jogadores (40% self-play, 25% template, 25% IA, 10% estátuas e aleatório). Na arena, vence a s3 por +8,65 e o template por +9,95 (20 partidas cada). Contra o GRF MARL, é a melhor das nossas: rating 1053, contra 880 da s3 (DIARIO, 07/11) |
 
 ## Baterias
 

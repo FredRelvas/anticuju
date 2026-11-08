@@ -52,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import time
 
 import torch
@@ -112,6 +113,11 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         adversario = PoliticaFixa(adversario, modelo.config["dim_obs"], seed=seed + 1)
         agentes_adv = agentes_adv or 4
     tpl = isinstance(adversario, str) and adversario == "template"
+    from treino.grf_marl import PoliticaGRF
+    grf = isinstance(adversario, PoliticaGRF)
+    if grf:
+        agentes_adv = 4
+        adversario.reiniciar()
     r = 0 if adversario is None else (1 if tpl else (agentes_adv or agentes))
     dif = None if dificuldade_ia is None else [(None, dificuldade_ia)]
     dev = next(modelo.parameters()).device          # avalia no mesmo device da rede (CPU ou GPU)
@@ -152,7 +158,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     eval_mode = modelo.training
     modelo.eval()
     v_mod = VERSAO_POR_DIM[modelo.config["dim_obs"]]
-    v_adv = VERSAO_POR_DIM[adversario.config["dim_obs"]] if (adversario is not None and not tpl) else v_mod
+    v_adv = VERSAO_POR_DIM[adversario.config["dim_obs"]] if (adversario is not None and not tpl and not grf) else v_mod
     # o sorteio do anticongelamento tem gerador próprio, com seed da avaliação: as mesmas partidas a cada
     # vez, como o resto da avaliação (com o gerador global, o saldo mudava entre execuções)
     g_sorteio = torch.Generator(device=dev).manual_seed(seed + 7919) if parado_max else None
@@ -258,6 +264,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
 
         if tpl:
             acoes[:, agentes] = acao_template({k: v[:, agentes:agentes + 1] for k, v in raw.items()})[:, 0].to(torch.int32)
+        elif grf:               # política do GRF MARL: o raw da direita, na visão de cada jogador dela
+            acoes[:, agentes:agentes + 4] = adversario.age({k: v[:, agentes:agentes + 4] for k, v in raw.items()}).to(torch.int32)
         elif adversario is not None:
             fa = f if v_adv == v_mod else obs_torch(simple, raw, v_adv)
             a_adv = adversario.age(fa[:, agentes:], adv_deterministico)
@@ -385,8 +393,13 @@ def main():
         from treino.espelho import Espelhado
         m = Espelhado(m)
     ag = a.agentes or agentes_do_treino(a.modelo)
-    rede_adv = a.adversario not in (None, "template", "estatua", "aleatorio")
-    adv = carrega(a.adversario) if rede_adv else a.adversario
+    grf_adv = a.adversario is not None and os.path.isdir(a.adversario)    # pasta do GRF MARL (teams/grf_*)
+    rede_adv = a.adversario not in (None, "template", "estatua", "aleatorio") and not grf_adv
+    if grf_adv:
+        from treino.grf_marl import PoliticaGRF
+        adv = PoliticaGRF(a.adversario)
+    else:
+        adv = carrega(a.adversario) if rede_adv else a.adversario
     ag_adv = (a.agentes_adv or agentes_do_treino(a.adversario)) if rede_adv else None
     print(f"jogadores: {ag}" + (f" x {ag_adv}" if rede_adv else ""))
     if a.confronto:

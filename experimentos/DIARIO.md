@@ -57,6 +57,8 @@ procure pela data ou pelo título.
 | 07/11 | Diagnósticos da rede do `my_team`: a 2ª camada do ator está saturada; jogar na direita não é um problema nosso | Ator: 107.027 parâmetros, `act` 0,12 ms (limite 20 ms). 76% das ativações da camada 2 com \|h\| > 0,99 (já 67% na imitação). Na arena, todos os times (até `builtin` e `random`) vão um pouco melhor na esquerda: +0,17 ± 0,16 no geral. |
 | 07/11 | Espelho de cima para baixo: a s3 vence a IA atacando 97% pelo lado de baixo | Espelhada (y → −y), a s3 cai de +9,47 para +0,30 contra o `builtin` na arena e de +5,39 para −0,59 contra a IA 1,0 no cuju. Contra o template não muda (+4,03 contra +3,52). A formação da IA deixa um flanco com um defensor só. |
 | 07/11 | Adversários externos (GRF MARL): os 9 vencem a s3 e a liga | 9 políticas 5 contra 5 pré-treinadas do GRF_MARL, montadas como times da arena (10 partidas por par). A s3 (`my_team/`) fica em 11º de 14 (rating 848) e perde de 8 dos 9, de −0,5 a −8,5 gols por partida. A liga (8ª) também perde de todos. O melhor é o `GKBug_v0` (1301). |
+| 07/11 | cuju 0.2.0 e o GRF MARL dentro do treino; `b4_destilacao` preparada | A 0.2.0 dá as mesmas 8 partidas bit a bit que a 0.1.0. Os professores do GRF MARL em torch dão 100% das ações da versão da arena em 48 mil passos. Destilação com DAgger, KL para o professor, GRF MARL como adversário no lote e na avaliação. |
+| 07/11 | `b3b_adversarios` (seed 1): só a liga equilibrada melhora sem perder para o ponto de partida; o ganho contra a IA é o flanco | Contra a IA 1,0: IA difícil +9,38, liga equilibrada +6,19, controle +6,17 (s3 +5,39). Espelhados, os três caem para −0,55 a +0,45. Na arena, a liga equilibrada vence a s3 por +5,50 e o template por +10,35 (rating 1745, 2ª atrás da liga). A IA difícil e o controle perdem da s3. Contra o GRF MARL: liga 1053, liga equilibrada 1014, s3 880. O motivo para preferir a s3 à liga caiu, e o `my_team/` passa a ser a liga (08/11). |
 <!-- /indice -->
 
 <details>
@@ -1703,3 +1705,99 @@ nossa força era específica dos adversários do treino.
 todos os campos que o codificador deles usa (papéis, cansaço, cartões, impedimento), então dá para
 portar o codificador para torch. Até lá, eles são a régua da arena: um agente novo só substitui o
 `my_team/` se subir neste torneio.
+
+## 2026-11-07 — cuju 0.2.0 e o GRF MARL dentro do treino; `b4_destilacao` preparada
+
+**cuju 0.2.0** (lançado hoje): um renderizador 3D no navegador (`cuju render serve`), gravação de partidas
+(`cuju.render.Recorder`) e partidas entre pastas no formato do Kaggle. O changelog diz que, com as
+opções padrão, as saídas são as da 0.1.0 bit a bit. Conferido no Mac: 8 partidas inteiras da s3 contra a
+IA (seed 777) dão os mesmos placares e o mesmo hash de posições e ações nas duas versões. O `cuju.check`
+passa (24/24 na CPU), e o `treino.testes` também. O `requirements-treino.txt` passa a fixar a 0.2.0. O
+LAB150 fica na 0.1.0 até o job 219 acabar (mesmas saídas). Gravações:
+`experimentos/scripts/gravar_partida.py` (a s3 fez 8–1 contra a IA e 1–4 contra o `GKBug_v0`).
+
+**O GRF MARL dentro do treino.**
+- **Em lote:** o `treino/grf_marl.py` é o codificador e a máscara deles em torch, vetorizado. Contra a
+  versão numpy da arena, dá a mesma ação em 100% de 48.016 passos de partidas inteiras, nos três
+  professores (`GKBug_v0`, `PassingMain_v2`, `defense_v3`), com a memória do impedimento.
+- **Como adversário:**
+  - no lote do treino: `frac_grf` + `adversarios_grf`, o lote dividido entre as pastas;
+  - na avaliação: `treino.avaliacao --adversario teams/grf_<nome>`, e `avaliar_grf` no treino, com
+    `criterio_melhor: grf`.
+  - No cuju, a s3 perde do `GKBug_v0` por −4,59 ± 0,64 (32 partidas); na arena foi −3,7 (10 partidas).
+- **Como professor (`professor`, `destilar_passos`):**
+  - a loss é KL(professor ‖ aluno) nos estados que o aluno visita, mais o crítico;
+  - com DAgger: com probabilidade que cai de `dagger_ini` a zero na metade da fase, a partida joga a ação
+    do professor;
+  - nas partidas espelhadas, o alvo é a distribuição do professor refletida;
+  - depois vem o PPO com `kl_prof` decaindo em `kl_prof_passos`.
+
+Miniaturas na CPU, sem W&B: destilação, PPO com KL para o professor e um run com as opções padrão
+(regressão) rodam de ponta a ponta. Em 32 mil passos, o acerto do aluno em partidas novas é de 31–35%,
+jogue o aluno ou o professor. O acerto do log do treino (46%) é medido no próprio lote e sai otimista.
+
+**Decisão.** `baterias/b4_destilacao.yml`: dois alunos, o `GKBug_v0` (bug do goleiro, 1º no torneio) e o
+`PassingMain_v2` (passes, 4º).
+- Fase 1: 50M de destilação, metade das partidas contra os 9 do GRF MARL.
+- Fase 2: 100M de PPO com KL para o professor caindo em 20M, metade espelhada, e a liga com 40% de GRF
+  MARL, 10% de template e a IA em 4 dificuldades.
+- Critério: subir no torneio da arena contra o GRF MARL.
+- Na fila do job 219 depois da `b3c`, com o `montar.py` antes (o lab baixa os pesos).
+
+## 2026-11-07 — `b3b_adversarios` (seed 1): só a liga equilibrada melhora sem perder para o ponto de partida; o ganho contra a IA é o flanco
+
+**O que rodou.** Job 219 no LAB150 (PC c4, RTX 4090), commit `b665371`. São 3 runs de 100M a partir da
+s3 do 1→4 (`baterias/b3b_adversarios.yml`). Cada um levou ~65 min de treino e ~21 min de avaliação,
+a 24,6–25,9 mil passos/s, e terminaram às 18h45, 20h15 e 21h55.
+
+**Como foi medido:**
+- arena no Mac: torneio com 20 partidas por par, contra a s3 (o ponto de partida), a liga `b3_liga_s1`
+  e o template (`relatorio/arena/b3b/`);
+- torneio contra o GRF MARL, 10 partidas por par (`relatorio/arena/grf_marl/`);
+- varredura no cuju, 64 partidas por dificuldade, com e sem espelho
+  (`relatorio/dados/b3b_adversarios/`).
+
+| run | IA 1,0 | IA 1,0 espelhada | rating arena | × s3 | × template | × liga | GRF MARL: rating (saldo × os 9) |
+|---|---|---|---|---|---|---|---|
+| s3 (ponto de partida) | +5,39 | −0,59 | 1202 | — | +4,00 | −8,65 | 880 (−3,39) |
+| controle (IA 0,05) | +6,17 | −0,14 | 1018 | −1,80 | +3,25 | −8,25 | 805 (−3,87) |
+| IA difícil (4 dificuldades) | +9,38 | +0,45 | 1013 | −2,15 | +4,80 | −7,20 | 805 (−3,72) |
+| liga equilibrada | +6,19 | −0,55 | 1745 | +5,50 | +10,35 | −3,50 | 1014 (−2,71) |
+| liga (`b3_liga_s1`) | +0,66 | −0,14 | 2260 | +8,65 | +9,95 | — | 1053 (−1,94) |
+
+**O que os números mostram:**
+- **IA difícil:** foi o maior ganho contra a IA 1,0 (+5,39 → +9,38). Mas perde do ponto de partida na
+  arena (−2,15) e reprova no critério. Espelhada, cai para +0,45: o ganho é o flanco de baixo,
+  aprofundado.
+- **Controle:** também perde da s3 (−1,80). Mais 100M só contra a IA 0,05 não ajudam na arena.
+- **Liga equilibrada:** é a única que passa no critério. Faz +6,19 contra a IA 1,0, vence a s3 por
+  +5,50 e o template por +10,35, e 10 em 10 contra o `builtin`. Perde da liga por −3,50; a s3 perdia
+  por −8,65. O self-play (20%) e o template (15%) no lote seguraram o estilo contra a nossa família.
+- **Espelho:** espelhados, os três caem para perto de zero contra a IA (−0,55 a +0,45), como a s3.
+  Nenhum aprendeu a achar o lado fraco olhando a defesa, e é isso que a `b3c_espelho` testa.
+- **GRF MARL:** o torneio ganhou os 3 braços (17 times, 1360 partidas), e os ratings de todos se mexem um
+  pouco (a s3 foi de 848 para 880).
+  - A liga equilibrada sobe para 9º (1014, IC 968–1066), acima da s3 (880, IC 831–931). É a única das
+    nossas que vence algum deles: o `3-1_formation` por +0,4 e o `PassingMain_v1` por +0,3, empates na
+    prática.
+  - O controle e a IA difícil caem para 805, abaixo do template (831). Treinar só contra a IA piorou
+    contra times de outro estilo.
+  - A liga continua a melhor das nossas contra eles: 1053, −1,94 gol por partida.
+- **Contra os times fracos:** contra `random`, `builtin` e o template, a liga, a liga equilibrada e a s3
+  vencem quase todas as partidas nos dois torneios (a liga empatou 2 de 30 com o `builtin`).
+
+**Isso revê o motivo do `my_team/` de 07/11.** A s3 foi escolhida por ser a mais robusta contra a IA
+forte, porque não sabemos como as outras equipes jogam. Na época, a liga parecia ter aprendido só a
+vencer a nossa família. Os dois apoios caíram:
+- contra a IA 1,0 espelhada, a s3 faz −0,59 e a liga −0,14;
+- contra o GRF MARL, que é de fora da nossa família, a liga é a melhor das nossas (1053 contra 880 da
+  s3), e na arena ela vence a s3 por +8,65.
+
+**Decisão.**
+- **O `my_team/` passa a ser a liga `b3_liga_s1`** (decisão do Fred, 08/11). Ela é a melhor na arena e
+  contra o GRF MARL, e empata com as outras na IA espelhada.
+- Exportada de `runs/b3_selfplay/b3_liga_s1/final.pt`, com os mesmos pesos do torneio.
+- `arena.check` PASS: probe 800/800, 13–0 contra `random`, 6–0 contra `builtin`, `act` 0,12 ms.
+- Cópia em `relatorio/dados/b3_selfplay/campeao_liga_s1.pt`.
+- A IA difícil e o controle saem da corrida. A liga equilibrada fica como candidata: a seed 2 dela e a
+  `b3c` dizem se o espelho a ajuda.

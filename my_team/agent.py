@@ -1,4 +1,4 @@
-"""Agente exportado de runs/b2b_imitacao/b2b_v2_1para4_s3/final.pt. Gerado por treino/exportar.py — não editar à mão."""
+"""Agente exportado de runs/b3_selfplay/b3_liga_s1/final.pt. Gerado por treino/exportar.py — não editar à mão."""
 import os
 
 import numpy as np

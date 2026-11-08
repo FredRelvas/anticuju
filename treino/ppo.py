@@ -52,7 +52,7 @@ PADRAO = dict(
     nome="ppo_base", seed=1,
     # ambiente
     agentes=4, n_envs=160, threads=0, device="cpu", frac_selfplay=0.0, frac_template=0.0, frac_estatua=0.0, frac_aleatorio=0.0, dificuldade_ia=None, obs_versao=1,
-    frac_espelho=0.0, escalonar=True,
+    frac_espelho=0.0, frac_grf=0.0, adversarios_grf=[], escalonar=True,
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
     # rede
@@ -62,13 +62,17 @@ PADRAO = dict(
     epocas=4, minibatches=4, clip=0.2, clip_valor=0.2, ent=0.005, ent_final=None, vf=0.5,
     max_grad=0.5, alvo_kl=None, fim="terminal",
     kl_ref=0.0, kl_passos=0, aquecer_critico=0,
+    # professor do GRF MARL (pasta teams/grf_<nome>): destilação e KL para ele (DIARIO, 07/11)
+    professor=None, destilar_passos=0, dagger_ini=0.5, kl_prof=0.0, kl_prof_passos=0,
     # self-play: snapshots próprios + redes fixas de outros runs
     pool_cada=20, pool_max=20, pool_p_ultimo=0.5,
     pool_fixos=[], pool_p_fixos=0.0,   # .pt de outros runs; prob. de, a cada update, jogar contra um deles
     # avaliação / registro
     avaliar_cada=25, partidas_avaliacao=32, avaliar_template=True, avaliar_contra=[],
+    avaliar_grf=[],                    # pastas teams/grf_<nome>: saldo contra cada uma a cada avaliação
     avaliar_na_cpu=True,               # treino na GPU: a avaliação (lote pequeno) roda numa cópia da rede na CPU
-    criterio_melhor="ia",              # melhor.pt por: "ia" (saldo x IA), "template", ou "soma" (ia + template)
+    criterio_melhor="ia",              # melhor.pt por: "ia" (saldo x IA), "template", "soma" (ia + template) ou
+                                       # "grf" (saldo médio contra os avaliar_grf)
     ckpt_cada=50, torch_threads=0, wandb=False,
     bateria=None, hipotese=None,       # registro: de que bateria é o run e o que ele testa
     limite_minutos=None,
@@ -161,7 +165,8 @@ def main():
                                   frac_template=cfg["frac_template"], frac_estatua=cfg["frac_estatua"],
                                   frac_aleatorio=cfg["frac_aleatorio"],
                                   dificuldade_ia=cfg["dificuldade_ia"], obs_versao=cfg["obs_versao"],
-                                  frac_espelho=cfg["frac_espelho"], recompensa=rc))
+                                  frac_espelho=cfg["frac_espelho"], frac_grf=cfg["frac_grf"],
+                                  adversarios_grf=cfg["adversarios_grf"], recompensa=rc))
     dev = amb.dev
     if cfg["init"]:
         modelo = carrega(cfg["init"]).to(dev)
@@ -175,6 +180,16 @@ def main():
     if modelo.config["dim_obs"] != DIM_POR_VERSAO[cfg["obs_versao"]]:
         raise SystemExit(f"init com dim_obs={modelo.config['dim_obs']} mas obs_versao={cfg['obs_versao']}")
     ref = copy.deepcopy(modelo).requires_grad_(False) if cfg["kl_ref"] > 0 else None
+    # Professor (GRF MARL): nos primeiros `destilar_passos`, a loss é só KL(professor || aluno) nos estados que
+    # o ALUNO visita (DAgger, Ross et al. 2011: com prob. beta_dagger, que cai a zero na metade da fase, a
+    # partida joga a ação do professor), mais o crítico; depois, PPO com `kl_prof` decaindo em `kl_prof_passos`.
+    # Nas partidas espelhadas o alvo é a distribuição do professor no mundo real, refletida para o aluno.
+    prof = None
+    if cfg["professor"]:
+        from treino.grf_marl import PoliticaGRF
+        from treino.espelho import ACAO_ESPELHO
+        prof = PoliticaGRF(cfg["professor"], device=str(dev))
+        perm_esp = torch.tensor(ACAO_ESPELHO, device=dev)
     opt = torch.optim.Adam(modelo.parameters(), lr=cfg["lr"], eps=1e-5)
 
     E, A, T = cfg["n_envs"], cfg["agentes"], cfg["T"]
@@ -192,6 +207,8 @@ def main():
         raise SystemExit("pool_fixos exige frac_selfplay > 0 (é a fração do lote que joga contra redes)")
     contra = [(nome_de(c).split("/")[0], carrega(c).to(dev).eval(), agentes_do_treino(c))   # cada rede com os
               for c in (cfg["avaliar_contra"] or [])]                                       # jogadores do treino dela
+    if cfg["avaliar_grf"]:
+        from treino.grf_marl import PoliticaGRF
 
     u_ini, passos, melhor, t_treino, t_aval_total = 1, 0, -math.inf, 0.0, 0.0
     caminho_ret = os.path.join(pasta, "retomada.pt")
@@ -220,6 +237,7 @@ def main():
     b_rec = torch.zeros((T, E, A), device=dev)
     b_done = torch.zeros((T, E), dtype=torch.uint8, device=dev)
     b_vfin = torch.zeros((T, E, A), device=dev) if cfg["fim"] == "bootstrap" else None
+    b_prof = torch.zeros((T, E, A, 19), device=dev) if prof is not None else None   # log-probs do professor
 
     modo = "a" if retomando else "w"
     f_prog = open(os.path.join(pasta, "progresso.csv"), modo, newline="", encoding="utf-8")
@@ -240,6 +258,7 @@ def main():
     # 5070 Ti, 2/3 do tempo de um run de 100M (DIARIO, 02/11). Na CPU, o lote pequeno é rápido.
     dev_aval = torch.device("cpu") if na_gpu and cfg["avaliar_na_cpu"] else torch.device(dev)
     contra_aval = [(n, copy.deepcopy(m).to(dev_aval), ag) for n, m, ag in contra]
+    grf_aval = [(os.path.basename(p.rstrip("/")), PoliticaGRF(p, device=str(dev_aval))) for p in (cfg["avaliar_grf"] or [])]
 
     def mede_mem():
         nonlocal mem_pico, mem_total, avisou_mem
@@ -262,6 +281,12 @@ def main():
         beta_kl = 0.0
         if ref is not None and cfg["kl_passos"] > 0:
             beta_kl = cfg["kl_ref"] * max(0.0, 1.0 - passos / cfg["kl_passos"])
+        destilando = prof is not None and passos < cfg["destilar_passos"]
+        beta_dagger = (cfg["dagger_ini"] * max(0.0, 1.0 - passos / (0.5 * cfg["destilar_passos"]))
+                       if destilando else 0.0)
+        beta_prof = (cfg["kl_prof"] * max(0.0, 1.0 - passos / cfg["kl_prof_passos"])
+                     if prof is not None and not destilando and cfg["kl_prof_passos"] > 0 else 0.0)
+        usa_prof = destilando or beta_prof > 0
 
         # adversário do self-play: uma rede fixa de outro run (prob. pool_p_fixos) ou um snapshot
         # próprio (o mais recente com prob. pool_p_ultimo, senão um antigo)
@@ -284,8 +309,18 @@ def main():
                 logits, v = modelo(obs)
                 dist = torch.distributions.Categorical(logits=logits)
                 acao = dist.sample()
+                if usa_prof:
+                    lg_p = prof.logits({k: x[:, :A] for k, x in amb._raw.items()})
+                    if amb.n_espelho:       # o aluno vê o mundo espelhado: o alvo também
+                        lg_p = torch.where(amb.espelho[:, None, None], lg_p[..., perm_esp], lg_p)
+                    b_prof[t] = F.log_softmax(lg_p, -1)
+                    if beta_dagger > 0:     # DAgger: parte das partidas joga a ação do professor
+                        joga_prof = torch.rand(E, device=dev) < beta_dagger
+                        acao = torch.where(joga_prof[:, None], lg_p.argmax(-1), acao)
                 b_obs[t] = obs; b_acao[t] = acao; b_logp[t] = dist.log_prob(acao); b_val[t] = v
             obs, r, done, info = amb.step(acao)
+            if usa_prof and bool(done.any()):
+                prof.reiniciar(done.bool())
             b_rec[t] = r; b_done[t] = done
             r_soma += r.sum()
             if b_vfin is not None:
@@ -303,11 +338,13 @@ def main():
         # ---------------- otimização
         modelo.train()
         X = b_obs.reshape(-1, D); Y = b_acao.reshape(-1); LP = b_logp.reshape(-1)
+        LPP = b_prof.reshape(-1, 19) if usa_prof else None
         ADV = vant.reshape(-1); RET = retornos.reshape(-1); VAL = b_val.reshape(-1)
         N = X.shape[0]
         mb = N // cfg["minibatches"]
         so_critico = u <= cfg["aquecer_critico"]
-        stats = dict(pg=0.0, vf=0.0, ent=0.0, kl=0.0, clipfrac=0.0, kl_ref=0.0, grad_norm=0.0)
+        stats = dict(pg=0.0, vf=0.0, ent=0.0, kl=0.0, clipfrac=0.0, kl_ref=0.0, grad_norm=0.0,
+                     kl_prof=0.0, acerto_prof=0.0)
         n_mb = 0
         parar = False
         for _ in range(cfg["epocas"]):
@@ -327,7 +364,14 @@ def main():
                 else:
                     vf = 0.5 * ((v - RET[idx]) ** 2).mean()
                 entropia = dist.entropy().mean()
-                if so_critico:
+                if usa_prof:
+                    lpp = LPP[idx]
+                    klp = (lpp.exp() * (lpp - F.log_softmax(logits, -1))).sum(-1).mean()
+                    stats["kl_prof"] += float(klp.detach())
+                    stats["acerto_prof"] += float((logits.argmax(-1) == lpp.argmax(-1)).float().mean())
+                if destilando:
+                    perda = klp + cfg["vf"] * vf
+                elif so_critico:
                     perda = cfg["vf"] * vf
                 else:
                     perda = pg + cfg["vf"] * vf - ent * entropia
@@ -337,6 +381,8 @@ def main():
                         klr = (lr_ref.exp() * (lr_ref - F.log_softmax(logits, -1))).sum(-1).mean()
                         perda = perda + beta_kl * klr
                         stats["kl_ref"] += float(klr)
+                    if beta_prof > 0:
+                        perda = perda + beta_prof * klp
                 opt.zero_grad(set_to_none=True)
                 perda.backward()
                 # norma ANTES do corte em max_grad: picos mostram updates instáveis (ex.: a taxa de
@@ -367,6 +413,7 @@ def main():
         novas = amb.partidas[n_partidas_antes:]
         linha = dict(update=u, passos=passos, minutos=t_treino / 60, sps=por_update / dt,
                      sps_rollout=por_update / t_rollout, lr=lr, ent_coef=ent, beta_kl=beta_kl,
+                     destilando=int(destilando), beta_dagger=beta_dagger, beta_prof=beta_prof,
                      recompensa_por_passo=float(r_soma) / (por_update * A), explained_var=ev,
                      partidas=len(novas), adversario_selfplay=adv_nome,
                      gols_pro=(sum(x[0] for x in novas if not x[2]) / max(1, sum(1 for x in novas if not x[2]))) if novas else float("nan"),
@@ -388,6 +435,7 @@ def main():
             print(f"[{cfg['nome']}] u{u}/{n_updates} {passos/1e6:.1f}M passos {t_treino/60:.1f}min "
                   f"sps={linha['sps']:.0f} r/passo={linha['recompensa_por_passo']:.4f} ent={stats['ent']:.2f} "
                   f"kl={stats['kl']:.4f} ev={ev:.2f} gols(IA)={linha['gols_pro']:.2f}-{linha['gols_contra']:.2f}"
+                  + (f" kl_prof={stats['kl_prof']:.3f} acerto_prof={stats['acerto_prof']:.0%}" if usa_prof else "")
                   + (f" gpu={mem_pico:.1f}/{mem_total:.0f}GiB" if na_gpu else ""), flush=True)
 
         # ---------------- self-play: snapshot no pool
@@ -405,6 +453,8 @@ def main():
                      if cfg["avaliar_template"] else {})
             res_vs = {n: avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=m,
                                  agentes_adv=ag) for n, m, ag in contra_aval}
+            res_vs.update({n: avaliar(m_aval, cfg["partidas_avaliacao"], A, threads=cfg["threads"], adversario=pg_)
+                           for n, pg_ in grf_aval})
             t_aval_total += time.perf_counter() - ta
             mede_mem()                            # a avaliação cria um segundo lote na mesma GPU
             la = dict(update=u, passos=passos, minutos=t_treino / 60,
@@ -435,8 +485,9 @@ def main():
                   + f" | enxame {res['enxame']:.0%} papéis {res['amplitude_papeis']:.2f}"
                   + f" passes {res['passes_tentados']:.1f} ({res['passes_certos']:.0%} certos)", flush=True)
             s_ia = max(res["saldo"], res_e["saldo"])
+            s_grf = (sum(res_vs[n]["saldo"] for n, _ in grf_aval) / len(grf_aval)) if grf_aval else s_ia
             criterio = {"ia": s_ia, "template": res_t.get("saldo", s_ia),
-                        "soma": s_ia + res_t.get("saldo", 0.0)}[cfg["criterio_melhor"]]
+                        "soma": s_ia + res_t.get("saldo", 0.0), "grf": s_grf}[cfg["criterio_melhor"]]
             if criterio > melhor:
                 melhor = criterio
                 salva(modelo, os.path.join(pasta, "melhor.pt"), cfg=cfg, passos=passos, aval=la)

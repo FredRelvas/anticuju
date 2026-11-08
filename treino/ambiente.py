@@ -46,6 +46,8 @@ class ConfigAmbiente:
     frac_estatua: float = 0.0             # fração contra um time PARADO (os 4 de linha com a ação 0): ensina a
                                           # ir buscar a bola no pé de quem não se mexe (DIARIO, 03/11)
     frac_aleatorio: float = 0.0           # fração contra um time de ações aleatórias (o `random` da arena)
+    frac_grf: float = 0.0                 # fração contra políticas pré-treinadas do GRF MARL (4 jogadores deles)
+    adversarios_grf: list = field(default_factory=list)   # pastas teams/grf_<nome>; o lote se divide entre elas
     dificuldade_ia: float | list | None = None   # None = a do cenário (0,05 em 5_vs_5); lista = mistura no lote
     action_set: str = "default"
     obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141)
@@ -63,11 +65,14 @@ class Ambiente:
         n_tp = int(round(E * cfg.frac_template))
         n_es = int(round(E * cfg.frac_estatua))
         n_al = int(round(E * cfg.frac_aleatorio))
+        n_gr = int(round(E * cfg.frac_grf)) if cfg.adversarios_grf else 0
+        if cfg.frac_grf > 0 and not cfg.adversarios_grf:
+            raise ValueError("frac_grf > 0 pede adversarios_grf (pastas teams/grf_<nome>)")
         bundles, assignment, dif = [], [], []
-        # ordem no lote: IA, estátuas, aleatório, template, self-play (as máscaras abaixo seguem esta ordem)
-        if E - n_sp - n_tp - n_es - n_al > 0:
+        # ordem no lote: IA, estátuas, aleatório, GRF MARL, template, self-play (as máscaras abaixo seguem esta ordem)
+        if E - n_sp - n_tp - n_es - n_al - n_gr > 0:
             difs = cfg.dificuldade_ia if isinstance(cfg.dificuldade_ia, (list, tuple)) else [cfg.dificuldade_ia]
-            n_ia = E - n_sp - n_tp - n_es - n_al
+            n_ia = E - n_sp - n_tp - n_es - n_al - n_gr
             for i, dv in enumerate(difs):     # divide os ambientes contra a IA entre as dificuldades
                 n_i = n_ia // len(difs) + (1 if i < n_ia % len(difs) else 0)
                 if n_i == 0:
@@ -75,7 +80,7 @@ class Ambiente:
                 bundles.append(f"{cfg.cenario}_l{A}_r0")
                 assignment += [len(bundles) - 1] * n_i
                 dif.append((None, dv))
-        for n_x in (n_es, n_al):            # estátuas e aleatório: os 4 de linha deles controlados por nós
+        for n_x in (n_es, n_al, n_gr):      # estátuas, aleatório e GRF MARL: os 4 de linha deles controlados por nós
             if n_x > 0:
                 bundles.append(f"{cfg.cenario}_l{A}_r4")
                 assignment += [len(bundles) - 1] * n_x
@@ -103,7 +108,21 @@ class Ambiente:
         self.template = torch.zeros(E, dtype=torch.bool, device=self.dev)
         self.template[E - n_sp - n_tp:E - n_sp] = n_tp > 0
         self.n_template = n_tp
-        fim_al = E - n_sp - n_tp
+        fim_gr = E - n_sp - n_tp
+        self.grf = torch.zeros(E, dtype=torch.bool, device=self.dev)
+        self.grf[fim_gr - n_gr:fim_gr] = n_gr > 0
+        self.n_grf = n_gr
+        self.grupos_grf = []            # (início, fim, PoliticaGRF): o trecho do lote de cada política
+        if n_gr:
+            from treino.grf_marl import PoliticaGRF
+            pastas = list(cfg.adversarios_grf)
+            ini = fim_gr - n_gr
+            for i, pasta in enumerate(pastas):
+                n_i = n_gr // len(pastas) + (1 if i < n_gr % len(pastas) else 0)
+                if n_i:
+                    self.grupos_grf.append((ini, ini + n_i, PoliticaGRF(pasta, device=str(self.dev))))
+                    ini += n_i
+        fim_al = fim_gr - n_gr
         self.aleatorio = torch.zeros(E, dtype=torch.bool, device=self.dev)
         self.aleatorio[fim_al - n_al:fim_al] = n_al > 0
         self.estatua = torch.zeros(E, dtype=torch.bool, device=self.dev)
@@ -195,6 +214,9 @@ class Ambiente:
             atual = self.acoes[:, cols]
             novo = torch.where(self.aleatorio[:, None], sorteio, atual)
             self.acoes[:, cols] = torch.where(self.estatua[:, None], torch.zeros_like(novo), novo)
+        for i0, i1, pol in self.grupos_grf:     # GRF MARL: o raw dos 4 da direita, na visão de cada um
+            sub = {k: v[i0:i1, A:A + 4] for k, v in self._raw.items()}
+            self.acoes[i0:i1, A:A + 4] = pol.age(sub).to(torch.int32)
         bola_antes, dono_antes = self._raw_bola, self._raw_dono
 
         simple, r_cuju, done, info = self.b.step(self.acoes)
@@ -231,10 +253,12 @@ class Ambiente:
             for e in torch.nonzero(d).flatten().tolist():
                 # o 3º campo tira a partida das estatísticas de gols do treino (self-play, estátuas e
                 # aleatório não são o adversário que medimos ali)
-                fora = bool(self.selfplay[e] or self.estatua[e] or self.aleatorio[e])
+                fora = bool(self.selfplay[e] or self.estatua[e] or self.aleatorio[e] or self.grf[e])
                 self.partidas.append((float(self.gols_pro[e]), float(self.gols_contra[e]), fora))
             self.gols_pro[d] = 0
             self.gols_contra[d] = 0
+            for i0, i1, pol in self.grupos_grf:  # partida nova: o impedimento deles recomeça
+                pol.reiniciar(d[i0:i1])
         return obs.clone(), r, done.clone(), info
 
     def obs_final(self, info):

@@ -54,10 +54,15 @@ Em uma tabela:
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Desde 05/11, o `my_team/` é o 1→4:** imitar o template com a `obs_v2`, 100M de PPO controlando 1
+**Desde 08/11, o `my_team/` é a liga** (`b3_liga_s1`): a receita v2 e mais 100M de liga controlando os 4
+jogadores (40% self-play, 25% template, 25% IA, 10% estátuas e aleatório). Na arena, ela vence a s3 por
++8,65 e o template por +9,95 gols por partida. Contra as 9 políticas do GRF MARL, é a melhor das nossas:
+rating 1053, contra 880 da s3 (`relatorio/arena/b3b/`, `relatorio/arena/grf_marl/`, DIARIO de 07/11).
+A s3 tinha sido escolhida por ser robusta contra a IA forte, mas essa vantagem era um flanco decorado (o
+espelho, DIARIO de 07/11). **De 05/11 a 08/11, o `my_team/` foi o 1→4:** imitar o template com a `obs_v2`, 100M de PPO controlando 1
 jogador e mais 100M controlando os 4. Na seed 1, ele venceu o campeão anterior (a receita v2 com 1
 jogador, no `my_team/` desde 04/11) por **+3,80 gols por partida** na arena. Com 5 seeds, desde 07/11 o
-`my_team/` é a **seed 3**: a melhor contra a IA na dificuldade máxima (+5,39 por partida) e a 2ª do 1→4
+`my_team/` foi a **seed 3**: a melhor contra a IA na dificuldade máxima (+5,39 por partida) e a 2ª do 1→4
 no torneio, onde vence o template por +3,50 (`relatorio/arena/b2b/`, DIARIO de 07/11). A receita v2 sozinha já vencia o template por +3,02 ± 0,81 em 60 partidas (`relatorio/arena/campeao/`). A tabela acima
 é da preparação (31/10). Um agente só substitui o `my_team/` quando vence o atual no torneio local. As hipóteses para chegar lá estão nas **baterias** (`baterias/`), que
 vamos rodar nas RTX 4090 do professor.

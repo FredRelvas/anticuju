@@ -1,0 +1,9 @@
+row_vs_col,[builtin],[random],b2b_b2b_v2_1para4_s3,b2b_b3_liga_s1,b3b_b3b_controle,b3b_b3b_ia_dificil,b3b_b3b_liga_equilibrada,template-scripted
+[builtin],,1.55,-8.7,-2.8,-10.9,-11.4,-8.2,-3.0
+[random],-1.55,,-11.15,-9.3,-11.6,-11.95,-12.45,-7.35
+b2b_b2b_v2_1para4_s3,8.7,11.15,,-8.65,1.8,2.15,-5.5,4.0
+b2b_b3_liga_s1,2.8,9.3,8.65,,8.25,7.2,3.5,9.95
+b3b_b3b_controle,10.9,11.6,-1.8,-8.25,,-0.4,-5.85,3.25
+b3b_b3b_ia_dificil,11.4,11.95,-2.15,-7.2,0.4,,-7.2,4.8
+b3b_b3b_liga_equilibrada,8.2,12.45,5.5,-3.5,5.85,7.2,,10.35
+template-scripted,3.0,7.35,-4.0,-9.95,-3.25,-4.8,-10.35,

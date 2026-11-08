@@ -1,0 +1,73 @@
+bateria: b4_destilacao
+descricao: >
+  Imitar quem nos vence (07/11). No torneio da arena contra 9 políticas pré-treinadas do GRF MARL, a s3
+  (o my_team) perde de 8, de -0,5 a -8,5 gols por partida, e a liga perde das 9 (DIARIO, 07/11). Com a
+  IA do jogo tivemos de inferir as ações (b2_idm); aqui temos a rede deles, então a imitação é exata:
+  destilação com alvos suaves (KL professor || aluno) nos estados que o ALUNO visita (DAgger: no começo
+  metade das partidas joga a ação do professor), mais o crítico. Dois estilos, dois alunos: o GKBug_v0
+  (1º no torneio, explora o goleiro da IA, que também defende no torneio) e o PassingMain_v2 (4º, o que
+  mais passa). Fase 1: 50M de destilação (obs_v2, 4 jogadores), metade contra os 9 do GRF MARL e metade
+  contra a IA (0,05/0,6/1,0). Fase 2: 100M de PPO a partir de cada aluno, com KL para o professor caindo
+  a zero em 20M (como o kl_ref da receita v2), metade das partidas espelhadas e a liga diversa: 40% GRF
+  MARL, 10% template, o resto IA em 4 dificuldades. Critério: subir no torneio da arena contra o GRF MARL
+  (a régua desde 07/11) sem perder para o template; o melhor.pt é pelo saldo médio contra 3 deles.
+  Precisa das pastas teams/grf_* (python experimentos/adversarios/grf_marl/montar.py, na fila antes).
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b4_dest_gkbug
+    hipotese: "Fase 1: destilar o GKBug_v0 (bug do goleiro) num aluno obs_v2 com 4 jogadores, 50M com DAgger."
+    requer: [teams/grf_GKBug_v0/weights/politica.npz]
+    set: &destila
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      passos_totais: 50000000
+      professor: teams/grf_GKBug_v0
+      destilar_passos: 50000000
+      dagger_ini: 0.5
+      lr: 0.001
+      lr_final: 0.0001
+      frac_grf: 0.5
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation]
+      dificuldade_ia: [0.05, 0.6, 1.0]
+      avaliar_template: true
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3]
+      criterio_melhor: grf
+  - nome: b4_dest_passe
+    hipotese: "Fase 1: destilar o PassingMain_v2 (o time de passes), mesmo protocolo."
+    requer: [teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *destila
+      professor: teams/grf_PassingMain_v2
+  - nome: b4_ppo_gkbug
+    hipotese: >
+      Fase 2: 100M de PPO a partir do aluno do GKBug_v0, KL para o professor caindo em 20M, metade das
+      partidas espelhadas, liga com 40% GRF MARL, 10% template e a IA em 4 dificuldades.
+    requer: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+    set: &ppo
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4_destilacao/b4_dest_gkbug/final.pt
+      professor: teams/grf_GKBug_v0
+      kl_prof: 0.2
+      kl_prof_passos: 20000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation]
+      frac_template: 0.1
+      dificuldade_ia: [0.05, 0.3, 0.6, 1.0]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3]
+      criterio_melhor: grf
+  - nome: b4_ppo_passe
+    hipotese: "Fase 2 a partir do aluno do PassingMain_v2, mesmo protocolo."
+    requer: [runs/b4_destilacao/b4_dest_passe/final.pt]
+    set:
+      <<: *ppo
+      init: runs/b4_destilacao/b4_dest_passe/final.pt
+      professor: teams/grf_PassingMain_v2
