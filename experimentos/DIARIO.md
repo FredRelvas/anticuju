@@ -59,6 +59,7 @@ procure pela data ou pelo título.
 | 07/11 | Adversários externos (GRF MARL): os 9 vencem a s3 e a liga | 9 políticas 5 contra 5 pré-treinadas do GRF_MARL, montadas como times da arena (10 partidas por par). A s3 (`my_team/`) fica em 11º de 14 (rating 848) e perde de 8 dos 9, de −0,5 a −8,5 gols por partida. A liga (8ª) também perde de todos. O melhor é o `GKBug_v0` (1301). |
 | 07/11 | cuju 0.2.0 e o GRF MARL dentro do treino; `b4_destilacao` preparada | A 0.2.0 dá as mesmas 8 partidas bit a bit que a 0.1.0. Os professores do GRF MARL em torch dão 100% das ações da versão da arena em 48 mil passos. Destilação com DAgger, KL para o professor, GRF MARL como adversário no lote e na avaliação. |
 | 07/11 | `b3b_adversarios` (seed 1): só a liga equilibrada melhora sem perder para o ponto de partida; o ganho contra a IA é o flanco | Contra a IA 1,0: IA difícil +9,38, liga equilibrada +6,19, controle +6,17 (s3 +5,39). Espelhados, os três caem para −0,55 a +0,45. Na arena, a liga equilibrada vence a s3 por +5,50 e o template por +10,35 (rating 1745, 2ª atrás da liga). A IA difícil e o controle perdem da s3. Contra o GRF MARL: liga 1053, liga equilibrada 1014, s3 880. O motivo para preferir a s3 à liga caiu, e o `my_team/` passa a ser a liga (08/11). |
+| 08/11 | Ideias da turma ainda sem código: memória em várias escalas e principal com exploiter | Memória: médias de ~20–30 features em janelas que dobram (até ~51 s), pesos novos zerados e uma cabeça que prevê o adversário. Exploiter: uma rede que só treina para vencer a principal, que joga contra ela metade das partidas. Ordem: espelho (`b3c`) → GRF MARL (`b4`) → memória → exploiter. |
 <!-- /indice -->
 
 <details>
@@ -1801,3 +1802,32 @@ vencer a nossa família. Os dois apoios caíram:
 - Cópia em `relatorio/dados/b3_selfplay/campeao_liga_s1.pt`.
 - A IA difícil e o controle saem da corrida. A liga equilibrada fica como candidata: a seed 2 dela e a
   `b3c` dizem se o espelho a ajuda.
+
+## 2026-11-08 — Ideias da turma ainda sem código: memória em várias escalas e principal com exploiter
+
+Motivo: da conversa da turma (05/11) saíram cinco ideias. Três já viraram teste: neurônios saturados,
+espelho e GRF MARL (entradas de 07/11). As outras duas ainda não têm código e ficam aqui para a revisão e
+para a seção 4 do relatório.
+
+**Memória para reconhecer o adversário** (ideia do Fred). Hoje a rede vê só o passo atual.
+- **O que entra na observação:** médias de ~20–30 features (adversários, bola, posse) em janelas que
+  dobram: o último passo, 2–8, 8–16, e assim por diante, até ~512 passos (~51 s), 8 blocos. Uma
+  alternativa mais barata são médias exponenciais com taxas que dobram.
+- **Partida do checkpoint:** os pesos novos da 1ª camada começam em zero, então a rede começa igual ao
+  checkpoint de onde parte.
+- **Cabeça auxiliar:** prevê contra quem é a partida. O ambiente sabe qual adversário cada partida
+  enfrenta (cada um dos 9 do GRF MARL, a IA, o template, o self-play), então o rótulo sai de graça.
+- **Na submissão:** o estado da memória vai dentro do `agent.py` e zera no `reset()`. São somas por
+  passo, longe dos 20 ms.
+- **Teste:** só faz sentido com adversários de estilos diferentes no lote, que é o que a `b4` traz. O
+  teste é um braço da fase 2 da `b4`: PPO com e sem memória, a partir do mesmo aluno.
+
+**Principal com exploiter** (como o AlphaStar). Uma segunda rede treina só para vencer a principal, e a
+principal joga contra ela uma partida a cada duas. O objetivo é fechar os buracos que o exploiter acha sem
+a principal virar especialista contra a liga inteira. O custo é dobrar o treino de uma fase.
+
+**Ordem combinada** (do mais barato ao mais caro):
+1. espelho: feito, `b3c` na fila;
+2. GRF MARL: feito, `b4` na fila;
+3. memória;
+4. exploiter.
