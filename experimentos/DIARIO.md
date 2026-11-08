@@ -60,6 +60,8 @@ procure pela data ou pelo título.
 | 07/11 | cuju 0.2.0 e o GRF MARL dentro do treino; `b4_destilacao` preparada | A 0.2.0 dá as mesmas 8 partidas bit a bit que a 0.1.0. Os professores do GRF MARL em torch dão 100% das ações da versão da arena em 48 mil passos. Destilação com DAgger, KL para o professor, GRF MARL como adversário no lote e na avaliação. |
 | 07/11 | `b3b_adversarios` (seed 1): só a liga equilibrada melhora sem perder para o ponto de partida; o ganho contra a IA é o flanco | Contra a IA 1,0: IA difícil +9,38, liga equilibrada +6,19, controle +6,17 (s3 +5,39). Espelhados, os três caem para −0,55 a +0,45. Na arena, a liga equilibrada vence a s3 por +5,50 e o template por +10,35 (rating 1745, 2ª atrás da liga). A IA difícil e o controle perdem da s3. Contra o GRF MARL: liga 1053, liga equilibrada 1014, s3 880. O motivo para preferir a s3 à liga caiu, e o `my_team/` passa a ser a liga (08/11). |
 | 08/11 | Ideias da turma ainda sem código: memória em várias escalas e principal com exploiter | Memória: médias de ~20–30 features em janelas que dobram (até ~51 s), pesos novos zerados e uma cabeça que prevê o adversário. Exploiter: uma rede que só treina para vencer a principal, que joga contra ela metade das partidas. Ordem: espelho (`b3c`) → GRF MARL (`b4`) → memória → exploiter. |
+| 08/11 | `b3b` seed 2 e `b3c_espelho`: a seed 2 repete a 1; espelhar o treino corrige o flanco, mas não sobe na arena | Só a liga equilibrada vence a s3 de novo (+5,55). Espelhar metade das partidas leva o controle de −0,53 a +2,94 contra a IA 1,0 espelhada, mas na arena os dois braços perdem da liga por ~6 e ficam no grupo de baixo do GRF MARL. O espelho fica como ingrediente da `b4`. |
+| 08/11 | `b4_destilacao`: imitar o GRF MARL é o primeiro salto contra times de fora; o aluno do PassingMain_v2 é o 1º no torneio | A destilação pura do PassingMain_v2 é a 1ª de 27 no GRF MARL (1365, acima do GKBug_v0) e vence a liga 19V 1E 0D, mas faz +0,02 contra a IA 1,0. A fase 2 de PPO piora os dois alunos na arena e melhora contra a IA (o PPO do GKBug: +8,17, +6,73 espelhado). O `my_team` espera as seeds 2. |
 <!-- /indice -->
 
 <details>
@@ -1831,3 +1833,110 @@ a principal virar especialista contra a liga inteira. O custo é dobrar o treino
 2. GRF MARL: feito, `b4` na fila;
 3. memória;
 4. exploiter.
+
+## 2026-11-08 — `b3b` seed 2 e `b3c_espelho`: a seed 2 repete a 1; espelhar o treino corrige o flanco, mas não sobe na arena
+
+**O que rodou.** Job 219 no LAB150 (PC c4, RTX 4090), na fila da seed 1. São 5 runs de 100M a partir
+da s3 do 1→4, entre 21h55 de 07/11 e 05h39 de 08/11:
+- as seeds 2 da `b3b_adversarios` (commit `a676a28`);
+- os 2 braços da `b3c_espelho` (commit `03b0b68`), que repetem o controle e a IA difícil com metade das
+  partidas espelhadas (`frac_espelho: 0.5`).
+
+Cada um levou ~65 min de treino e ~21 min de avaliação, a 24,7–25,8 mil passos/s. A medição foi a mesma
+da seed 1:
+- arena com 20 partidas por par (`relatorio/arena/b3b/`, `relatorio/arena/b3c/`);
+- GRF MARL com 10 partidas por par, agora com 27 times (`relatorio/arena/grf_marl/`);
+- varredura no cuju (`relatorio/dados/b3b_adversarios/`, `relatorio/dados/b3c_espelho/`).
+
+| run | IA 1,0 | IA 1,0 espelhada | × s3 | × liga | × template | GRF MARL: rating (saldo × os 9) |
+|---|---|---|---|---|---|---|
+| controle s2 | +5,00 | −0,53 | −3,30 | −6,85 | +3,60 | 753 (−3,17) |
+| IA difícil s2 | +8,78 | +0,23 | −1,90 | −6,60 | +4,65 | 808 (−3,80) |
+| liga equilibrada s2 | +7,31 | −0,91 | +5,55 | −3,40 | +8,40 | 1014 (−2,09) |
+| `b3c` espelho (× controle s1: +1,35) | +4,23 | +2,94 | −1,35 | −5,85 | +2,75 | 783 (−4,08) |
+| `b3c` espelho + IA difícil (× IA difícil s1: +1,70) | +7,80 | +1,36 | +1,20 | −6,60 | +3,00 | 821 (−3,64) |
+
+**O que os números mostram:**
+- **A seed 2 repete a seed 1.**
+  - Só a liga equilibrada vence a s3: +5,55, contra +5,50 na seed 1. As duas seeds empatam entre si
+    (−1,15).
+  - O controle e a IA difícil perdem da s3 nas duas seeds.
+  - Espelhados, os três voltam para perto de zero contra a IA 1,0 (−0,91 a +0,23).
+- **Espelhar o treino corrige o flanco.** Contra a IA 1,0 espelhada:
+  - o controle vai de −0,14/−0,53 (seeds 1 e 2) para +2,94;
+  - a IA difícil vai de +0,45/+0,23 para +1,36.
+  - O preço aparece do lado normal: +4,23, contra +5,00 a +6,17 do controle.
+- **Na arena, ajuda pouco.**
+  - Cada braço vence o seu controle, por +1,35 e +1,70.
+  - Só o da IA difícil vence a s3 (+1,20), e os dois perdem da liga por ~6.
+  - Contra o GRF MARL ficam no grupo de baixo (783 e 821), junto com o controle e a IA difícil.
+
+**Decisão.**
+- A `b3c` confirma a hipótese: o ganho contra a IA era o flanco, e espelhar o treino o corrige. Mas
+  nenhum braço é candidato a `my_team`.
+- O espelho fica como ingrediente: a fase 2 da `b4` já espelha metade das partidas.
+- A liga equilibrada, com 2 seeds, é a 2ª das nossas na arena da `b3b`. Contra o GRF MARL, fica atrás da `b4`.
+
+## 2026-11-08 — `b4_destilacao`: imitar o GRF MARL é o primeiro salto contra times de fora; o aluno do PassingMain_v2 é o 1º no torneio
+
+**O que rodou.** Job 219, commit `03b0b68` (`baterias/b4_destilacao.yml`), entre 05h40 e 12h01 de 08/11.
+- **Fase 1, destilação.** São 50M passos com `obs_v2` e 4 jogadores. O aluno aprende o KL professor ‖
+  aluno nos estados que ele mesmo visita (DAgger: no começo, metade das partidas joga a ação do
+  professor). Metade das partidas é contra os 9 do GRF MARL e metade contra a IA (0,05, 0,6 e 1,0).
+  Há dois professores, o GKBug_v0 e o PassingMain_v2. Cada aluno levou ~35 min de treino e ~22 min de
+  avaliação, a ~23 mil passos/s.
+- **Fase 2, PPO.** São 100M passos a partir de cada aluno. O KL para o professor cai a zero em 20M,
+  metade das partidas é espelhada, e o lote tem 40% de GRF MARL, 10% de template e a IA em 4
+  dificuldades. Cada run levou ~71 min de treino e ~46 min de avaliação.
+- **Medição:**
+  - torneio da arena com a liga e o template (`relatorio/arena/b4/`, 20 partidas por par);
+  - GRF MARL (27 times, contando `builtin` e `random`; 3510 partidas);
+  - varredura e curvas de avaliação do cuju (`relatorio/dados/b4_destilacao/`).
+  - Também entra o `melhor.pt` do PPO do GKBug, aos 15M, o melhor saldo médio no cuju contra 3 do GRF
+    MARL.
+
+| run | IA 1,0 | IA 1,0 espelhada | rating arena `b4` | × liga | × template | × `builtin` | GRF MARL: rating (saldo × os 9, vence) |
+|---|---|---|---|---|---|---|---|
+| destilação passe | +0,02 | −0,17 | **1391** | +2,15 (19V 1E 0D) | +2,50 | +1,40 | **1365, 1º de 27** (+1,07, 6/9) |
+| destilação GKBug | +3,16 | +2,62 | 1239 | +4,70 | +4,05 | +2,80 | 1274 (+1,17, 6/9) |
+| PPO GKBug | **+8,17** | **+6,73** | 1213 | +4,00 | +5,00 | +10,25 (20V) | 1255 (+0,89, 5/9) |
+| PPO GKBug, `melhor.pt` (15M) | +4,17 | +3,97 | 1210 | +3,55 | +3,10 | +4,15 | 1247 (+1,10, 5/9) |
+| PPO passe | +0,86 | +0,88 | 1157 | −0,20 | +4,60 | +2,45 | 1150 (−0,84, 1/9) |
+| liga (`my_team`) | +0,66 | −0,14 | 1074 | — | +9,15 | +2,65 | 1093 (−1,94, 0/9) |
+
+**O que os números mostram:**
+- **É o primeiro salto contra times de fora da nossa família.** A liga perde dos 9 do GRF MARL
+  (−1,94 por partida), enquanto 4 dos 5 da `b4` vencem 5 ou 6 deles. O aluno do passe é o 1º dos 27
+  (1365), acima do GKBug_v0 (1328), e vence a liga 19 de 20.
+- **Na arena, o aluno vai melhor sem o PPO.** A fase 2 baixou o rating dos dois alunos:
+  - o do passe caiu de 1391 para 1157 na arena e de 1365 para 1150 no GRF MARL;
+  - o do GKBug caiu de 1239 para 1213;
+  - o aluno do passe vence o PPO do GKBug por 17V 3E 0D.
+  - Nas curvas do cuju, o PPO do passe melhora contra o template (+3,1 → +5,0) e piora contra o
+    GKBug_v0 (+0,3 → −1,3) e o defense_v3 (−0,7 → −2,3).
+- **Contra a IA é o contrário.**
+  - O aluno do passe faz +0,02 contra a IA 1,0 e só +1,40 por partida contra o `builtin` (17V 2E 1D).
+  - O PPO do GKBug faz +8,17 (+6,73 espelhado) e vence o `builtin` nas 20 partidas, por +10,25.
+  - Com metade do lote contra a IA, o PPO aprende a vencer a IA.
+- **Espelho:** o aluno do GKBug e o PPO dele ganham dos dois lados do campo (+2,62 e +6,73
+  espelhados). O estilo veio de fora e, ao contrário do das nossas redes, não depende do flanco.
+- **Probe:** o `arena.check` reprova o aluno do GKBug (600/800) e o `melhor.pt` (712/800).
+  - A rede está certa: sem o anticongelamento, os dois dão 800/800.
+  - O estilo GKBug deixa a bola parada mais de 3 s nas partidas do probe. Nesses trechos o `agent.py`
+    joga como o template, mas o probe é gravado só com a rede.
+  - Os outros 3 passam (800/800). Se um desses dois virar candidato, o `exportar.py` precisa gravar o
+    probe com o anticongelamento.
+- **Regra:** o enunciado diz que o treino é livre, e os professores são públicos (GRF MARL). O relatório
+  tem de dizer claramente que o aluno imita o PassingMain_v2.
+
+**Decisão.**
+- O `my_team/` continua a liga até as seeds 2 das destilações. Os candidatos são:
+  - o aluno do passe: 1º no GRF MARL e vence todas as nossas;
+  - o PPO do GKBug: o mais regular contra times fracos e contra a IA.
+- Fila do job 220 (pedido do Fred, 08/11), nesta ordem:
+  1. seeds 2 e 3 da liga (`baterias/b3_liga_seeds.yml`);
+  2. seeds 2 das duas destilações;
+  3. `b1c_4para4` e `b1c_1para4`, o PPO padrão com 200M e o 1→4 sem imitação. O resto da `b1c` repete
+     o que a `b2b` respondeu.
+- Se o aluno do passe se confirmar, falta testar uma fase 2 que não perca o que a destilação trouxe: sem
+  a IA no lote, ou com o KL que não cai a zero.

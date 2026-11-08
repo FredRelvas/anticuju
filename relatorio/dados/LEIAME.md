@@ -43,6 +43,20 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 |---|---|
 | `campeao_liga_s1.pt` | **o campeão** (08/11, no `my_team/`): a liga `b3_liga_s1`, que é a receita v2 s1 mais 100M de liga controlando os 4 jogadores (40% self-play, 25% template, 25% IA, 10% estátuas e aleatório). Na arena, vence a s3 por +8,65 e o template por +9,95 (20 partidas cada). Contra o GRF MARL, é a melhor das nossas: rating 1053, contra 880 da s3 (DIARIO, 07/11) |
 
+## `b3b_adversarios/` e `b3c_espelho/` (LAB150, 07–08/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `varredura_<run>.json` | baselines de dificuldade (IA de 0,05 a 1,0, 64 partidas por ponto) das seeds 1 e 2 da `b3b` e dos 2 braços da `b3c` |
+| `varredura_<run>_espelho.json` | a mesma varredura com o campo espelhado de cima para baixo (`--espelho`): mostra se o ganho contra a IA é um flanco decorado (DIARIO, 07/11 e 08/11). O `varredura_liga_espelho.json` é o da liga |
+
+## `b4_destilacao/` (LAB150, 08/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `varredura_<run>[_espelho].json` | baselines de dificuldade, normal e espelhada, dos 2 alunos, dos 2 PPO e do `melhor.pt` do PPO do GKBug |
+| `curva_<run>.csv` | o `avaliacao.csv` dos 4 runs: o saldo contra a IA, o template e 3 do GRF MARL ao longo do treino. Mostra a fase 2 (PPO) melhorando contra a IA e o template e piorando contra o GRF MARL (DIARIO, 08/11) |
+
 ## Baterias
 
 O `python -m baterias.resumir runs/<bateria> --diario` grava aqui `<bateria>/resumo.md` e

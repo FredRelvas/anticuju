@@ -1,0 +1,5 @@
+[8/10] builtin 0-1 b4_b4_dest_passe  (seed 99814148, 3001 steps)
+[9/10] b4_b4_dest_passe 1-1 builtin  (seed 889358113, 3001 steps)
+[10/10] builtin 0-1 b4_b4_dest_passe  (seed 1294792907, 3001 steps)
+
+b4_b4_dest_passe: 8 W  2 D  0 L   goals 17-2

@@ -1,0 +1,5 @@
+[8/10] builtin 0-11 b4_b4_ppo_gkbug  (seed 693914853, 3001 steps)
+[9/10] b4_b4_ppo_gkbug 4-0 builtin  (seed 53417459, 3001 steps)
+[10/10] builtin 1-17 b4_b4_ppo_gkbug  (seed 472739833, 3001 steps)
+
+b4_b4_ppo_gkbug: 10 W  0 D  0 L   goals 94-1

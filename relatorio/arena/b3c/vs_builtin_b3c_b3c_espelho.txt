@@ -1,0 +1,5 @@
+[8/10] builtin 0-10 b3c_b3c_espelho  (seed 1497698029, 3001 steps)
+[9/10] b3c_b3c_espelho 13-0 builtin  (seed 1702439574, 3001 steps)
+[10/10] builtin 2-6 b3c_b3c_espelho  (seed 320360106, 3001 steps)
+
+b3c_b3c_espelho: 10 W  0 D  0 L   goals 98-4

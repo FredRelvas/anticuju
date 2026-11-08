@@ -71,3 +71,19 @@ runs:
       <<: *ppo
       init: runs/b4_destilacao/b4_dest_passe/final.pt
       professor: teams/grf_PassingMain_v2
+  # 08/11: seeds 2 das duas destilações. Na seed 1, o b4_dest_passe foi o 1º no torneio da arena contra o
+  # GRF MARL (rating 1293, acima do GKBug_v0) e venceu a liga 19V 1E 0D; o b4_dest_gkbug, +1,17 de média
+  # contra os 9. Confirmar antes de trocar o my_team.
+  - nome: b4_dest_passe_s2
+    hipotese: "Seed 2 do b4_dest_passe: o 1º lugar contra o GRF MARL e a vitória sobre a liga se repetem?"
+    requer: [teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *destila
+      seed: 2
+      professor: teams/grf_PassingMain_v2
+  - nome: b4_dest_gkbug_s2
+    hipotese: "Seed 2 do b4_dest_gkbug, mesmo protocolo."
+    requer: [teams/grf_GKBug_v0/weights/politica.npz]
+    set:
+      <<: *destila
+      seed: 2

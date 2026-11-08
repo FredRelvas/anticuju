@@ -1,0 +1,23 @@
+bateria: b3_liga_seeds
+descricao: >
+  Seeds 2 e 3 da liga (08/11). O my_team é a b3_liga_s1 (receita v2 seed 1 + 100M de liga com os 4), de
+  uma seed só, e o relatório pede várias. Aqui a receita inteira muda de seed: o ponto de partida é a
+  receita v2 da mesma seed (b2b_ppo_v2_sN: imitação do template + 100M de PPO com 1 jogador, os mesmos
+  inícios dos 1->4 s2 e s3), e a liga é a mesma da s1 (40% self-play com pool de snapshots, 25% template,
+  5% estátuas, 5% time aleatório, 25% IA 0,05). Mede a variância da receita final e pode dar um my_team
+  melhor. Critério igual ao da s1: arena contra a liga s1 e o template, e o torneio contra o GRF MARL.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b3_liga_s2
+    hipotese: "A liga da s1 a partir da receita v2 seed 2: a vantagem da liga sobre o 1->4 se repete em outra seed?"
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt]
+    set: &liga {seed: 2, init: runs/b2b_imitacao/b2b_ppo_v2_s2/final.pt, passos_totais: 100000000, agentes: 4,
+                obs_versao: 2, aquecer_critico: 5, frac_selfplay: 0.4, frac_template: 0.25, frac_estatua: 0.05,
+                frac_aleatorio: 0.05, pool_p_ultimo: 0.3}
+  - nome: b3_liga_s3
+    hipotese: "Idem, a partir da receita v2 seed 3."
+    requer: [runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt]
+    set:
+      <<: *liga
+      seed: 3
+      init: runs/b2b_imitacao/b2b_ppo_v2_s3/final.pt

@@ -1,0 +1,5 @@
+[8/10] builtin 1-0 b4_b4_dest_gkbug  (seed 1481802052, 3001 steps)
+[9/10] b4_b4_dest_gkbug 3-0 builtin  (seed 408469241, 3001 steps)
+[10/10] builtin 1-6 b4_b4_dest_gkbug  (seed 1517762329, 3001 steps)
+
+b4_b4_dest_gkbug: 9 W  0 D  1 L   goals 45-2

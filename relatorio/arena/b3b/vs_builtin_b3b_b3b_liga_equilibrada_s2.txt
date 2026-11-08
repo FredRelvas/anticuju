@@ -1,0 +1,5 @@
+[8/10] builtin 0-9 b3b_b3b_liga_equilibrada_s2  (seed 898905161, 3001 steps)
+[9/10] b3b_b3b_liga_equilibrada_s2 7-0 builtin  (seed 802909192, 3001 steps)
+[10/10] builtin 0-10 b3b_b3b_liga_equilibrada_s2  (seed 1883780604, 3001 steps)
+
+b3b_b3b_liga_equilibrada_s2: 10 W  0 D  0 L   goals 101-2

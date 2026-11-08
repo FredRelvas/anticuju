@@ -1,0 +1,5 @@
+[8/10] builtin 0-14 b3c_b3c_espelho_ia_dificil  (seed 1440003257, 3001 steps)
+[9/10] b3c_b3c_espelho_ia_dificil 9-2 builtin  (seed 1628999628, 3001 steps)
+[10/10] builtin 0-15 b3c_b3c_espelho_ia_dificil  (seed 455071601, 3001 steps)
+
+b3c_b3c_espelho_ia_dificil: 10 W  0 D  0 L   goals 109-6
