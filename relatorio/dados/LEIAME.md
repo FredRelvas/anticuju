@@ -54,8 +54,26 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 
 | Arquivo | Por que está aqui |
 |---|---|
-| `varredura_<run>[_espelho].json` | baselines de dificuldade, normal e espelhada, dos 2 alunos, dos 2 PPO e do `melhor.pt` do PPO do GKBug |
+| `varredura_<run>[_espelho].json` | baselines de dificuldade, normal e espelhada, dos 2 alunos (seeds 1 e 2), dos 2 PPO e do `melhor.pt` do PPO do GKBug |
 | `curva_<run>.csv` | o `avaliacao.csv` dos 4 runs: o saldo contra a IA, o template e 3 do GRF MARL ao longo do treino. Mostra a fase 2 (PPO) melhorando contra a IA e o template e piorando contra o GRF MARL (DIARIO, 08/11) |
+
+## `b3_liga_seeds/` (LAB150, 08/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `varredura_b3_liga_s<N>[_espelho].json` | baselines de dificuldade, normal e espelhada, das seeds 2 e 3 da liga (a da s1 está em `b2b_imitacao/varredura_liga.json` e `b3b_adversarios/varredura_liga_espelho.json`). A s2 é a melhor das 3 contra a IA 1,0 e a pior na arena (DIARIO, 08/11) |
+
+## `mpc_oraculo/` (Mac M4, 08/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `<aluno>_x_<adversario>.json` | o planejador com o simulador (MPC, H=16) contra a política pura nas mesmas 32 partidas, com o adversário do GRF MARL simulado (`python -m treino.mundo oraculo`). Mostra o planejamento virando as derrotas do aluno em vitórias (DIARIO, 08/11) |
+
+## `seletor/` (Mac M4, 08/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `<agente>.json` | cada agent.py jogado de verdade no cuju (`python -m treino.seletor avalia`, 32 partidas por adversário): os 2 alunos da `b4` e os seletores v1 e v2. Cada resultado traz o passo da troca por partida e os `marcos` (o passo em que cada limiar seria atingido), que escolheram a regra da v2. O `gkbug_seq.json` é o aluno do GKBug com os marcos de sequência (DIARIO, 08/11) |
 
 ## Baterias
 

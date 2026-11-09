@@ -332,28 +332,43 @@ def joga_mpc(politica, mm, partidas=32, seed=4242, H=8, gamma=0.993, usar_mpc=Tr
 
 
 @torch.no_grad()
-def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=8, threads=0, passos=3001, margem=0.0):
+def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=8, threads=0, passos=3001, margem=0.0,
+                     adversario=None, planejar=True):
     """O MESMO planejador de `joga_mpc`, mas imaginando com o PRÓPRIO simulador: o estado de cada
     partida é copiado (get_state/set_state do cuju, com o gerador aleatório junto) para um lote de
     rascunho, onde cada ação candidata é jogada de verdade por H passos. É um modelo de mundo
     PERFEITO. Se nem assim o MPC melhora a política, o gargalo é a função de valor que fecha a
-    imaginação; se melhora, o gargalo é o modelo aprendido."""
-    b = cuju.BatchEnvironment("5_vs_5_l4_r0", environment_count=partidas, device="cpu", with_raw=True,
+    imaginação; se melhora, o gargalo é o modelo aprendido.
+
+    `adversario`: pasta teams/grf_* (08/11). O time do GRF MARL controla os 4 de linha da direita, na
+    partida e no rascunho, onde é simulado exatamente (determinístico, com o estado do impedimento
+    copiado). `planejar=False` joga a política pura nas mesmas partidas: é a linha de base."""
+    from treino.features import VERSAO_POR_DIM
+    versao = VERSAO_POR_DIM[politica.config["dim_obs"]]
+    R = 4 if adversario else 0
+    adv_b = adv_r = None
+    if adversario:
+        from treino.grf_marl import PoliticaGRF
+        adv_b, adv_r = PoliticaGRF(adversario), PoliticaGRF(adversario)
+    lado = lambda raw, a, z: {k: v[:, a:z] for k, v in raw.items()}   # noqa: E731
+    b = cuju.BatchEnvironment(f"5_vs_5_l4_r{R}", environment_count=partidas, device="cpu", with_raw=True,
                               seed=seed, auto_reset=False, threads=threads)
-    r = cuju.BatchEnvironment("5_vs_5_l4_r0", environment_count=partidas * n_cand, device="cpu", with_raw=True,
-                              seed=seed + 1, auto_reset=False, threads=threads)
-    r.reset()
+    r = cuju.BatchEnvironment(f"5_vs_5_l4_r{R}", environment_count=partidas * n_cand, device="cpu", with_raw=True,
+                              seed=seed + 1, auto_reset=False, threads=threads) if planejar else None
+    if r is not None:
+        r.reset()
     simple = b.reset()
     gp = torch.zeros(partidas); gc = torch.zeros(partidas)
     trocas = decisoes = 0
     t_plan = 0.0
     for _ in range(passos):
         raw = b.raw()
-        f = obs_torch(simple, raw)
+        f = obs_torch(simple, raw, versao)[:, :4]
         lg = politica.logits(f)
         a = lg.argmax(-1)
-        tem = (raw["ball_owned_team"] == 0) & (raw["ball_owned_player"] == raw["active"])
-        envs = torch.nonzero(tem.any(1)).flatten()
+        a_adv = adv_b.age(lado(raw, 4, 8)) if adv_b is not None else None
+        tem = (raw["ball_owned_team"][:, :4] == 0) & (raw["ball_owned_player"][:, :4] == raw["active"][:, :4])
+        envs = torch.nonzero(tem.any(1)).flatten() if planejar else torch.zeros(0, dtype=torch.long)
         if envs.numel():
             tp = time.perf_counter()
             quem = tem[envs].float().argmax(1)
@@ -365,15 +380,24 @@ def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=
                 for c in range(C):
                     r.set_state(i * C + c, st)
             usados = n * C
-            acao = torch.zeros((partidas * n_cand, 4), dtype=torch.long)
-            acao[:usados] = a[envs].repeat_interleave(C, 0)
+            acao = torch.zeros((partidas * n_cand, 4 + R), dtype=torch.long)
+            acao[:usados, :4] = a[envs].repeat_interleave(C, 0)
             acao[torch.arange(usados), quem.repeat_interleave(C)] = cand.reshape(-1)
+            if adv_b is not None:
+                acao[:usados, 4:] = a_adv[envs].repeat_interleave(C, 0)
+                if adv_b._imp is not None:      # o impedimento do rascunho parte do da partida
+                    adv_r._imp = tuple(torch.zeros(partidas * n_cand, *x.shape[1:]) for x in adv_b._imp)
+                    for x_r, x_b in zip(adv_r._imp, adv_b._imp):
+                        x_r[:usados] = x_b[envs].repeat_interleave(C, 0)
             valor = torch.zeros(partidas * n_cand)
             for h in range(H):
                 s_r, _, _, info_r = r.step(acao.to(torch.int32))
                 valor += (gamma ** h) * info_r["score_reward"].float()
-                o = obs_torch(s_r, r.raw())
-                acao = politica.logits(o).argmax(-1)
+                raw_r = r.raw()
+                o = obs_torch(s_r, raw_r, versao)[:, :4]
+                acao[:, :4] = politica.logits(o).argmax(-1)
+                if adv_r is not None:
+                    acao[:, 4:] = adv_r.age(lado(raw_r, 4, 8))
             valor += (gamma ** H) * politica.valor(o).mean(-1)
             v = valor[:usados].reshape(n, C)
             idx = torch.where(v.max(1).values > v[:, 0] + margem, v.argmax(1), torch.zeros_like(v[:, 0], dtype=torch.long))
@@ -381,12 +405,15 @@ def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=
             trocas += int((melhor != a[envs, quem]).sum()); decisoes += n
             a[envs, quem] = melhor
             t_plan += time.perf_counter() - tp
-        simple, _, done, info = b.step(a.to(torch.int32))
+        acoes = a if a_adv is None else torch.cat([a, a_adv], 1)
+        simple, _, done, info = b.step(acoes.to(torch.int32))
         sr = info["score_reward"]
         gp += (sr > 0).float(); gc += (sr < 0).float()
         if bool(done.bool().all()):
             break
-    b.close(); r.close()
+    b.close()
+    if r is not None:
+        r.close()
     s = gp - gc
     return dict(saldo=float(s.mean()), saldo_ep=float(s.std() / math.sqrt(partidas)), gols_pro=float(gp.mean()),
                 gols_contra=float(gc.mean()), vitorias=int((s > 0).sum()), empates=int((s == 0).sum()),
@@ -407,6 +434,9 @@ def main():
     p.add_argument("--H", type=int, nargs="+", default=[4, 8])
     p.add_argument("--margem", type=float, default=0.0, help="MPC só troca a ação da política se ganhar por > margem")
     p.add_argument("--residual", action="store_true", help="modelo prevê a correção à física ingênua (MSE só em jogo corrido)")
+    p.add_argument("--adversario", default=None, help="oraculo: pasta teams/grf_* (padrão: a IA do jogo)")
+    p.add_argument("--passos", type=int, default=3001, help="oraculo: passos por partida (menos = teste rápido)")
+    p.add_argument("--threads", type=int, default=0)
     a = p.parse_args()
     os.makedirs(a.saida, exist_ok=True)
     from treino.rede import agentes_do_treino
@@ -417,17 +447,23 @@ def main():
     grava_meta(a.saida, device="cpu", etapa=a.etapa, politica=a.politica)
     torch.manual_seed(0)
     pol = carrega(a.politica).eval()
-    if pol.config["dim_obs"] != 127:
+    if a.etapa != "oraculo" and pol.config["dim_obs"] != 127:
         raise SystemExit("o modelo de mundo reconstrói a obs_v1 (127); política com outra observação não serve")
     if a.etapa == "oraculo":
         res = {}
+        kw = dict(adversario=a.adversario, passos=a.passos, threads=a.threads)
+        t0 = time.perf_counter()
+        res["politica_pura"] = joga_mpc_oraculo(pol, a.partidas_mpc, planejar=False, **kw)
+        res["politica_pura"]["segundos"] = time.perf_counter() - t0
+        print("[mundo] POLÍTICA PURA:", {k: v for k, v in res["politica_pura"].items() if k != "saldo_por_partida"}, flush=True)
         for H in a.H:
             t0 = time.perf_counter()
-            res[f"oraculo_H{H}"] = joga_mpc_oraculo(pol, a.partidas_mpc, H=H, margem=a.margem)
+            res[f"oraculo_H{H}"] = joga_mpc_oraculo(pol, a.partidas_mpc, H=H, margem=a.margem, **kw)
             res[f"oraculo_H{H}"]["segundos"] = time.perf_counter() - t0
             print(f"[mundo] MPC ORÁCULO H={H}:", {k: v for k, v in res[f"oraculo_H{H}"].items() if k != "saldo_por_partida"}, flush=True)
-        with open(os.path.join(a.saida, f"resumo_oraculo_m{a.margem:g}.json"), "w", encoding="utf-8") as f:
-            json.dump(dict(politica=a.politica, margem=a.margem, oraculo=res), f, indent=1)
+        adv = os.path.basename(a.adversario.rstrip("/")) if a.adversario else "ia"
+        with open(os.path.join(a.saida, f"resumo_oraculo_{adv}_m{a.margem:g}.json"), "w", encoding="utf-8") as f:
+            json.dump(dict(politica=a.politica, adversario=adv, margem=a.margem, oraculo=res), f, indent=1)
         return
     tempos = {}
     t0 = time.perf_counter(); d = coleta(pol, n_envs=a.envs); tempos["coleta_s"] = time.perf_counter() - t0

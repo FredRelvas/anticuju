@@ -10,9 +10,10 @@ números e as decisões estão em `relatorio/RELATORIO_PREPARACAO.md` e `experim
 | `ambiente.py` | o lote do cuju pelo nosso lado: IA (várias dificuldades), self-play e template scripted como adversários, recompensa e shaping, escalonamento |
 | `ppo.py` | `python -m treino.ppo --config configs/cuju/<x>.yml [--set k=v ...]` |
 | `imitacao.py` | `tudo` (IA do GRF via IDM/VPT) e `template` (agente scriptado, ruído DART) |
-| `mundo.py` | `tudo` (modelo de mundo + MPC) e `oraculo` (MPC com o próprio simulador) |
+| `mundo.py` | `tudo` (modelo de mundo + MPC) e `oraculo` (MPC com o próprio simulador; `--adversario teams/grf_*` simula também o time do GRF MARL) |
 | `avaliacao.py` | N partidas completas contra a IA, o template ou outra rede, com seeds fixas |
 | `exportar.py` | `.pt` → pasta de submissão (numpy puro + probe); sempre conferir com `arena.check` |
+| `seletor.py` | `gera`: submissão com duas redes e uma memória que troca de uma para a outra (probe gravado pelo próprio agente); `avalia`: joga qualquer agent.py no cuju contra a IA, o GRF MARL, o template, estátuas, `random` ou um `.pt` |
 | `testes.py` | `python -m treino.testes` |
 
 **Nada daqui vai para a submissão.** O `exportar.py` copia para dentro do `agent.py` exportado as

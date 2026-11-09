@@ -1,0 +1,5 @@
+[8/10] builtin 0-3 b3_liga_s3  (seed 1292457178, 3001 steps)
+[9/10] b3_liga_s3 3-0 builtin  (seed 571454026, 3001 steps)
+[10/10] builtin 1-4 b3_liga_s3  (seed 794969053, 3001 steps)
+
+b3_liga_s3: 9 W  1 D  0 L   goals 33-3

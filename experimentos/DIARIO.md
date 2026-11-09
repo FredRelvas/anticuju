@@ -62,6 +62,9 @@ procure pela data ou pelo título.
 | 08/11 | Ideias da turma ainda sem código: memória em várias escalas e principal com exploiter | Memória: médias de ~20–30 features em janelas que dobram (até ~51 s), pesos novos zerados e uma cabeça que prevê o adversário. Exploiter: uma rede que só treina para vencer a principal, que joga contra ela metade das partidas. Ordem: espelho (`b3c`) → GRF MARL (`b4`) → memória → exploiter. |
 | 08/11 | `b3b` seed 2 e `b3c_espelho`: a seed 2 repete a 1; espelhar o treino corrige o flanco, mas não sobe na arena | Só a liga equilibrada vence a s3 de novo (+5,55). Espelhar metade das partidas leva o controle de −0,53 a +2,94 contra a IA 1,0 espelhada, mas na arena os dois braços perdem da liga por ~6 e ficam no grupo de baixo do GRF MARL. O espelho fica como ingrediente da `b4`. |
 | 08/11 | `b4_destilacao`: imitar o GRF MARL é o primeiro salto contra times de fora; o aluno do PassingMain_v2 é o 1º no torneio | A destilação pura do PassingMain_v2 é a 1ª de 27 no GRF MARL (1365, acima do GKBug_v0) e vence a liga 19V 1E 0D, mas faz +0,02 contra a IA 1,0. A fase 2 de PPO piora os dois alunos na arena e melhora contra a IA (o PPO do GKBug: +8,17, +6,73 espelhado). O `my_team` espera as seeds 2. |
+| 08/11 | Seeds 2 e 3 da liga e seeds 2 das destilações: as duas receitas se repetem; nenhum dos nossos vence os 9 do GRF MARL | Os alunos do passe são o 1º e o 2º de 31 no GRF MARL (1346 e 1319) e empatam entre si (−0,10). As 3 ligas perdem dos 9 (−1,9 a −2,6 por partida); a liga s2 é a melhor contra a IA 1,0 (+2,92), mas perde das outras duas ligas. Cada aluno perde de times diferentes. Próximo: `b4b_fase2` (fase 2 sem a IA forte e exploiter) na fila. |
+| 08/11 | Planejador com o simulador contra o GRF MARL: planejar 1,6 s transforma as derrotas do aluno em vitórias | Com o cuju como modelo perfeito (adversário incluído) e o crítico do aluno fechando o horizonte de 16 passos, o aluno do passe vai de −0,63 a +2,38 contra o defense_v3 (29V 3E 0D) e de +0,22 a +1,81 contra o PassingMain_v2; o do GKBug, de −0,03 a +0,81 contra o GKBug_v2. Custa 75–112 ms por decisão e não cabe na arena: o caminho é destilar o planejador na rede. |
+| 08/11 | Seletor de estilo: o aluno do GKBug e, contra quem segura a bola parada, o do passe | A memória troca de rede quando o adversário fica 5 s seguidos com a bola parada nos pés (só a família GKBug e estátuas fazem isso). No GRF MARL tem o melhor saldo médio contra os 9 de todos os times (+1,76; os alunos +1,07 e +1,17) e passa no `arena.check` (o probe gravado pelo próprio agente resolve o FAIL do aluno do GKBug), mas perde dos nossos dois alunos (−0,4 e −0,6) e fica em 6º (1266). |
 <!-- /indice -->
 
 <details>
@@ -1940,3 +1943,143 @@ da seed 1:
      o que a `b2b` respondeu.
 - Se o aluno do passe se confirmar, falta testar uma fase 2 que não perca o que a destilação trouxe: sem
   a IA no lote, ou com o KL que não cai a zero.
+
+## 2026-11-08 — Seeds 2 e 3 da liga e seeds 2 das destilações: as duas receitas se repetem; nenhum dos nossos vence os 9 do GRF MARL
+
+**O que rodou.** Job 220 no LAB150 (PC c4), entre 12h25 e 18h00 de 08/11:
+- `baterias/b3_liga_seeds.yml`: a liga da s1 a partir da receita v2 seeds 2 e 3. Cada run levou ~70 min de
+  treino e ~22 de avaliação.
+- as seeds 2 das destilações (`baterias/b4_destilacao.yml`). Cada uma levou ~35 min de treino e ~22 de
+  avaliação.
+
+A medição foi a de sempre:
+- torneio das 3 ligas com o template (`relatorio/arena/b3_liga_seeds/`, 20 partidas por par);
+- as destilações s2 no torneio da `b4` (`relatorio/arena/b4/`);
+- o GRF MARL, agora com 31 times (`relatorio/arena/grf_marl/`, 10 partidas por par, 4650 partidas);
+- a varredura do cuju (`relatorio/dados/b3_liga_seeds/`, `relatorio/dados/b4_destilacao/`).
+
+| run | IA 1,0 | IA 1,0 espelhada | rating na arena | × liga s1 | × template | GRF MARL: rating (saldo × os 9, vence) |
+|---|---|---|---|---|---|---|
+| liga s1 (`my_team`) | +0,66 | −0,14 | 1536 (ligas) | — | +9,70 | 1098 (−1,94, 0/9) |
+| liga s2 | **+2,92** | −0,36 | 1300 (ligas) | −1,30 | +8,70 | 1014 (−2,22, 1/9) |
+| liga s3 | +0,97 | −0,38 | 1549 (ligas) | +0,05 | +6,45 | 1062 (−2,57, 0/9) |
+| destilação passe s1 | +0,02 | −0,17 | 1335 (`b4`) | +2,15 | +2,50 | **1346, 1º de 31** (+1,07, 6/9) |
+| destilação passe s2 | −0,12 | −0,30 | 1272 (`b4`) | +1,65 | +3,10 | 1319, 2º (+0,89, 6/9) |
+| destilação GKBug s1 | +3,16 | +2,62 | 1187 (`b4`) | +4,70 | +4,05 | 1288 (+1,17, 6/9) |
+| destilação GKBug s2 | +3,27 | +2,41 | 1154 (`b4`) | +5,45 | +2,85 | 1264 (+1,01, 6/9) |
+
+**O que os números mostram:**
+- **As duas receitas se repetem.**
+  - As 3 ligas vencem o template por 6 a 10 gols e perdem dos 9 do GRF MARL (−1,9 a −2,6 por partida).
+  - Os dois alunos do passe são o 1º e o 2º de 31 no GRF MARL e empatam entre si (−0,10 na arena).
+- **A liga s2 é a melhor contra a IA e a pior das ligas na arena.** Faz +2,92 contra a IA 1,0 (a s1 faz
+  +0,66), mas perde da s1 (−1,30) e da s3 (−1,70). É o padrão da `b3b` e da `b4`: ganhar da IA não vira
+  ganhar dos outros times.
+- **Nenhum dos nossos vence os 9.** Cada aluno perde de times diferentes:
+  - o do passe perde do próprio professor (−0,50 e −1,00 nas duas seeds) e do defense_v3 (−0,80 e −0,60);
+  - o do GKBug perde da família GKBug e vence o defense_v3 (+2,70) e o PassingMain_v1 (+2,60).
+- **Probe:** o aluno do GKBug s2 reprova com 45% (a s1 tinha 75%), pela mesma causa (anticongelamento).
+  O aluno do passe s2 passa com 800/800.
+
+**Decisão.**
+- O `my_team/` continua a liga s1 até o Fred decidir. O candidato é o aluno do passe: 2 seeds no topo do
+  GRF MARL, vence a liga nas duas e passa no `arena.check`.
+- O Fred não quer mais seeds do que já foi testado: o que falta é um time que vença todos. Na fila do job
+  220, depois da `b1c`, entrou a `baterias/b4b_fase2.yml` (4 runs, todas a partir do aluno do passe s1):
+  - `b4b_kl_cai`: a fase 2 com 50% GRF MARL, 30% self-play, 10% template e 10% IA 0,05, sem a IA forte.
+    O KL cai a zero em 20M, como na `b4`.
+  - `b4b_kl_fixo`: o mesmo lote, com o KL fixo.
+  - `b4x_exploiter`: 50M treinando só para vencer o aluno congelado.
+  - `b4x_principal`: o `b4b_kl_cai` com o exploiter no pool em metade dos updates.
+- O `b4b_kl_cai` é o controle das duas perguntas: a queda da `b4` vinha da IA no lote? E o exploiter
+  ajuda?
+
+## 2026-11-08 — Planejador com o simulador contra o GRF MARL: planejar 1,6 s transforma as derrotas do aluno em vitórias
+
+**Motivo.** O Fred perguntou se o modelo de mundo (DIARIO, 31/10) foi abandonado e se as funções de valor
+de agora já servem para testá-lo. No piloto de 31/10, com a política B (+0,56 contra a IA), o MPC com o
+próprio simulador como modelo (H=16) foi a +1,06; o modelo aprendido derrubou a política. Os críticos de
+hoje explicam bem mais do retorno (variância explicada no fim do treino: 0,69 no aluno do passe, 0,84 no do
+GKBug e na liga, 0,90 no PPO do GKBug, 0,94 no 1→4 s3).
+
+**O que rodou.** `python -m treino.mundo oraculo --politica <aluno>/final.pt --adversario teams/grf_<time>
+--H 16 --partidas-mpc 32 --threads 4`, no Mac (CPU), sem commit (o `treino/mundo.py` ganhou a `obs_v2` e o
+adversário do GRF MARL dentro da simulação, com o estado do impedimento copiado). O planejador só decide
+pelo jogador com a bola: 8 candidatas (as 4 mais prováveis da rede + passe longo, alto, curto e chute),
+cada uma jogada de verdade por 16 passos numa cópia do estado, com o resto do time e o adversário seguindo
+as próprias redes, e o crítico do aluno no fim. A linha de base é a política pura nas mesmas 32 partidas,
+sem o anticongelamento. Dados: `relatorio/dados/mpc_oraculo/`.
+
+| aluno × adversário | política pura | com o planejador (H=16) | decisões trocadas | ms por decisão |
+|---|---|---|---|---|
+| passe × defense_v3 | −0,63 (5V 12E 15D) | **+2,38** (29V 3E 0D) | 25% | 87 |
+| passe × PassingMain_v2 | +0,22 (12V 10E 10D) | **+1,81** (25V 5E 2D) | 22% | 76 |
+| GKBug × GKBug_v2 | −0,03 (2V 27E 3D) | **+0,81** (20V 9E 3D) | 11% | 112 |
+
+**O que os números mostram.**
+- **O planejamento vira as partidas que o aluno perde.** Contra o defense_v3, o pior adversário do aluno do
+  passe, a derrota de −0,63 vira +2,38, sem nenhuma derrota em 32 partidas. O ganho é maior que o do piloto
+  (+0,50) com metade das trocas em proporção (25% contra 15%): a função de valor de agora fecha bem o horizonte.
+- **O ganho depende de um modelo perfeito, inclusive do adversário.** O planejador simula o defense_v3
+  exatamente (é determinístico). No torneio os adversários são desconhecidos, e a arena não tem simulador e
+  dá 20 ms por ação: isto não vai para a submissão como está.
+
+**Decisão.** O caminho é a iteração de especialista (o "próximo passo" de 31/10, estilo AlphaZero): gerar
+com o planejador, no cuju, as ações escolhidas contra os adversários de treino e destilá-las na rede, que
+continua cabendo nos 20 ms. A dúvida que o teste não responde é se o que a rede aprende generaliza para
+adversários que o planejador não simulou. Ainda sem código; depende do Fred.
+
+## 2026-11-08 — Seletor de estilo: o aluno do GKBug e, contra quem segura a bola parada, o do passe
+
+**Motivo.** Era a ideia de memória do Fred, na versão mais barata. Os dois alunos da `b4` perdem de times
+diferentes: o do passe perde do PassingMain_v2 e do defense_v3, e o do GKBug perde da família GKBug.
+Escolher, contra cada adversário, o melhor dos dois venceria os 9 do GRF MARL nas duas seeds. Uma
+submissão com as duas redes e uma memória que escolhe qual delas joga cabe com folga nos 20 ms.
+
+**O sinal** (`relatorio/dados/seletor/`, cuju, 32 partidas por confronto, cada agent.py jogado de verdade
+por `python -m treino.seletor avalia`). Com o aluno do GKBug em campo, a bola fica parada nos pés do
+adversário:
+- em 30–56% dos passos contra a família GKBug;
+- em 84% contra estátuas;
+- em no máximo 3% contra os outros (IA, template, liga, `random`, os outros 5 do GRF MARL).
+
+Contra quem segura a bola parada, o aluno do GKBug trava (0,00 contra o GKBug_v2 e +2,19 contra estátuas,
+contra +2,28 e +9,22 do aluno do passe). Contra os outros, ele é o melhor dos dois.
+
+**O agente** (`treino/seletor.py`, sem commit). O aluno do GKBug joga até a bola ficar 50 passos (5 s)
+**seguidos** parada nos pés do adversário; daí até o fim joga o aluno do passe. A troca não volta, porque
+com o aluno do passe o sinal some: ele toma a bola. O anticongelamento é o de sempre.
+- A v1 somava os passos desde o início (limiar de 100) e disparava contra a IA em 16% das partidas.
+- Com a sequência, nenhuma troca contra a IA, a liga, o template, o `random` ou o LongPass. Contra o
+  PassingMain_v2 e o defense_v3, 9%.
+- O probe é gravado pelo próprio agent.py, passo a passo, contra a IA e contra estátuas, onde a troca
+  acontece. Isso resolve o FAIL do aluno do GKBug (45% na s2).
+
+| no cuju, saldo por partida | aluno do GKBug | aluno do passe | seletor v2 (partidas com troca, passo mediano) |
+|---|---|---|---|
+| GKBug_v0 | −0,09 | −0,03 | **+0,56** (72%, 783) |
+| GKBug_v1 | −0,50 | +0,84 | −0,12 (81%, 1240) |
+| GKBug_v2 | 0,00 | +2,28 | +1,41 (97%, 674) |
+| estátua | +2,19 | +9,22 | +8,09 (97%, 346) |
+| defense_v3 | +5,16 | −0,47 | +4,91 (9%) |
+| IA / liga / template | +4,22 / +5,72 / +3,94 | +1,66 / +1,91 / +2,50 | iguais ao aluno do GKBug (0%) |
+
+**Na arena** (`relatorio/arena/seletor/`, `relatorio/arena/grf_marl/`):
+- `arena.check` PASS (probe 4800/4800); contra o `builtin`, 8V 2E 0D (53–0).
+- No torneio do GRF MARL (32 participantes, 4960 partidas), o seletor é o 6º (1266). É também o de melhor
+  saldo médio contra os 9 entre todos os times (+1,76, contra +1,07 do aluno do passe e +1,17 do aluno do
+  GKBug).
+  - Vence 6 dos 9 e empata com o GKBug_v1.
+  - Perde do GKBug_v0 (−1,20) e do PassingMain_v2 (−0,10).
+  - Perde também dos nossos dois alunos (−0,40 e −0,60), e é isso que o deixa abaixo deles no rating.
+- **Vídeo** (`relatorio/video/seletor/`, fora do git): uma partida inteira contra o GKBug_v0, 3–0. A troca
+  acontece aos 2 min (passo 1195), com o estilo em campo escrito na tela
+  (`experimentos/scripts/video_seletor.py`).
+
+**Decisão.**
+- O seletor entra como candidato a `my_team`, junto com o aluno do passe:
+  - o seletor tem o melhor saldo contra os times de fora;
+  - o aluno do passe tem o melhor rating e vence o seletor.
+- O ponto fraco é a demora: contra o GKBug_v0 e o v1 o sinal só aparece depois de 1 a 2 min.
+- Quando a fase 2 da `b4b` sair (o aluno do GKBug está na fila), o seletor é gerado de novo com os alunos
+  melhores.

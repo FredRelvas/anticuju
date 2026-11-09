@@ -1,0 +1,107 @@
+bateria: b4b_fase2
+descricao: >
+  Uma fase 2 que não perca o que a destilação trouxe (08/11, pedido do Fred). O aluno do PassingMain_v2
+  (b4_dest_passe) é o 1º de 27 no torneio do GRF MARL, mas a fase 2 da b4 (100M de PPO, metade do lote
+  contra a IA em 4 dificuldades, KL para o professor caindo a zero em 20M) o levou ao 11º e a +0,86 contra
+  a IA 1,0: o PPO aprendeu a vencer a IA e perdeu o que tinha contra times de fora (DIARIO, 08/11). Aqui o
+  lote troca a IA pelos adversários que interessam: 50% os 9 do GRF MARL, 30% self-play com pool de
+  snapshots, 10% template e 10% IA 0,05, com metade das partidas espelhadas. Dois braços isolam o KL (cai a
+  zero em 20M ou fica fixo), e um par exploiter -> principal (como o AlphaStar) testa se fechar os buracos
+  que uma rede treinada só para vencer o aluno acha melhora contra times novos. O b4b_kl_cai é o controle
+  do principal: a única diferença é o exploiter no pool. Critério: subir no torneio da arena contra o GRF
+  MARL acima do aluno (1365) sem perder dele no confronto direto nem do template.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b4b_kl_cai
+    hipotese: >
+      Fase 2 a partir do aluno do passe, com o lote sem a IA forte (50% GRF MARL, 30% self-play, 10%
+      template, 10% IA 0,05) e o KL para o professor caindo a zero em 20M como na b4: a queda na arena
+      vinha da IA no lote?
+    requer: [runs/b4_destilacao/b4_dest_passe/final.pt]
+    set: &fase2
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4_destilacao/b4_dest_passe/final.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.2
+      kl_prof_passos: 20000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.5
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation]
+      frac_selfplay: 0.3
+      pool_p_ultimo: 0.3
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3]
+      criterio_melhor: grf
+  - nome: b4b_kl_fixo
+    hipotese: "Mesmo lote, com o KL 0,2 para o professor fixo pelos 100M: o aluno melhora sem sair do estilo dele?"
+    requer: [runs/b4_destilacao/b4_dest_passe/final.pt]
+    set:
+      <<: *fase2
+      kl_prof_passos: 1000000000000000
+  - nome: b4x_exploiter
+    hipotese: >
+      Exploiter: 50M a partir do aluno, todas as partidas contra o aluno congelado (pool_fixos com
+      probabilidade 1), sem professor. Quanto ele acha para explorar no aluno?
+    requer: [runs/b4_destilacao/b4_dest_passe/final.pt]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4_destilacao/b4_dest_passe/final.pt
+      passos_totais: 50000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_selfplay: 1.0
+      pool_fixos: [runs/b4_destilacao/b4_dest_passe/final.pt]
+      pool_p_fixos: 1.0
+      avaliar_contra: [runs/b4_destilacao/b4_dest_passe/final.pt]
+  - nome: b4x_principal
+    hipotese: >
+      O mesmo do b4b_kl_cai, mas em metade dos updates o self-play é contra o exploiter: fechar os
+      buracos que ele achou melhora contra o GRF MARL e contra times novos?
+    requer: [runs/b4b_fase2/b4x_exploiter/final.pt]
+    set:
+      <<: *fase2
+      pool_fixos: [runs/b4b_fase2/b4x_exploiter/final.pt]
+      pool_p_fixos: 0.5
+      avaliar_contra: [runs/b4b_fase2/b4x_exploiter/final.pt]
+  # Acréscimo das 20h55 de 08/11 (pedido do Fred: fila até ~12h de 09/11). O aluno do GKBug é o melhor dos
+  # dois contra a maioria dos times (liga, template, builtin, defense_v3, PassingMain, LongPass) e é o
+  # estilo padrão do seletor; as seeds 2 dos braços do passe partem do aluno s2 (a receita inteira muda de seed).
+  - nome: b4b_gkbug_kl_cai
+    hipotese: "A fase 2 sem a IA forte a partir do aluno do GKBug (KL para o GKBug_v0 caindo a zero em 20M)."
+    requer: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+    set:
+      <<: *fase2
+      init: runs/b4_destilacao/b4_dest_gkbug/final.pt
+      professor: teams/grf_GKBug_v0
+  - nome: b4b_gkbug_kl_fixo
+    hipotese: "Idem, com o KL 0,2 para o GKBug_v0 fixo pelos 100M."
+    requer: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+    set:
+      <<: *fase2
+      init: runs/b4_destilacao/b4_dest_gkbug/final.pt
+      professor: teams/grf_GKBug_v0
+      kl_prof_passos: 1000000000000000
+  - nome: b4b_kl_cai_s2
+    hipotese: "Seed 2 do b4b_kl_cai, a partir do aluno do passe s2."
+    requer: [runs/b4_destilacao/b4_dest_passe_s2/final.pt]
+    set:
+      <<: *fase2
+      seed: 2
+      init: runs/b4_destilacao/b4_dest_passe_s2/final.pt
+  - nome: b4b_kl_fixo_s2
+    hipotese: "Seed 2 do b4b_kl_fixo, a partir do aluno do passe s2."
+    requer: [runs/b4_destilacao/b4_dest_passe_s2/final.pt]
+    set:
+      <<: *fase2
+      seed: 2
+      init: runs/b4_destilacao/b4_dest_passe_s2/final.pt
+      kl_prof_passos: 1000000000000000
