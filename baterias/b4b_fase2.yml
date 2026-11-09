@@ -105,3 +105,47 @@ runs:
       seed: 2
       init: runs/b4_destilacao/b4_dest_passe_s2/final.pt
       kl_prof_passos: 1000000000000000
+  # Acréscimo das 23h45 de 08/11 (pedido do Fred): o seletor joga quase sempre com o aluno do GKBug (a rede
+  # padrão), e o b4x_exploiter só mede o aluno do passe. Treinar contra o seletor inteiro pediria código novo
+  # (duas redes e o contador por partida dentro do lote); este cobre a rede padrão com o código que já existe.
+  # Depois: treino.seletor avalia teams/seletor_v2 contra os dois exploiters.
+  - nome: b4x_exploiter_gkbug
+    hipotese: >
+      Exploiter do aluno do GKBug (a rede padrão do seletor): 50M a partir dele, todas as partidas contra ele
+      congelado, sem professor. Ele é mais ou menos explorável que o aluno do passe?
+    requer: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4_destilacao/b4_dest_gkbug/final.pt
+      passos_totais: 50000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_selfplay: 1.0
+      pool_fixos: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+      pool_p_fixos: 1.0
+      pool_fixos_det: true
+      avaliar_contra: [runs/b4_destilacao/b4_dest_gkbug/final.pt]
+  # Acréscimo das 08h50 de 09/11 (pedido do Fred): o b4x_exploiter treinou contra o aluno SORTEANDO da rede, uma
+  # versão bem mais fraca (o próprio aluno determinístico a vence por +1,31); contra o aluno do torneio o
+  # exploiter faz -1,45 e não achou nada. Com pool_fixos_det o aluno joga como no agent.py exportado (ação mais
+  # provável + anticongelamento de 30 passos); o b4x_exploiter_gkbug, acima, já sai assim.
+  - nome: b4x_exploiter_det
+    hipotese: >
+      O b4x_exploiter refeito contra o aluno do passe como ele joga o torneio (pool_fixos_det): 50M a partir
+      dele, todas as partidas contra ele congelado. O my_team é explorável?
+    requer: [runs/b4_destilacao/b4_dest_passe/final.pt]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4_destilacao/b4_dest_passe/final.pt
+      passos_totais: 50000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_selfplay: 1.0
+      pool_fixos: [runs/b4_destilacao/b4_dest_passe/final.pt]
+      pool_p_fixos: 1.0
+      pool_fixos_det: true
+      avaliar_contra: [runs/b4_destilacao/b4_dest_passe/final.pt]

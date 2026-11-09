@@ -132,6 +132,8 @@ class Ambiente:
         self.acoes = torch.zeros((E, self.b.agents), dtype=torch.int32, device=self.dev)
         self.adversario = None          # rede (AtorCritico) que joga o lado direito no self-play
         self.adv_deterministico = False
+        self.adv_parado_max = 0         # anticongelamento do adversário determinístico (como no agent.py exportado)
+        self._corrida = torch.zeros(E, dtype=torch.long, device=self.dev)   # passos seguidos com a bola imóvel
         self.gols_pro = torch.zeros(E, device=self.dev)
         self.gols_contra = torch.zeros(E, device=self.dev)
         self.partidas = []              # (gols_pro, gols_contra, selfplay?) das partidas encerradas
@@ -181,9 +183,14 @@ class Ambiente:
         self.partidas.clear()
         return obs
 
-    def set_adversario(self, rede, deterministico: bool = False):
+    def set_adversario(self, rede, deterministico: bool = False, parado_max: int = 0):
+        """`deterministico=True` com `parado_max=30` faz a rede jogar como o agent.py exportado (e como ela
+        joga a avaliação e o torneio): ação mais provável e, com a bola imóvel há `parado_max` passos, o
+        template. Sorteando da rede (o padrão), o aluno do PassingMain_v2 é bem mais fraco: o próprio
+        aluno determinístico vence essa versão por +1,31 (DIARIO, 09/11)."""
         self.adversario = rede
         self.adv_deterministico = deterministico
+        self.adv_parado_max = parado_max if deterministico else 0
 
     # -- passo ------------------------------------------------------------------------------
     def step(self, acoes_esq: torch.Tensor):
@@ -201,6 +208,12 @@ class Ambiente:
                 if dim_adv != o_adv.shape[-1]:   # adversário de outro run, com outra versão de observação
                     o_adv = obs_torch(self._simple, self._raw, VERSAO_POR_DIM[dim_adv])[:, A:2 * A]
                 adv = self.adversario.age(o_adv, self.adv_deterministico).to(torch.int32)
+                if self.adv_parado_max:
+                    parado = self._corrida >= self.adv_parado_max
+                    if bool(parado.any()):
+                        from treino.imitacao import acao_template
+                        tpl = acao_template({k: v[:, A:2 * A] for k, v in self._raw.items()}).to(torch.int32)
+                        adv = torch.where(parado[:, None], tpl.to(adv.device), adv)
             self.acoes[:, A:2 * A] = torch.where(self.selfplay[:, None], adv, torch.zeros_like(adv))
         if self.n_template:
             from treino.imitacao import acao_template
@@ -229,6 +242,9 @@ class Ambiente:
         r = torch.where(r_gol < 0, peso_contra * r_gol, rc.gol * r_gol) + rc.checkpoints * r_ck
 
         obs = self._obs(simple, raw)
+        # bola imóvel desde o passo anterior (como no treino/avaliacao.py: medida antes da próxima ação)
+        imovel = (self._raw_bola - bola_antes).norm(dim=-1) < 1e-4
+        self._corrida = torch.where(imovel & (done == 0), self._corrida + 1, torch.zeros_like(self._corrida))
         vivo = (done == 0).float()
         if rc.posse or rc.avanco or rc.perda_bola:
             dono = self._raw_dono

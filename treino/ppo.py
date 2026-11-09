@@ -11,7 +11,8 @@ O que existe além do PPO "de livro", cada coisa ligada por config (default = de
   linearmente até zero — evita que o PPO "desaprenda" a imitação nas primeiras atualizações;
 - `aquecer_critico`: N updates só do crítico no começo (crítico novo + ator bom = gradiente ruim);
 - `frac_selfplay` + `pool_*`: parte do lote joga contra snapshots antigos da própria rede e/ou
-  contra redes FIXAS de outros runs (`pool_fixos`: especialistas, campeões anteriores);
+  contra redes FIXAS de outros runs (`pool_fixos`: especialistas, campeões anteriores). Com
+  `pool_fixos_det`, as fixas jogam como no torneio; sem ele, sorteiam da rede, uma versão mais fraca delas;
 - `frac_template`: parte do lote contra o agente scriptado do template;
 - `frac_estatua` / `frac_aleatorio`: parte do lote contra um time parado / de ações aleatórias (os
   agentes treinados só contra a IA 0,05 não iam buscar a bola no pé de quem não se mexe; DIARIO, 03/11);
@@ -67,6 +68,8 @@ PADRAO = dict(
     # self-play: snapshots próprios + redes fixas de outros runs
     pool_cada=20, pool_max=20, pool_p_ultimo=0.5,
     pool_fixos=[], pool_p_fixos=0.0,   # .pt de outros runs; prob. de, a cada update, jogar contra um deles
+    pool_fixos_det=False,              # True: as redes fixas jogam como no torneio (ação mais provável e
+                                       # anticongelamento de 30 passos); False: sorteiam da rede (DIARIO, 09/11)
     # avaliação / registro
     avaliar_cada=25, partidas_avaliacao=32, avaliar_template=True, avaliar_contra=[],
     avaliar_grf=[],                    # pastas teams/grf_<nome>: saldo contra cada uma a cada avaliação
@@ -293,7 +296,7 @@ def main():
         adv_nome = None
         if fixos and random.random() < cfg["pool_p_fixos"]:
             adv_nome, m_adv = random.choice(fixos)
-            amb.set_adversario(m_adv)
+            amb.set_adversario(m_adv, deterministico=cfg["pool_fixos_det"], parado_max=30)
         elif pool:
             i_sd = len(pool) - 1 if random.random() < cfg["pool_p_ultimo"] else random.randrange(len(pool))
             adv_proprio.load_state_dict(pool[i_sd])

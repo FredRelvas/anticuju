@@ -66,6 +66,7 @@ procure pela data ou pelo título.
 | 08/11 | Planejador com o simulador contra o GRF MARL: planejar 1,6 s transforma as derrotas do aluno em vitórias | Com o cuju como modelo perfeito (adversário incluído) e o crítico do aluno fechando o horizonte de 16 passos, o aluno do passe vai de −0,63 a +2,38 contra o defense_v3 (29V 3E 0D) e de +0,22 a +1,81 contra o PassingMain_v2; o do GKBug, de −0,03 a +0,81 contra o GKBug_v2. Custa 75–112 ms por decisão e não cabe na arena: o caminho é destilar o planejador na rede. |
 | 08/11 | Seletor de estilo: o aluno do GKBug e, contra quem segura a bola parada, o do passe | A memória troca de rede quando o adversário fica 5 s seguidos com a bola parada nos pés (só a família GKBug e estátuas fazem isso). No GRF MARL tem o melhor saldo médio contra os 9 de todos os times (+1,76; os alunos +1,07 e +1,17) e passa no `arena.check` (o probe gravado pelo próprio agente resolve o FAIL do aluno do GKBug), mas perde dos nossos dois alunos (−0,4 e −0,6) e fica em 6º (1266). |
 | 08/11 | `my_team` passa a ser o aluno do PassingMain_v2; o "time do passe" passa pouco | Decisão do Fred: o aluno do passe (1º no GRF MARL, vence a liga 19 de 20) é o `my_team` por enquanto (PASS 800/800). Medido no cuju, o PassingMain_v2 faz 7–16 passes por partida e conduz e chuta; o aluno faz 4–15, com o mesmo saldo. Quem passa é a família GKBug (27–34). |
+| 09/11 | O exploiter treinou contra uma versão mais fraca do aluno; corrigido (`pool_fixos_det`) e refeito | No treino, a rede fixa do `pool_fixos` sorteava ações. O aluno determinístico (o do torneio) vence essa versão por +1,31, e contra ele o exploiter faz −1,45: não achou nada. Com `pool_fixos_det` a rede fixa joga como no torneio; o `b4x_exploiter_gkbug` sai assim, e o do passe é refeito (`b4x_exploiter_det`). O `b4x_principal` treinou contra um adversário fraco. |
 <!-- /indice -->
 
 <details>
@@ -2119,3 +2120,39 @@ a outro dono; "chutes" conta os passos em que ele pede o chute.
   porém, ele faz 4 a 5 passes contra 7 do professor e pede mais chutes. Contra o defense_v3 e a liga, os
   números ficam próximos.
 - O aluno do GKBug copia bem o professor dele contra os times fortes (24 a 34 passes contra 27 a 32).
+
+## 2026-11-09 — O exploiter treinou contra uma versão mais fraca do aluno; corrigido (`pool_fixos_det`) e refeito
+
+**O que se viu.** O `b4x_exploiter` (job 220, terminou às 02h11 de 09/11) treinou 50M só contra o aluno do
+passe congelado, mas na avaliação do cuju o saldo contra o aluno caiu de −0,22 (5M) para −1,47 (50M).
+
+**Causa.** No treino, a rede do `pool_fixos` jogava sorteando da política (`set_adversario` com
+`deterministico=False`). Na avaliação e no torneio, o aluno joga com a ação mais provável e o
+anticongelamento. As duas versões não são o mesmo adversário (64 partidas no cuju, anticongelamento de
+30 passos como no `agent.py` exportado):
+
+| partida | saldo do 1º |
+|---|---|
+| aluno sorteando × aluno sorteando (o início do treino) | −0,03 ± 0,16 |
+| exploiter sorteando × aluno sorteando (o treino, no fim) | +0,81 ± 0,22 |
+| exploiter determinístico × aluno sorteando | +0,97 ± 0,27 |
+| aluno determinístico × aluno sorteando | +1,31 ± 0,16 |
+| exploiter determinístico × aluno determinístico (o torneio) | **−1,45 ± 0,24** |
+
+O exploiter aprendeu a vencer o adversário do treino (de −0,03 para +0,81), mas esse adversário é fraco:
+o próprio aluno o vence por +1,31. Contra o aluno do torneio, o exploiter não achou nada. O
+`b4x_principal` treinou contra esse exploiter, que também jogava sorteando no pool dele. Então o
+principal mede "a fase 2 com um adversário fraco no pool", e não o teste do AlphaStar.
+
+**Correção.** Com a opção `pool_fixos_det` (`treino/ppo.py` e `treino/ambiente.py`; desligada por padrão),
+as redes fixas jogam como o `agent.py` exportado: ação mais provável e, com a bola imóvel há 30 passos, o
+template. Para conferir, jogamos o exploiter (sorteando, como no treino) contra o aluno com a opção, em
+128 partidas por linha e duas seeds. No ambiente de treino deu −1,18 ± 0,15 e −1,30 ± 0,16; na avaliação,
+−1,67 ± 0,16 e −1,38 ± 0,16. Sem a opção, +0,99 e +0,73. A miniatura do treino na CPU rodou.
+
+**Decisão (Fred, 09/11).**
+- O `b4x_exploiter_gkbug`, que ainda estava na fila, sai com a opção.
+- Entra o `b4x_exploiter_det`: o do passe refeito com a opção, 50M.
+- Os dois arquivos foram copiados para o lab sem commit, porque o job só faz `git pull` entre as passadas
+  da fila; o `meta.json` de cada run registra a diferença. O fim da fila passa de ~14h para ~15h.
+- Um principal treinado contra o exploiter corrigido fica para depois do resultado.
