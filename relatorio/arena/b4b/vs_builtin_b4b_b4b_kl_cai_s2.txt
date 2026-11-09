@@ -1,0 +1,5 @@
+[8/10] builtin 0-4 b4b_b4b_kl_cai_s2  (seed 1288503726, 3001 steps)
+[9/10] b4b_b4b_kl_cai_s2 1-1 builtin  (seed 178533893, 3001 steps)
+[10/10] builtin 2-1 b4b_b4b_kl_cai_s2  (seed 2056303704, 3001 steps)
+
+b4b_b4b_kl_cai_s2: 7 W  1 D  2 L   goals 32-9

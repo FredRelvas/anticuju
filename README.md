@@ -54,11 +54,14 @@ Em uma tabela:
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Desde a noite de 08/11, o `my_team/` é o aluno do PassingMain_v2** (`b4_dest_passe`): uma rede com a `obs_v2`
-que imita, por destilação (50M passos, DAgger), uma das políticas públicas do GRF MARL (github.com/jidiai/GRF_MARL,
-treinadas com MAPPO). No torneio contra os 9 do GRF MARL é o 1º de 32 participantes (rating 1342; a seed 2 é a 2ª)
-e vence a liga por 19 de 20 partidas (`relatorio/arena/b4/`, `relatorio/arena/grf_marl/`, DIARIO de 08/11). O
-relatório tem de dizer que o agente imita um modelo público. **Na tarde de 08/11, o `my_team/` foi a liga** (`b3_liga_s1`): a receita v2 e mais 100M de liga controlando os 4
+**Desde a noite de 09/11, o `my_team/` é o `b4b_kl_fixo_s2`**: o aluno do PassingMain_v2 (seed 2) com mais 100M de
+PPO e um KL 0,2 fixo para o professor. No lote, metade das partidas é contra os 9 do GRF MARL, 30% self-play, 10%
+template e 10% IA 0,05. No torneio contra o GRF MARL é o 1º de 37 participantes (rating 1360) e o primeiro dos
+nossos que não perde de nenhum dos 9 (vence 8 e empata com o GKBug_v0). Contra o aluno de origem, empata
+(`relatorio/arena/b4b/`, `relatorio/arena/grf_marl/`, DIARIO de 09/11). **De 08/11 a 09/11, o `my_team/` foi o aluno
+do PassingMain_v2** (`b4_dest_passe`): uma rede com a `obs_v2` que imita, por destilação (50M passos, DAgger), uma
+das políticas públicas do GRF MARL (github.com/jidiai/GRF_MARL, treinadas com MAPPO). O relatório tem de dizer que o
+agente imita um modelo público. **Na tarde de 08/11, o `my_team/` foi a liga** (`b3_liga_s1`): a receita v2 e mais 100M de liga controlando os 4
 jogadores (40% self-play, 25% template, 25% IA, 10% estátuas e aleatório). Na arena, ela vence a s3 por
 +8,65 e o template por +9,95 gols por partida. Contra as 9 políticas do GRF MARL, é a melhor das nossas:
 rating 1053, contra 880 da s3 (`relatorio/arena/b3b/`, `relatorio/arena/grf_marl/`, DIARIO de 07/11).

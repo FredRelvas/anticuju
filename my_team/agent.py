@@ -1,4 +1,4 @@
-"""Agente exportado de runs/b4_destilacao/b4_dest_passe/final.pt. Gerado por treino/exportar.py — não editar à mão."""
+"""Agente exportado de runs/b4b_fase2/b4b_kl_fixo_s2/final.pt. Gerado por treino/exportar.py — não editar à mão."""
 import os
 
 import numpy as np

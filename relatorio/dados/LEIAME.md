@@ -77,6 +77,14 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 |---|---|
 | `<agente>.json` | cada agent.py jogado de verdade no cuju (`python -m treino.seletor avalia`, 32 partidas por adversário): os 2 alunos da `b4` e os seletores v1 e v2. Cada resultado traz o passo da troca por partida e os `marcos` (o passo em que cada limiar seria atingido), que escolheram a regra da v2. O `gkbug_seq.json` é o aluno do GKBug com os marcos de sequência (DIARIO, 08/11) |
 
+## `b4b_fase2/` e `b1c_um_jogador/` (LAB150, 08–09/11/2026)
+
+| Arquivo | Por que está aqui |
+|---|---|
+| `b4b_fase2/varredura_<run>[_espelho].json` | baselines de dificuldade, normal e espelhada, dos braços da fase 2 (KL caindo × KL fixo, seeds 1 e 2, alunos do passe e do GKBug) e do principal. Mostra que com o KL caindo o aluno do passe para de passar (2–7 passes por partida, contra 13 com o KL fixo e 20–22 do aluno) (DIARIO, 09/11) |
+| `b4b_fase2/campeao_kl_fixo_s2.pt` | **o campeão** (noite de 09/11, no `my_team/`): o aluno do passe s2 com 100M de PPO e KL 0,2 fixo para o PassingMain_v2 (`b4b_kl_fixo_s2`). No torneio contra o GRF MARL é o 1º de 37 (1360) e não perde de nenhum dos 9 (DIARIO, 09/11) |
+| `b1c_um_jogador/varredura_<run>[_espelho].json` | baselines de dificuldade do 1→4 e do 4→4 (200M de PPO sem imitação). O 1→4 vence a IA por um flanco (+12,66, −0,19 espelhado) (DIARIO, 09/11) |
+
 ## Baterias
 
 O `python -m baterias.resumir runs/<bateria> --diario` grava aqui `<bateria>/resumo.md` e

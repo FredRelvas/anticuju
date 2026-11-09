@@ -69,6 +69,8 @@ procure pela data ou pelo título.
 | 09/11 | O exploiter treinou contra uma versão mais fraca do aluno; corrigido (`pool_fixos_det`) e refeito | No treino, a rede fixa do `pool_fixos` sorteava ações. O aluno determinístico (o do torneio) vence essa versão por +1,31, e contra ele o exploiter faz −1,45: não achou nada. Com `pool_fixos_det` a rede fixa joga como no torneio; o `b4x_exploiter_gkbug` sai assim, e o do passe é refeito (`b4x_exploiter_det`). O `b4x_principal` treinou contra um adversário fraco. |
 | 09/11 | `b4b_fase2` (5 de 9 runs): com o KL fixo, a fase 2 passa o aluno do passe; com o KL caindo, perde dele | O `b4b_kl_fixo` (KL 0,2 fixo, lote sem a IA forte) é o 1º no GRF MARL (1344, aluno 1311, IC sobrepostos) e no torneio da `b4b`. Vence o aluno (+0,30) e o template (+3,90), e a pior derrota contra os 9 é −0,2. Com o KL caindo a zero os dois alunos caem (1150 e 1053), e o do passe quase para de passar (2 passes por partida, contra 22). O principal empata com o controle: o exploiter dele era fraco. Falta a seed 2 do KL fixo. |
 | 09/11 | `b1c` (s1): 200M de PPO padrão não chegam ao template | O template é o 1º do torneio (1405). O 4→4 vence o 1→4 (+1,35) e fica em 2º (1194), mas perde do template por −3,25. O 1→4 vence a IA 0,05 por +12,66 atacando por um flanco (−0,19 espelhado). |
+| 09/11 | `b4b_fase2` completa: o KL fixo se repete e é o 1º no GRF MARL; o exploiter não acha buraco no aluno do passe | As duas seeds do KL fixo são 1ª e 2ª nos dois torneios. O `b4b_kl_fixo_s2` é o 1º de 37 no GRF MARL (1360) e o primeiro sem derrota contra os 9 (8 vitórias e um empate). Contra o `my_team`, empata (−0,13 em 30 partidas). O exploiter corrigido perde do aluno do passe (−0,80). O do GKBug vence o aluno dele (+1,60) e o seletor (+1,05), e o KL fixo fecha esse buraco. Candidato a `my_team`: `b4b_kl_fixo_s2`. |
+| 09/11 | `my_team` passa a ser o `b4b_kl_fixo_s2` | Decisão do Fred: o 1º de 37 no GRF MARL, sem derrota contra os 9, empata com o aluno do passe (o `my_team` anterior). `arena.check` PASS (probe 800/800, `act()` 0,13 ms). Falta definir o nome do time e os membros no `manifest.yml`. |
 <!-- /indice -->
 
 <details>
@@ -2232,3 +2234,81 @@ partidas) e a varredura do cuju (`relatorio/dados/b1c_um_jogador/`).
   partidas contra o `builtin` na arena. É o mesmo flanco da s3 (07/11).
 
 **Decisão.** Nada muda no `my_team`. A `b1c` vira a baseline de PPO padrão da seção 3 do relatório.
+
+## 2026-11-09 — `b4b_fase2` completa: o KL fixo se repete na seed 2 e é o 1º no GRF MARL; o exploiter não acha buraco no aluno do passe, só no do GKBug
+
+**O que rodou.** Os 4 últimos runs da bateria e o exploiter refeito, no job 220 (LAB150, PC c4). O job terminou às
+14h37 de 09/11, depois de 26h15.
+- `b4b_gkbug_kl_fixo`, `b4b_kl_cai_s2` e `b4b_kl_fixo_s2`: 70–74 min de treino e 44–47 de avaliação cada.
+- `b4x_exploiter_gkbug` e `b4x_exploiter_det`: 31–35 min de treino e 14–15 de avaliação cada. Os dois saíram
+  com o `pool_fixos_det` (commit `3830811`).
+
+A medição foi no Mac, de 14h41 a 17h36:
+- o torneio da `b4b` retomado com os 5 e o aluno do passe s2 (16 times, 20 partidas por par, 3060 partidas);
+- o GRF MARL com os 3 braços novos (37 times, 10 partidas por par);
+- a varredura do cuju (`relatorio/dados/b4b_fase2/`).
+
+Os ratings da `b4b` foram recalculados com os 16 times, por isso diferem da 1ª rodada (DIARIO, 09/11).
+
+| run | IA 1,0 / espelhada | passes / chutes (IA 0,05) | torneio `b4b` | × `my_team` (`b4b` / GRF) | × template | GRF MARL: rating (saldo × os 9, vence, pior) |
+|---|---|---|---|---|---|---|
+| aluno do passe s1 (`my_team`) | +0,02 / −0,17 | 22 / 23 | 1230 | — | +2,10 | 1299 (+1,07, 6/9, −1,0) |
+| aluno do passe s2 | −0,12 / −0,30 | 20 / 24 | 1242 | −0,45 / −0,2 | +3,75 | 1284 (+0,89, 6/9, −0,8) |
+| `b4b_kl_fixo` | −0,30 / +0,17 | 13 / 23 | 1279, 2º | +0,30 / +1,3 | +3,90 | 1319, 2º (+0,70, 5/9, −0,2) |
+| `b4b_kl_fixo_s2` | −0,02 / +0,31 | 13 / 30 | **1287, 1º** | +0,05 / −0,5 | +4,25 | **1360, 1º de 37** (+1,56, **8/9, 0,0**) |
+| `b4b_kl_cai` | +0,00 / +0,20 | 2 / 42 | 1112 | −0,60 / −0,7 | +5,65 | 1136 (−0,26, 3/9, −1,9) |
+| `b4b_kl_cai_s2` | −0,12 / −0,27 | 7 / 46 | 1035 | −0,95 / −1,3 | +5,85 | 1100 (−0,84, 3/9, −2,7) |
+| aluno do GKBug | +3,16 / +2,62 | 78 / 3 | 1116 | −0,30 / −0,7 | +2,95 | 1215 (+1,17, 6/9, −2,5) |
+| `b4b_gkbug_kl_cai` | +2,50 / +1,55 | 95 / 9 | 968 | −2,25 / −1,9 | +2,25 | 1031 (+0,49, 7/9, −1,7) |
+| `b4b_gkbug_kl_fixo` | **+3,64 / +3,28** | 82 / 5 | 1139 | −0,55 / −0,4 | +2,15 | 1237 (+1,47, 7/9, −1,0) |
+
+| exploiter (`b4b`, 20 partidas por par) | × o alvo | × `seletor_v2` | × o aluno do outro estilo | × template | rating |
+|---|---|---|---|---|---|
+| `b4x_exploiter` (alvo sorteando) | −1,65 (passe) | −1,85 | −3,00 | −0,30 | 876 |
+| `b4x_exploiter_det` | −0,80 (passe) | −2,00 | −3,00 | +2,55 | 980 |
+| `b4x_exploiter_gkbug` | **+1,60** (GKBug) | **+1,05** | −5,40 | −5,60 | 658 |
+
+**O que os números mostram:**
+- **O KL fixo se repete.** As duas seeds são as duas primeiras nos dois torneios.
+  - O `b4b_kl_fixo_s2` é o primeiro dos nossos sem derrota contra nenhum dos 9: vence 8 e empata com o
+    GKBug_v0, com +1,56 de saldo médio.
+  - Nos dois torneios juntos, a única derrota dele é para o `my_team` (−0,5 em 10 partidas). No torneio da
+    `b4b` vence o `my_team` por +0,05 em 20. Contra ele, são 30 partidas com saldo de −0,13: um empate.
+  - Entre as seeds do KL fixo, a s2 vence a s1 (+0,20 em 20 partidas e +1,1 em 10).
+- **O KL caindo também se repete.** As duas seeds perdem dos dois alunos e ficam abaixo deles no GRF MARL.
+- **No aluno do GKBug, o KL fixo também ajuda.**
+  - Sobe de 1215 para 1237 no GRF MARL. A pior derrota contra os 9 cai de −2,5 para −1,0.
+  - É o nosso melhor agente contra a IA forte (+3,64 e +3,28 espelhado).
+  - Perde dos dois alunos do passe (−0,55).
+- **O `my_team` resistiu a 50M de exploiter.** Contra o aluno do passe determinístico, o exploiter corrigido
+  perde por −0,80.
+- **O aluno do GKBug tem buraco.**
+  - O exploiter dele vence o aluno por +1,60 e o `seletor_v2` por +1,05, que joga quase sempre com essa rede.
+  - O mesmo exploiter perde de todo o resto, até do `builtin`.
+  - A fase 2 com o KL fixo fecha o buraco: o `b4b_gkbug_kl_fixo` vence o exploiter por +0,75.
+
+**Decisão.**
+- O candidato a `my_team` é o `b4b_kl_fixo_s2`:
+  - é o 1º nos dois torneios e não perde de nenhum dos 9;
+  - vence a outra seed e o template (+4,0 e +4,25);
+  - empata com o `my_team` atual no confronto direto.
+- A troca é decisão do Fred.
+- Refazer o principal contra o exploiter do passe não se justifica, porque ele não achou buraco.
+
+## 2026-11-09 — `my_team` passa a ser o `b4b_kl_fixo_s2`
+
+**Decisão do Fred** (noite de 09/11), pelos torneios da `b4b_fase2` completa (entrada anterior):
+- o `b4b_kl_fixo_s2` é o 1º de 37 no GRF MARL (1360), sem derrota contra nenhum dos 9;
+- vence a seed 1 do KL fixo e o template;
+- empata com o aluno do passe, que era o `my_team` (−0,13 em 30 partidas).
+
+**Como.**
+- Exportado com `python -m treino.exportar runs/b4b_fase2/b4b_kl_fixo_s2/final.pt --saida my_team --time
+  anticuju` e a descrição do pipeline no `manifest.yml`.
+- `arena.check my_team`: PASS, com probe 800/800, 3V contra o `random` (18–0) e 3V contra o `builtin` (9–1).
+  O `act()` leva em média 0,13 ms (máximo 6,1 ms).
+- O checkpoint fica versionado em `relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt`. O do aluno anterior
+  continua em `relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt`.
+
+O `manifest.yml` continua com `team: anticuju` e `members: []`: falta a equipe definir o nome e os membros
+antes da entrega.

@@ -3,4 +3,4 @@ members: []
 controlled_players: 4
 deterministic: true
 description: >
-  Destilação da política pública PassingMain_v2 do GRF_MARL (github.com/jidiai/GRF_MARL, MAPPO): 50M passos no cuju com KL professor-aluno nos estados que o aluno visita (DAgger), obs_v2, 4 jogadores, metade das partidas contra os 9 modelos do GRF MARL e metade contra a IA; anticongelamento: com a bola parada há 3 s, joga como o template.
+  Destilação da política pública PassingMain_v2 do GRF_MARL (github.com/jidiai/GRF_MARL, MAPPO) seguida de PPO com KL fixo para o professor: 50M passos de destilação no cuju (KL professor-aluno nos estados que o aluno visita, DAgger) e 100M de PPO com KL 0,2 para o PassingMain_v2 durante todo o treino, contra 50% os 9 modelos do GRF MARL, 30% self-play com pool, 10% template e 10% IA 0,05, metade das partidas espelhadas; obs_v2, 4 jogadores, seed 2; anticongelamento: com a bola parada há 3 s, joga como o template.

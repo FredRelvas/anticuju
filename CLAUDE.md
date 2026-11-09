@@ -87,7 +87,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `README.md` | porta de entrada para o grupo (estado, instalação, comandos, regras) |
 | `CLAUDE.md` | este arquivo — contexto completo para o Claude Code |
 | `referencia/` | **local, fora do git**: cópias datadas dos documentos do professor — leitura, não edição (originais: seção 1) |
-| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); desde a noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL), o 1º no torneio contra o GRF MARL e que vence a liga 19 de 20 |
+| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); na noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL); desde a noite de 09/11, esse aluno (seed 2) com mais 100M de PPO e KL fixo para o professor (`b4b_kl_fixo_s2`), o 1º no torneio contra o GRF MARL e sem derrota contra nenhum dos 9 |
 | `experimentos/adversarios/` | adversários de teste para a arena: o `template/` do professor (a submissão até 04/11, hoje o adversário de referência) e a `estatua/` |
 | `treino/` | o nosso código de treino sobre o cuju: `ppo.py`, `ambiente.py`, `imitacao.py`, `mundo.py`, `exportar.py`… (`treino/LEIAME.md`) |
 | `configs/cuju/` | configs YAML do treino (CPU e GPU) |
@@ -444,7 +444,8 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
     1→4 (a mesma receita e mais 100M controlando os 4 jogadores) a venceu por +3,80 e tomou o lugar
     dela (DIARIO, 05/11); em 07/11, entre 5 seeds do 1→4, ficou a s3, e em 08/11 a liga, que vence a s3 por +8,65 e é a melhor
     das nossas contra o GRF MARL (DIARIO, 07/11), e na mesma noite o aluno do PassingMain_v2, o 1º no torneio contra
-    o GRF MARL (DIARIO, 08/11). Em 03/11, o
+    o GRF MARL (DIARIO, 08/11). Em 09/11, o aluno com 100M de PPO e KL fixo para o professor
+    (`b4b_kl_fixo_s2`), o 1º de 37 no GRF MARL e sem derrota contra nenhum dos 9 (DIARIO, 09/11). Em 03/11, o
     `b1_agentes1` (1 jogador, 100M passos na GPU) foi o primeiro a empatar com ele: −0,2 ± 0,5 de
     saldo por partida em 46 partidas na arena (DIARIO, 03/11).
   - `obs_v2` (features egocêntricas) melhora o BC do template de 85% para 93% de acerto.
