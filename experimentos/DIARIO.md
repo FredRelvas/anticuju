@@ -67,6 +67,8 @@ procure pela data ou pelo título.
 | 08/11 | Seletor de estilo: o aluno do GKBug e, contra quem segura a bola parada, o do passe | A memória troca de rede quando o adversário fica 5 s seguidos com a bola parada nos pés (só a família GKBug e estátuas fazem isso). No GRF MARL tem o melhor saldo médio contra os 9 de todos os times (+1,76; os alunos +1,07 e +1,17) e passa no `arena.check` (o probe gravado pelo próprio agente resolve o FAIL do aluno do GKBug), mas perde dos nossos dois alunos (−0,4 e −0,6) e fica em 6º (1266). |
 | 08/11 | `my_team` passa a ser o aluno do PassingMain_v2; o "time do passe" passa pouco | Decisão do Fred: o aluno do passe (1º no GRF MARL, vence a liga 19 de 20) é o `my_team` por enquanto (PASS 800/800). Medido no cuju, o PassingMain_v2 faz 7–16 passes por partida e conduz e chuta; o aluno faz 4–15, com o mesmo saldo. Quem passa é a família GKBug (27–34). |
 | 09/11 | O exploiter treinou contra uma versão mais fraca do aluno; corrigido (`pool_fixos_det`) e refeito | No treino, a rede fixa do `pool_fixos` sorteava ações. O aluno determinístico (o do torneio) vence essa versão por +1,31, e contra ele o exploiter faz −1,45: não achou nada. Com `pool_fixos_det` a rede fixa joga como no torneio; o `b4x_exploiter_gkbug` sai assim, e o do passe é refeito (`b4x_exploiter_det`). O `b4x_principal` treinou contra um adversário fraco. |
+| 09/11 | `b4b_fase2` (5 de 9 runs): com o KL fixo, a fase 2 passa o aluno do passe; com o KL caindo, perde dele | O `b4b_kl_fixo` (KL 0,2 fixo, lote sem a IA forte) é o 1º no GRF MARL (1344, aluno 1311, IC sobrepostos) e no torneio da `b4b`. Vence o aluno (+0,30) e o template (+3,90), e a pior derrota contra os 9 é −0,2. Com o KL caindo a zero os dois alunos caem (1150 e 1053), e o do passe quase para de passar (2 passes por partida, contra 22). O principal empata com o controle: o exploiter dele era fraco. Falta a seed 2 do KL fixo. |
+| 09/11 | `b1c` (s1): 200M de PPO padrão não chegam ao template | O template é o 1º do torneio (1405). O 4→4 vence o 1→4 (+1,35) e fica em 2º (1194), mas perde do template por −3,25. O 1→4 vence a IA 0,05 por +12,66 atacando por um flanco (−0,19 espelhado). |
 <!-- /indice -->
 
 <details>
@@ -2156,3 +2158,77 @@ template. Para conferir, jogamos o exploiter (sorteando, como no treino) contra 
 - Os dois arquivos foram copiados para o lab sem commit, porque o job só faz `git pull` entre as passadas
   da fila; o `meta.json` de cada run registra a diferença. O fim da fila passa de ~14h para ~15h.
 - Um principal treinado contra o exploiter corrigido fica para depois do resultado.
+
+## 2026-11-09 — `b4b_fase2` (5 de 9 runs): com o KL fixo, a fase 2 passa o aluno do passe; com o KL caindo, perde dele
+
+**O que rodou.** Job 220 no LAB150 (PC c4), `baterias/b4b_fase2.yml` (commit `46459c0`), entre a noite de 08/11 e
+a manhã de 09/11:
+- treino de 70–74 min por 100M e 34 min pelos 50M do exploiter;
+- avaliação de 45–55 min por run.
+
+A medição foi no Mac:
+- o torneio da `b4b` (`relatorio/arena/b4b/`, 20 partidas por par, 1320 partidas, 65 min);
+- o GRF MARL, agora com 34 times (`relatorio/arena/grf_marl/`, 10 partidas por par);
+- a varredura do cuju (`relatorio/dados/b4b_fase2/`).
+
+| run | IA 0,05 / 1,0 | IA 1,0 espelhada | passes / chutes por partida (IA 0,05) | torneio `b4b` | × o próprio aluno | × template | GRF MARL: rating (saldo × os 9, vence) |
+|---|---|---|---|---|---|---|---|
+| aluno do passe (ponto de partida) | +1,77 / +0,02 | −0,17 | 22 / 23 | 1269 | — | +2,10 | 1311 (+1,07, 6/9) |
+| `b4b_kl_fixo` | +1,84 / −0,30 | +0,17 | 13 / 23 | **1332, 1º** | **+0,30** | +3,90 | **1344, 1º de 34** (+0,70, 5/9) |
+| `b4b_kl_cai` | +2,88 / +0,00 | +0,20 | 2 / 42 | 1176 | −0,60 | +5,65 | 1150 (−0,26, 3/9) |
+| `b4x_principal` | +2,27 / +0,19 | +0,31 | 4 / 36 | 1191 | −0,30 | +7,55 | 1176 (−0,09, 4/9) |
+| `b4x_exploiter` | — | — | — | 874 | −1,65 | −0,30 | — |
+| aluno do GKBug (ponto de partida) | +4,47 / +3,16 | +2,62 | 78 / 3 | 1186 | — | +2,95 | 1230 (+1,17, 6/9) |
+| `b4b_gkbug_kl_cai` | +4,58 / +2,50 | +1,55 | 95 / 9 | 1028 | +2,35 | +2,25 | 1053 (+0,49, 7/9) |
+
+**O que os números mostram:**
+- **O KL fixo é a primeira fase 2 que não perde o que a destilação trouxe.**
+  - O `b4b_kl_fixo` passa no critério da bateria: fica acima do aluno no GRF MARL e não perde dele nem do
+    template.
+  - É o primeiro dos nossos sem derrota clara no GRF MARL. Contra os 9 só perde do GKBug_v0 (−0,2), do
+    GKBug_v1 (−0,2) e do defense_v3 (−0,1), e vence o PassingMain_v2 (+0,6), de quem o aluno perde (−1,0).
+    No torneio da `b4b` vence todos.
+  - Mantém o estilo do aluno contra a IA (mesmo saldo e mesmos chutes, metade dos passes).
+  - A margem é pequena: os IC 95% se sobrepõem (1305–1382 contra 1270–1358), +0,30 em 20 partidas, uma seed.
+- **Com o KL caindo a zero, os dois alunos caem.** A resposta à pergunta do `b4b_kl_cai`:
+  - tirar a IA forte do lote ajudou pouco: o PPO do aluno do passe vai de 1084 na `b4` para 1150;
+  - sem o KL, o PPO volta a chutar muito e quase não passa: 2 passes e 42 chutes por partida, contra 22 e 23 do aluno.
+  - O do GKBug mantém o estilo (95 passes) e vence o próprio aluno por +2,35. Mesmo assim cai no GRF MARL
+    (1230 → 1053), com −1,6 contra o GKBug_v0 e −1,7 contra o PassingMain_v2.
+- **O principal não se distingue do controle.** O `b4x_principal` vence o `b4b_kl_cai` por +0,20, e as
+  diferenças de rating ficam dentro do IC. O exploiter dele perde do aluno por −1,65 na arena (−1,45 no
+  cuju), o que confirma o bug de 09/11 no GRF original: não havia buraco para fechar.
+
+**Decisão.**
+- O `b4b_kl_fixo` é o candidato a `my_team`. A troca fica com o Fred, depois da seed 2 (`b4b_kl_fixo_s2`, na
+  fila até ~13h).
+- O teste do principal espera o `b4x_exploiter_det`, e refazer o principal contra ele ainda não foi decidido.
+
+## 2026-11-09 — `b1c` (s1): 200M de PPO padrão não chegam ao template
+
+**O que rodou.** Job 220 no LAB150 (PC c4), `baterias/b1c_um_jogador.yml` (commit `46459c0`), seed 1. Cada run são 100M com os 4
+jogadores a partir de um run de 100M da `b1_ppo`, 200M no total. Levaram 63–66 min de treino e 20 de avaliação.
+- `b1c_4para4`: parte do `b1_ref` (4 jogadores).
+- `b1c_1para4`: parte do `b1_agentes1` (1 jogador).
+
+A medição foi o torneio com os 3 runs da `b1` e o template (`relatorio/arena/b1c/`, 20 partidas por par, 560
+partidas) e a varredura do cuju (`relatorio/dados/b1c_um_jogador/`).
+
+| run | IA 0,05 / 1,0 | IA 0,05 espelhada | chutes / passes por partida | rating | × template | × builtin |
+|---|---|---|---|---|---|---|
+| template | — | — | — | **1405, 1º** | — | +1,95 |
+| `b1c_4para4` | +1,73 / +0,17 | +0,16 | 0 / 0,2 | 1194, 2º | −3,25 | +1,65 |
+| `b1c_1para4` | +12,66 / +7,31 | −0,19 | 52 / 0 | 1102 | −2,45 | +12,05 |
+| `b1_agentes1` (100M, 1 jogador) | | | | 1088 | −0,55 | +5,75 |
+| `b1_ref` (100M, 4 jogadores) | | | | 1076 | −4,20 | +1,15 |
+| `b1_gamma997` (100M, 4 jogadores) | | | | 1050 | −3,90 | +2,35 |
+
+**O que os números mostram:**
+- **Nenhum PPO sem imitação vence o template.** A receita v2 (imitar o template e depois PPO) o vence por
+  +3,02 (DIARIO, 04/11). É o dado para a pergunta do enunciado ("por que não um PPO padrão?").
+- **No confronto, 4 jogadores vencem o 1→4.** O 4→4 vence o 1→4 por +1,35 e fica acima no rating. O 4→4
+  quase não usa as ações de chute e de passe (0 e 0,2 por partida) e faz os gols sem elas.
+- **O 1→4 vence a IA por um flanco.** Faz +12,66 contra a IA 0,05 e −0,19 espelhado (y → −y), e 134–2 em 10
+  partidas contra o `builtin` na arena. É o mesmo flanco da s3 (07/11).
+
+**Decisão.** Nada muda no `my_team`. A `b1c` vira a baseline de PPO padrão da seção 3 do relatório.

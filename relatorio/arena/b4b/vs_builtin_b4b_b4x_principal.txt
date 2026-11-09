@@ -1,0 +1,5 @@
+[8/10] builtin 0-5 b4b_b4x_principal  (seed 1775984339, 3001 steps)
+[9/10] b4b_b4x_principal 4-0 builtin  (seed 199265097, 3001 steps)
+[10/10] builtin 0-2 b4b_b4x_principal  (seed 2123072044, 3001 steps)
+
+b4b_b4x_principal: 9 W  0 D  1 L   goals 35-9

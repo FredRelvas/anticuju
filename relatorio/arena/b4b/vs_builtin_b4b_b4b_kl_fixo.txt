@@ -1,0 +1,5 @@
+[8/10] builtin 2-1 b4b_b4b_kl_fixo  (seed 1256845539, 3001 steps)
+[9/10] b4b_b4b_kl_fixo 2-0 builtin  (seed 1976752612, 3001 steps)
+[10/10] builtin 1-5 b4b_b4b_kl_fixo  (seed 1854737831, 3001 steps)
+
+b4b_b4b_kl_fixo: 7 W  2 D  1 L   goals 20-6

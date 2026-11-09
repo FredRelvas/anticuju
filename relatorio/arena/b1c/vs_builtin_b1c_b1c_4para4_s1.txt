@@ -1,0 +1,5 @@
+[8/10] builtin 0-4 b1c_b1c_4para4_s1  (seed 2017994348, 3001 steps)
+[9/10] b1c_b1c_4para4_s1 3-2 builtin  (seed 1137051701, 3001 steps)
+[10/10] builtin 1-2 b1c_b1c_4para4_s1  (seed 217003678, 3001 steps)
+
+b1c_b1c_4para4_s1: 6 W  3 D  1 L   goals 28-13

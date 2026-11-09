@@ -1,0 +1,5 @@
+[8/10] builtin 1-0 b4b_b4b_gkbug_kl_cai  (seed 1783596282, 3001 steps)
+[9/10] b4b_b4b_gkbug_kl_cai 9-1 builtin  (seed 1365143442, 3001 steps)
+[10/10] builtin 0-2 b4b_b4b_gkbug_kl_cai  (seed 1012392596, 3001 steps)
+
+b4b_b4b_gkbug_kl_cai: 7 W  0 D  3 L   goals 55-5

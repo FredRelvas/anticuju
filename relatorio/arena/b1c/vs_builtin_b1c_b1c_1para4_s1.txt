@@ -1,0 +1,5 @@
+[8/10] builtin 0-11 b1c_b1c_1para4_s1  (seed 1419393970, 3001 steps)
+[9/10] b1c_b1c_1para4_s1 16-1 builtin  (seed 1272618519, 3001 steps)
+[10/10] builtin 1-13 b1c_b1c_1para4_s1  (seed 1391721338, 3001 steps)
+
+b1c_b1c_1para4_s1: 10 W  0 D  0 L   goals 134-2
