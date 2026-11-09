@@ -65,6 +65,7 @@ procure pela data ou pelo título.
 | 08/11 | Seeds 2 e 3 da liga e seeds 2 das destilações: as duas receitas se repetem; nenhum dos nossos vence os 9 do GRF MARL | Os alunos do passe são o 1º e o 2º de 31 no GRF MARL (1346 e 1319) e empatam entre si (−0,10). As 3 ligas perdem dos 9 (−1,9 a −2,6 por partida); a liga s2 é a melhor contra a IA 1,0 (+2,92), mas perde das outras duas ligas. Cada aluno perde de times diferentes. Próximo: `b4b_fase2` (fase 2 sem a IA forte e exploiter) na fila. |
 | 08/11 | Planejador com o simulador contra o GRF MARL: planejar 1,6 s transforma as derrotas do aluno em vitórias | Com o cuju como modelo perfeito (adversário incluído) e o crítico do aluno fechando o horizonte de 16 passos, o aluno do passe vai de −0,63 a +2,38 contra o defense_v3 (29V 3E 0D) e de +0,22 a +1,81 contra o PassingMain_v2; o do GKBug, de −0,03 a +0,81 contra o GKBug_v2. Custa 75–112 ms por decisão e não cabe na arena: o caminho é destilar o planejador na rede. |
 | 08/11 | Seletor de estilo: o aluno do GKBug e, contra quem segura a bola parada, o do passe | A memória troca de rede quando o adversário fica 5 s seguidos com a bola parada nos pés (só a família GKBug e estátuas fazem isso). No GRF MARL tem o melhor saldo médio contra os 9 de todos os times (+1,76; os alunos +1,07 e +1,17) e passa no `arena.check` (o probe gravado pelo próprio agente resolve o FAIL do aluno do GKBug), mas perde dos nossos dois alunos (−0,4 e −0,6) e fica em 6º (1266). |
+| 08/11 | `my_team` passa a ser o aluno do PassingMain_v2; o "time do passe" passa pouco | Decisão do Fred: o aluno do passe (1º no GRF MARL, vence a liga 19 de 20) é o `my_team` por enquanto (PASS 800/800). Medido no cuju, o PassingMain_v2 faz 7–16 passes por partida e conduz e chuta; o aluno faz 4–15, com o mesmo saldo. Quem passa é a família GKBug (27–34). |
 <!-- /indice -->
 
 <details>
@@ -2083,3 +2084,38 @@ com o aluno do passe o sinal some: ele toma a bola. O anticongelamento é o de s
 - O ponto fraco é a demora: contra o GKBug_v0 e o v1 o sinal só aparece depois de 1 a 2 min.
 - Quando a fase 2 da `b4b` sair (o aluno do GKBug está na fila), o seletor é gerado de novo com os alunos
   melhores.
+
+## 2026-11-08 — `my_team` passa a ser o aluno do PassingMain_v2; o "time do passe" passa pouco
+
+**Decisão (Fred, 08/11, noite).** O `my_team/` passa a ser o aluno do passe da seed 1
+(`runs/b4_destilacao/b4_dest_passe/final.pt`, cópia em `relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt`;
+no Mac, `runs/campeao.pt`, e a liga ficou em `runs/campeao_liga_s1.pt`). Motivo:
+- é o 1º de 32 no torneio contra o GRF MARL (1342), e a seed 2 é a 2ª;
+- vence a liga, o `my_team` anterior, por 19V 1E 0D;
+- passa no `arena.check` (800/800, contra `random` 3V 16–0, contra `builtin` 3V 5–0).
+
+O seletor (melhor saldo contra os 9 do GRF MARL) fica como candidato até a fase 2 da `b4b`. O manifest diz
+que o agente imita uma política pública do GRF_MARL, e o relatório tem de dizer o mesmo.
+
+**Quanto o aluno passa.** No vídeo do seletor (DIARIO, 08/11), depois da troca o aluno do passe corria
+para o lado direito do ataque e conduzia a bola até o gol, sem passar. Medimos professores e alunos
+jogados pelo próprio agent.py no cuju (`python -m treino.seletor avalia`, 32 partidas por adversário;
+`relatorio/dados/b4_destilacao/passes_*.json`). Os passes são os pedidos do jogador com a bola que chegam
+a outro dono; "chutes" conta os passos em que ele pede o chute.
+
+| por partida: passes (certos) / pedidos de chute | IA | template | defense_v3 | liga |
+|---|---|---|---|---|
+| PassingMain_v2 (professor) | 7,5 (81%) / 14,5 | 7,1 (58%) / 21,3 | 14,2 (62%) / 9,3 | 15,6 (74%) / 23,7 |
+| aluno do passe s1 | 4,3 (82%) / 23,7 | 4,5 (58%) / 30,2 | 11,9 (62%) / 8,8 | 15,2 (71%) / 31,2 |
+| aluno do passe s2 | 3,5 (74%) / 25,2 | 3,0 (72%) / 33,4 | 9,6 (63%) / 6,2 | 12,1 (68%) / 22,8 |
+| GKBug_v0 (professor) | 6,9 (31%) / 1,2 | 27,0 (46%) / 2,5 | 30,1 (51%) / 4,3 | 31,5 (51%) / 3,7 |
+| aluno do GKBug | 13,0 (27%) / 3,4 | 24,3 (44%) / 4,2 | 34,2 (52%) / 5,3 | 32,4 (50%) / 4,6 |
+
+- **O PassingMain_v2 passa pouco.** São de 7 a 16 passes por partida: ele conduz e chuta, que é o que o
+  vídeo mostra. O nome não descreve o estilo que medimos. Quem passa é a família GKBug (27 a 34 por
+  partida, metade certos), que quase não chuta.
+- **O aluno copia o resultado do professor, mas passa menos contra times fracos.** O saldo é o mesmo ou
+  melhor (contra a IA, +1,66 contra +1,34; contra o template, +2,50 contra +2,25). Contra a IA e o template,
+  porém, ele faz 4 a 5 passes contra 7 do professor e pede mais chutes. Contra o defense_v3 e a liga, os
+  números ficam próximos.
+- O aluno do GKBug copia bem o professor dele contra os times fortes (24 a 34 passes contra 27 a 32).

@@ -3,4 +3,4 @@ members: []
 controlled_players: 4
 deterministic: true
 description: >
-  Imitação do template com obs_v2 e 100M de PPO controlando 1 jogador; depois 100M de liga controlando os 4 (40% self-play com pool de snapshots, 25% template, 25% IA, 10% estátuas e time aleatório), no cuju, seed 1; anticongelamento: com a bola parada há 3 s, joga como o template.
+  Destilação da política pública PassingMain_v2 do GRF_MARL (github.com/jidiai/GRF_MARL, MAPPO): 50M passos no cuju com KL professor-aluno nos estados que o aluno visita (DAgger), obs_v2, 4 jogadores, metade das partidas contra os 9 modelos do GRF MARL e metade contra a IA; anticongelamento: com a bola parada há 3 s, joga como o template.

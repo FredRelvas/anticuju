@@ -55,6 +55,8 @@ Usar o v0 como adversário ou submissão: `python -m treino.exportar relatorio/d
 | Arquivo | Por que está aqui |
 |---|---|
 | `varredura_<run>[_espelho].json` | baselines de dificuldade, normal e espelhada, dos 2 alunos (seeds 1 e 2), dos 2 PPO e do `melhor.pt` do PPO do GKBug |
+| `passes_<agente>.json` | os professores (GKBug_v0, PassingMain_v2) e os alunos jogados pelo próprio agent.py no cuju contra a IA, o template, o defense_v3 e a liga (`python -m treino.seletor avalia`, 32 partidas): saldo, passes tentados e certos e pedidos de chute. Mostra que o PassingMain_v2 passa pouco (7–16 por partida) e o aluno ainda menos contra times fracos (DIARIO, 08/11) |
+| `campeao_dest_passe_s1.pt` | **o campeão** (noite de 08/11, no `my_team/`): o aluno do PassingMain_v2 (`b4_dest_passe`, destilação de 50M). No torneio contra o GRF MARL é o 1º de 32 (1342) e vence a liga 19V 1E 0D (DIARIO, 08/11) |
 | `curva_<run>.csv` | o `avaliacao.csv` dos 4 runs: o saldo contra a IA, o template e 3 do GRF MARL ao longo do treino. Mostra a fase 2 (PPO) melhorando contra a IA e o template e piorando contra o GRF MARL (DIARIO, 08/11) |
 
 ## `b3_liga_seeds/` (LAB150, 08/11/2026)

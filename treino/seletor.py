@@ -191,6 +191,10 @@ def joga(pasta, adversario=None, partidas=32, seed=12345, threads=4, passos=3001
     seq_par = np.zeros(partidas); seq_pos = np.zeros(partidas)
     marcos_par = np.full((partidas, len(MARCOS_SEQ)), -1); marcos_pos = np.full((partidas, len(MARCOS_SEQ)), -1)
     bola_ant = None
+    # passes e chutes do NOSSO jogador com a bola, com a regra do treino.avaliacao: o pedido (9, 10, 11)
+    # fica pendente até a bola ter outro dono (companheiro = certo); se não sair do pé em 3 s, não conta
+    pend = np.full(partidas, -1); pend_t = np.zeros(partidas)
+    p_tent = np.zeros(partidas); p_certo = np.zeros(partidas); chutes = np.zeros(partidas)
     for t in range(passos):
         raw = b.raw()
         raw_np = {k: v.numpy().copy() for k, v in raw.items()}
@@ -217,6 +221,17 @@ def joga(pasta, adversario=None, partidas=32, seed=12345, threads=4, passos=3001
             if t < gravar:
                 episodios[e].append({"obs": obs, "actions": [int(x) for x in a]})
                 redes_ep[e].append(ativa)
+        dono_t = raw_np["ball_owned_team"][:, 0]; dono_j = raw_np["ball_owned_player"][:, 0]
+        com_passador = (pend >= 0) & (dono_t == 0) & (dono_j == pend)
+        resolve = (pend >= 0) & (dono_t >= 0) & ~com_passador
+        p_tent += resolve; p_certo += resolve & (dono_t == 0)
+        pend_t += pend >= 0
+        pend[resolve | (com_passador & (pend_t > 30))] = -1
+        tem = (dono_t[:, None] == 0) & (raw_np["active"][:, :4] == dono_j[:, None])
+        acao_dono = np.where(tem, acoes[:, :4], -1)
+        chutes += (acao_dono == 12).any(1)
+        novo = np.isin(acao_dono, (9, 10, 11)).any(1) & (pend < 0)
+        pend[novo] = dono_j[novo]; pend_t[novo] = 0
         if adv == "aleatorio":
             acoes[:, 4:] = rng.integers(0, 19, size=(partidas, 4))
         elif adv == "template":
@@ -237,7 +252,8 @@ def joga(pasta, adversario=None, partidas=32, seed=12345, threads=4, passos=3001
                saldo_ep=float(s.std(ddof=1) / np.sqrt(partidas)) if partidas > 1 else 0.0,
                gols_pro=float(gp.mean()), gols_contra=float(gc.mean()),
                vitorias=int((s > 0).sum()), empates=int((s == 0).sum()), derrotas=int((s < 0).sum()),
-               trocou=float(trocou.mean()),
+               trocou=float(trocou.mean()), passes_tentados=float(p_tent.mean()),
+               passes_certos=float(p_certo.sum() / max(p_tent.sum(), 1)), chutes=float(chutes.mean()),
                passo_troca_mediana=float(np.median(troca[trocou])) if trocou.any() else None,
                passo_troca=troca.tolist(), saldo_por_partida=s.tolist(),
                segura_total=segura.tolist(), marcos={str(L): marcos[:, i].tolist() for i, L in enumerate(MARCOS)},
@@ -313,7 +329,8 @@ def main():
         res.append(r)
         print(f"{os.path.basename(a.pasta.rstrip('/'))} x {os.path.basename(adv.rstrip('/'))}: saldo {r['saldo']:+.2f} "
               f"± {r['saldo_ep']:.2f} (V{r['vitorias']} E{r['empates']} D{r['derrotas']}) | trocou em "
-              f"{r['trocou']:.0%} das partidas, passo mediano {r['passo_troca_mediana']}", flush=True)
+              f"{r['trocou']:.0%} das partidas, passo mediano {r['passo_troca_mediana']} | passes {r['passes_tentados']:.1f} "
+              f"({r['passes_certos']:.0%} certos), chutes {r['chutes']:.1f}", flush=True)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump(res, f, indent=1)
