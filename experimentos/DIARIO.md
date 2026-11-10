@@ -2402,3 +2402,8 @@ configuração (100M a partir do `my_team`, KL fixo, pool com os nossos melhores
 `memoria=true` e `aux_adv=0.05`. A comparação direta com a geração 2 isola o efeito da memória. Para rodar no
 job 231, o código precisa estar no GitHub antes da passada: o `fila.sbatch` faz `git pull` no começo.
 
+**Atualização, 12h55.** O job 231 começou às 11h59 no a4, que nunca tinha rodado o cuju: o autoteste levou 25
+min (50 s no c4). Às 12h33 o a4 e o a3 pararam de responder ao SLURM, e o job travou nos testes antes de
+qualquer treino. Com o ok do Fred, ele foi cancelado e reenviado sem as máquinas da fileira "a" como **job 233**,
+que começou na hora no c3 com a mesma fila (commit 34254d8).
+
