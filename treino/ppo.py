@@ -19,6 +19,10 @@ O que existe além do PPO "de livro", cada coisa ligada por config (default = de
 - `frac_espelho`: parte das partidas em que o nosso time vê o campo espelhado de cima para baixo (a
   ação volta espelhada): a s3 tinha decorado um flanco da IA (DIARIO, 07/11);
 - `avaliar_contra`: redes de outros runs contra as quais avaliar a cada avaliação;
+- `memoria`: a observação leva a memória da partida (treino/memoria.py: médias de sinais do adversário em 6
+  escalas de tempo). Com `init` sem memória, a rede é ampliada com pesos zero nas entradas novas (começa idêntica);
+- `aux_adv`: peso da cabeça auxiliar que adivinha contra quem é a partida (cross-entropy; o self-play fica de
+  fora, porque o adversário dele muda a cada update). Força a rede a guardar na memória quem é o adversário;
 - `bateria` / `hipotese`: o que este run testa (o lançador preenche) — vai para meta.json e W&B;
 - `fim`: 'terminal' (relógio no estado, ver ambiente.py) ou 'bootstrap'.
 
@@ -47,13 +51,15 @@ from treino.ambiente import Ambiente, ConfigAmbiente, ConfigRecompensa
 from treino.avaliacao import avaliar, so_escalares
 from treino.features import DIM_POR_VERSAO
 from treino.meta import carrega_env, grava as grava_meta
-from treino.rede import AtorCritico, agentes_do_treino, carrega, salva
+from treino.memoria import DIM_MEM
+from treino.rede import AtorCritico, agentes_do_treino, amplia, carrega, salva
 
 PADRAO = dict(
     nome="ppo_base", seed=1,
     # ambiente
     agentes=4, n_envs=160, threads=0, device="cpu", frac_selfplay=0.0, frac_template=0.0, frac_estatua=0.0, frac_aleatorio=0.0, dificuldade_ia=None, obs_versao=1,
     frac_espelho=0.0, frac_grf=0.0, adversarios_grf=[], escalonar=True,
+    memoria=False, aux_adv=0.0,        # memória da partida na observação; peso da cabeça que adivinha o adversário
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
     # rede
@@ -169,17 +175,35 @@ def main():
                                   frac_aleatorio=cfg["frac_aleatorio"],
                                   dificuldade_ia=cfg["dificuldade_ia"], obs_versao=cfg["obs_versao"],
                                   frac_espelho=cfg["frac_espelho"], frac_grf=cfg["frac_grf"],
-                                  adversarios_grf=cfg["adversarios_grf"], recompensa=rc))
+                                  adversarios_grf=cfg["adversarios_grf"], memoria=cfg["memoria"], recompensa=rc))
     dev = amb.dev
+    if cfg["memoria"] and cfg["fim"] == "bootstrap":
+        raise SystemExit("memoria com fim=bootstrap não está implementado")
+    usa_aux = cfg["aux_adv"] > 0
+    n_aux = len(amb.classes_adv) if usa_aux else 0
+    mem_nova = False                     # rede ampliada agora: a normalização da memória sai do primeiro rollout
     if cfg["init"]:
         modelo = carrega(cfg["init"]).to(dev)
+        c0 = modelo.config
+        quer_mem = DIM_MEM if cfg["memoria"] else 0
+        if c0.get("dim_mem", 0) not in (0, quer_mem):
+            raise SystemExit(f"init com dim_mem={c0.get('dim_mem')} e esta memória tem {quer_mem}")
+        if c0.get("dim_mem", 0) and not cfg["memoria"]:
+            raise SystemExit("o init tem memória: use memoria=true")
+        if (cfg["memoria"] and not c0.get("dim_mem")) or (usa_aux and c0.get("classes_aux") != amb.classes_adv):
+            mem_nova = cfg["memoria"] and not c0.get("dim_mem")
+            modelo = amplia(modelo, quer_mem, n_aux, amb.classes_adv if usa_aux else None)
+            print(f"[{cfg['nome']}] rede ampliada: memória {quer_mem} entradas (pesos zero), cabeça auxiliar "
+                  f"{n_aux} classes {amb.classes_adv if usa_aux else ''}", flush=True)
         ag_init = (torch.load(cfg["init"], map_location="cpu", weights_only=False).get("cfg") or {}).get("agentes")
         if ag_init is not None and ag_init != cfg["agentes"]:
             print(f"[{cfg['nome']}] AVISO: o init foi treinado com agentes={ag_init} e este run usa "
                   f"agentes={cfg['agentes']}", flush=True)
     else:
         modelo = AtorCritico(dim_obs=DIM_POR_VERSAO[cfg["obs_versao"]], ocultas=cfg["ocultas"],
-                             ativacao=cfg["ativacao"], normalizar=cfg["normalizar"]).to(dev)
+                             ativacao=cfg["ativacao"], normalizar=cfg["normalizar"],
+                             dim_mem=DIM_MEM if cfg["memoria"] else 0, n_aux=n_aux,
+                             classes_aux=amb.classes_adv if usa_aux else None).to(dev)
     if modelo.config["dim_obs"] != DIM_POR_VERSAO[cfg["obs_versao"]]:
         raise SystemExit(f"init com dim_obs={modelo.config['dim_obs']} mas obs_versao={cfg['obs_versao']}")
     ref = copy.deepcopy(modelo).requires_grad_(False) if cfg["kl_ref"] > 0 else None
@@ -224,6 +248,7 @@ def main():
         if pool:
             pool[:] = st["pool"]
         random.setstate(st["random"]); torch.set_rng_state(st["torch_rng"])
+        mem_nova = False
         print(f"[{cfg['nome']}] retomando do update {st['u']} ({passos:,} passos)", flush=True)
 
     t_ini = time.perf_counter()
@@ -335,6 +360,14 @@ def main():
         with torch.no_grad():
             v_ult = modelo.valor(obs)
         t_rollout = time.perf_counter() - t0
+        if mem_nova:
+            # Rede recém-ampliada: média e variância das entradas da memória vêm deste rollout. Os pesos delas
+            # ainda são zero, então logp e valor do rollout não mudam. Depois, a NormCorrente segue como sempre.
+            d0 = modelo.config["dim_obs"]
+            xm = b_obs[..., d0:].reshape(-1, D - d0)
+            modelo.norm.media[d0:] = xm.mean(0)
+            modelo.norm.var[d0:] = xm.var(0, unbiased=False).clamp(min=1e-5)
+            mem_nova = False
 
         vant, retornos = gae(b_rec, b_val, b_done, v_ult, cfg["gamma"], cfg["lam"], b_vfin)
 
@@ -343,18 +376,22 @@ def main():
         X = b_obs.reshape(-1, D); Y = b_acao.reshape(-1); LP = b_logp.reshape(-1)
         LPP = b_prof.reshape(-1, 19) if usa_prof else None
         ADV = vant.reshape(-1); RET = retornos.reshape(-1); VAL = b_val.reshape(-1)
+        ROT = amb.rotulo_adv[None, :, None].expand(T, E, A).reshape(-1) if usa_aux else None
         N = X.shape[0]
         mb = N // cfg["minibatches"]
         so_critico = u <= cfg["aquecer_critico"]
         stats = dict(pg=0.0, vf=0.0, ent=0.0, kl=0.0, clipfrac=0.0, kl_ref=0.0, grad_norm=0.0,
-                     kl_prof=0.0, acerto_prof=0.0)
+                     kl_prof=0.0, acerto_prof=0.0, aux_ce=0.0, aux_acerto=0.0)
         n_mb = 0
         parar = False
         for _ in range(cfg["epocas"]):
             perm = torch.randperm(N, device=dev)
             for i in range(0, N - mb + 1, mb):
                 idx = perm[i:i + mb]
-                logits, v = modelo(X[idx])
+                if usa_aux:
+                    logits, v, lg_aux = modelo.tudo(X[idx])
+                else:
+                    logits, v = modelo(X[idx])
                 dist = torch.distributions.Categorical(logits=logits)
                 lp = dist.log_prob(Y[idx])
                 razao = torch.exp(lp - LP[idx])
@@ -386,6 +423,15 @@ def main():
                         stats["kl_ref"] += float(klr)
                     if beta_prof > 0:
                         perda = perda + beta_prof * klp
+                if usa_aux:
+                    rot = ROT[idx]
+                    rotulado = rot >= 0
+                    if bool(rotulado.any()):
+                        ce_aux = F.cross_entropy(lg_aux[rotulado], rot[rotulado])
+                        stats["aux_ce"] += float(ce_aux.detach())
+                        stats["aux_acerto"] += float((lg_aux[rotulado].argmax(-1) == rot[rotulado]).float().mean())
+                        if not so_critico:
+                            perda = perda + cfg["aux_adv"] * ce_aux
                 opt.zero_grad(set_to_none=True)
                 perda.backward()
                 # norma ANTES do corte em max_grad: picos mostram updates instáveis (ex.: a taxa de
@@ -439,6 +485,7 @@ def main():
                   f"sps={linha['sps']:.0f} r/passo={linha['recompensa_por_passo']:.4f} ent={stats['ent']:.2f} "
                   f"kl={stats['kl']:.4f} ev={ev:.2f} gols(IA)={linha['gols_pro']:.2f}-{linha['gols_contra']:.2f}"
                   + (f" kl_prof={stats['kl_prof']:.3f} acerto_prof={stats['acerto_prof']:.0%}" if usa_prof else "")
+                  + (f" aux_ce={stats['aux_ce']:.3f} aux_acerto={stats['aux_acerto']:.0%}" if usa_aux else "")
                   + (f" gpu={mem_pico:.1f}/{mem_total:.0f}GiB" if na_gpu else ""), flush=True)
 
         # ---------------- self-play: snapshot no pool

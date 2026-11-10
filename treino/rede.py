@@ -54,16 +54,29 @@ def _mlp(entrada, ocultas, saida, ativacao, ganho_final):
 
 
 class AtorCritico(nn.Module):
+    """`dim_obs` é a observação de base (obs_v1/v2); com `dim_mem` > 0 a entrada tem mais a memória da partida
+    (treino/memoria.py) no fim. Com `n_aux` > 0 há uma cabeça auxiliar, sobre a última camada oculta do ator, que
+    adivinha contra quem é a partida (`classes_aux`): só treino, não vai para a submissão."""
+
     def __init__(self, dim_obs: int = DIM_OBS, n_acoes: int = N_ACOES, ocultas=(256, 256),
-                 ativacao: str = "tanh", normalizar: bool = True):
+                 ativacao: str = "tanh", normalizar: bool = True, dim_mem: int = 0, n_aux: int = 0,
+                 classes_aux=None):
         super().__init__()
         act = {"tanh": nn.Tanh, "relu": nn.ReLU}[ativacao]
         self.config = dict(dim_obs=dim_obs, n_acoes=n_acoes, ocultas=list(ocultas), ativacao=ativacao,
                            normalizar=normalizar)
-        self.norm = NormCorrente(dim_obs)
+        if dim_mem or n_aux:      # checkpoints sem memória continuam com o config de antes
+            self.config.update(dim_mem=dim_mem, n_aux=n_aux, classes_aux=list(classes_aux or []))
+        dim = dim_obs + dim_mem
+        self.norm = NormCorrente(dim)
         self.normalizar = normalizar
-        self.ator = _mlp(dim_obs, ocultas, n_acoes, act, 0.01)
-        self.critico = _mlp(dim_obs, ocultas, 1, act, 1.0)
+        self.ator = _mlp(dim, ocultas, n_acoes, act, 0.01)
+        self.critico = _mlp(dim, ocultas, 1, act, 1.0)
+        self.aux = None
+        if n_aux:
+            self.aux = nn.Linear(list(ocultas)[-1], n_aux)
+            nn.init.orthogonal_(self.aux.weight, 0.01)
+            nn.init.zeros_(self.aux.bias)
 
     def _prep(self, obs):
         return self.norm(obs) if self.normalizar else obs
@@ -71,6 +84,12 @@ class AtorCritico(nn.Module):
     def forward(self, obs):
         x = self._prep(obs)
         return self.ator(x), self.critico(x).squeeze(-1)
+
+    def tudo(self, obs):
+        """logits, valor e logits da cabeça auxiliar (do adversário), com uma passada só pelo ator."""
+        x = self._prep(obs)
+        h = self.ator[:-1](x)
+        return self.ator[-1](h), self.critico(x).squeeze(-1), self.aux(h)
 
     def logits(self, obs):
         return self.ator(self._prep(obs))
@@ -84,6 +103,30 @@ class AtorCritico(nn.Module):
         if deterministico:
             return lg.argmax(-1)
         return torch.distributions.Categorical(logits=lg).sample()
+
+
+@torch.no_grad()
+def amplia(modelo: AtorCritico, dim_mem: int, n_aux: int = 0, classes_aux=None) -> AtorCritico:
+    """A mesma rede com `dim_mem` entradas novas no fim (memória) e, com `n_aux`, uma cabeça auxiliar nova.
+    Os pesos das entradas novas começam em ZERO: a política e o valor ficam idênticos aos da rede original
+    até o treino mexer neles. A normalização das entradas novas começa neutra (média 0, variância 1); o ppo.py
+    a acerta com o primeiro rollout (sem efeito na política, porque os pesos ainda são zero)."""
+    c = modelo.config
+    d_ant = c["dim_obs"] + c.get("dim_mem", 0)
+    novo = AtorCritico(c["dim_obs"], c["n_acoes"], c["ocultas"], c["ativacao"], c["normalizar"],
+                       dim_mem=dim_mem, n_aux=n_aux, classes_aux=classes_aux).to(modelo.norm.media.device)
+    sd = novo.state_dict()
+    for k, v in modelo.state_dict().items():
+        if k.startswith("aux."):
+            continue
+        if k in ("norm.media", "norm.var", "ator.0.weight", "critico.0.weight"):
+            sd[k][..., :d_ant] = v
+            if k.endswith("weight"):
+                sd[k][..., d_ant:] = 0.0
+        else:
+            sd[k] = v.clone()
+    novo.load_state_dict(sd)
+    return novo
 
 
 def carrega(caminho: str, map_location="cpu") -> AtorCritico:

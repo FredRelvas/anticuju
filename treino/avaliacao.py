@@ -59,6 +59,7 @@ import torch
 import cuju
 
 from treino.features import obs_torch, VERSAO_POR_DIM
+from treino.memoria import MemoriaLote, junta
 
 PASSES = (9, 10, 11)
 CHUTE = 12
@@ -168,6 +169,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         return torch.multinomial(prob.reshape(-1, prob.shape[-1]), 1, generator=g_sorteio).reshape(prob.shape[:-1])
 
     from treino.imitacao import acao_template
+    # memória da partida (treino/memoria.py) para cada rede que a usa, com os sinais da visão do time dela
+    rede_adv = adversario is not None and not tpl and not grf
+    mem_mod = MemoriaLote(E, dev) if modelo.config.get("dim_mem") else None
+    mem_adv = MemoriaLote(E, dev) if rede_adv and adversario.config.get("dim_mem") else None
 
     def destrava(mod, obs, raw, lados):
         """A ação do anticongelamento para os jogadores `lados` (slice das colunas do raw)."""
@@ -196,11 +201,15 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         modo_ant = modo.clone()
 
         f = obs_torch(simple, raw, v_mod)
-        a = modelo.age(f[:, :agentes], deterministico)
+        f_mod = f[:, :agentes]
+        if mem_mod is not None:
+            mem_mod.atualiza(raw, 0)
+            f_mod = junta(f_mod, mem_mod.vetor())
+        a = modelo.age(f_mod, deterministico)
         if deterministico and parado_max and not isinstance(modelo, PoliticaFixa):   # como o agent.py exportado
             parado = corrida >= parado_max
             if bool(parado.any()):
-                a = torch.where(parado[:, None], destrava(modelo, f[:, :agentes], raw, slice(0, agentes)), a)
+                a = torch.where(parado[:, None], destrava(modelo, f_mod, raw, slice(0, agentes)), a)
         acoes[:, :agentes] = a.to(torch.int32)
         hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
 
@@ -267,11 +276,14 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         elif grf:               # política do GRF MARL: o raw da direita, na visão de cada jogador dela
             acoes[:, agentes:agentes + 4] = adversario.age({k: v[:, agentes:agentes + 4] for k, v in raw.items()}).to(torch.int32)
         elif adversario is not None:
-            fa = f if v_adv == v_mod else obs_torch(simple, raw, v_adv)
-            a_adv = adversario.age(fa[:, agentes:], adv_deterministico)
+            fa = (f if v_adv == v_mod else obs_torch(simple, raw, v_adv))[:, agentes:]
+            if mem_adv is not None:
+                mem_adv.atualiza(raw, agentes)
+                fa = junta(fa, mem_adv.vetor())
+            a_adv = adversario.age(fa, adv_deterministico)
             if adv_deterministico and parado_max and bool((corrida >= parado_max).any()) and not isinstance(adversario, PoliticaFixa):
                 a_adv = torch.where((corrida >= parado_max)[:, None],
-                                    destrava(adversario, fa[:, agentes:], raw, slice(agentes, None)), a_adv)
+                                    destrava(adversario, fa, raw, slice(agentes, None)), a_adv)
             acoes[:, agentes:] = a_adv.to(torch.int32)
         simple, _, done, info = b.step(acoes)
         sr = info["score_reward"]

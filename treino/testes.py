@@ -5,6 +5,8 @@
 1. obs_np (submissão, numpy, dict do GRF) == obs_torch (treino, cuju em lote), bit a bit,
    inclusive para agentes da direita (visão espelhada) e com ações aleatórias por ~600 passos.
 2. obs_de_estado (o que o planejador do modelo de mundo reconstrói) == obs real.
+3. Memória da partida: a do agent.py (numpy, um dict por passo) == a do treino (torch, em lote), bit a bit, dos
+   dois lados; os sinais não mudam no espelho de cima para baixo; a rede ampliada com memória joga igual à original.
 """
 import numpy as np
 import torch
@@ -55,7 +57,57 @@ def testa_obs_de_estado(passos: int = 200, E: int = 4):
     print(f"obs_de_estado ok: reconstrução == obs real em {passos} passos")
 
 
+def testa_memoria(passos: int = 700, E: int = 3):
+    from treino.memoria import MemoriaLote, alfas_np, sinais_np, sinais_torch
+    alfas = alfas_np()
+    with cuju.BatchEnvironment("5_vs_5_l4_r4", environment_count=E, device="cpu", with_raw=True, seed=5) as b:
+        b.reset()
+        g = torch.Generator().manual_seed(2)
+        lotes = {c: MemoriaLote(E, "cpu") for c in (0, 4)}
+        np_m = {(e, c): np.zeros((len(alfas), sinais_np(raw_para_dicts(b.raw(), 0, 0)).shape[0]), np.float32)
+                for e in range(E) for c in (0, 4)}
+        pior, pior_esp = 0.0, 0.0
+        for t in range(passos):
+            raw = b.raw()
+            for c, mem in lotes.items():
+                mem.atualiza(raw, c)
+                for e in range(E):
+                    a = np.maximum(alfas, np.float32(1.0) / np.float32(t + 1))
+                    m = np_m[(e, c)]
+                    np_m[(e, c)] = m + a[:, None] * (sinais_np(raw_para_dicts(raw, e, c))[None, :] - m)
+                if t % 25 == 0:
+                    for e in range(E):
+                        pior = max(pior, float(np.abs(np_m[(e, c)].reshape(-1) - mem.vetor()[e].numpy()).max()))
+            if t % 50 == 0:     # espelho: y -> -y em tudo o que tem y
+                esp = {k: v.clone() for k, v in raw.items()}
+                for k in ("ball", "ball_direction", "left_team", "right_team", "left_team_direction",
+                          "right_team_direction"):
+                    esp[k][..., 1] = -esp[k][..., 1]
+                pior_esp = max(pior_esp, float((sinais_torch(esp, 0) - sinais_torch(raw, 0)).abs().max()))
+            b.step(torch.randint(0, 19, (E, b.agents), dtype=torch.int32, generator=g))
+        assert pior == 0.0, f"memória numpy difere da torch: {pior}"
+        assert pior_esp == 0.0, f"os sinais mudam no espelho: {pior_esp}"
+    print(f"memória ok: numpy == torch bit a bit em {passos} passos, {E} envs x 2 times; sinais iguais no espelho")
+
+
+def testa_rede_ampliada():
+    from treino.memoria import DIM_MEM
+    from treino.rede import AtorCritico, amplia
+    torch.manual_seed(0)
+    base = AtorCritico(dim_obs=141)
+    base.norm.atualiza(torch.randn(500, 141) * 3 + 1)
+    nova = amplia(base, DIM_MEM, n_aux=5, classes_aux=list("abcde"))
+    x = torch.randn(64, 141)
+    xm = torch.cat([x, torch.randn(64, DIM_MEM) * 10], -1)
+    lg0, v0 = base(x)
+    lg1, v1, aux = nova.tudo(xm)
+    assert torch.equal(lg0, lg1) and torch.equal(v0, v1) and aux.shape == (64, 5), "a rede ampliada mudou a política"
+    print("rede ampliada ok: com memória e cabeça auxiliar, logits e valor iguais aos da original")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
     testa_obs_de_estado()
+    testa_memoria()
+    testa_rede_ampliada()

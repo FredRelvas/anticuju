@@ -71,6 +71,9 @@ procure pela data ou pelo título.
 | 09/11 | `b1c` (s1): 200M de PPO padrão não chegam ao template | O template é o 1º do torneio (1405). O 4→4 vence o 1→4 (+1,35) e fica em 2º (1194), mas perde do template por −3,25. O 1→4 vence a IA 0,05 por +12,66 atacando por um flanco (−0,19 espelhado). |
 | 09/11 | `b4b_fase2` completa: o KL fixo se repete e é o 1º no GRF MARL; o exploiter não acha buraco no aluno do passe | As duas seeds do KL fixo são 1ª e 2ª nos dois torneios. O `b4b_kl_fixo_s2` é o 1º de 37 no GRF MARL (1360) e o primeiro sem derrota contra os 9 (8 vitórias e um empate). Contra o `my_team`, empata (−0,13 em 30 partidas). O exploiter corrigido perde do aluno do passe (−0,80). O do GKBug vence o aluno dele (+1,60) e o seletor (+1,05), e o KL fixo fecha esse buraco. Candidato a `my_team`: `b4b_kl_fixo_s2`. |
 | 09/11 | `my_team` passa a ser o `b4b_kl_fixo_s2` | Decisão do Fred: o 1º de 37 no GRF MARL, sem derrota contra os 9, empata com o aluno do passe (o `my_team` anterior). `arena.check` PASS (probe 800/800, `act()` 0,13 ms). Falta definir o nome do time e os membros no `manifest.yml`. |
+| 09/11 | Próxima leva: `b4c_kl_fixo` na fila do LAB150 e a destilação do planejador no Mac | Job 231 (na fila; só o c4 no ar, ocupado por outros): exploiter do `my_team`, geração 2 com os nossos melhores e o exploiter no pool, e seeds 3 a 5 da receita inteira. No Mac: a rede aprende as escolhas do planejador com o simulador contra os 9 do GRF MARL e a IA, e depois vai para a arena. |
+| 10/11 | A destilação do planejador não melhora o `my_team` | A rede ajustada acerta só 3% das jogadas que o planejador trocou (validação) e empata com o `my_team`: 1º e 2º no GRF MARL (1362 × 1352, intervalos sobrepostos), 0,0 no confronto direto e saldo médio menor contra os 9 (+1,40 × +1,56). Não entra. |
+| 10/11 | Memória da partida implementada; braço `b4c_memoria` na bateria do job 231 | Médias móveis de 22 sinais do adversário em 6 escalas, na entrada da rede (pesos zero: começa igual ao `my_team`), e uma cabeça que adivinha o adversário. Testes bit a bit, miniatura e `arena.check` PASS (probe 3200/3200). O braço é a geração 2 com memória. |
 <!-- /indice -->
 
 <details>
@@ -2312,3 +2315,90 @@ Os ratings da `b4b` foram recalculados com os 16 times, por isso diferem da 1ª 
 
 O `manifest.yml` continua com `team: anticuju` e `members: []`: falta a equipe definir o nome e os membros
 antes da entrega.
+
+## 2026-11-09 — Próxima leva: `b4c_kl_fixo` na fila do LAB150 e a destilação do planejador no Mac
+
+**Motivo.** Pedido do Fred, depois da troca do `my_team`: testar as quatro ideias que saíram dos resultados da
+`b4b_fase2`.
+
+**No LAB150** (job 231, submetido às 18h; na fila atrás de dois jobs de outros usuários de até 2 dias, com só o
+PC c4 no ar). `baterias/b4c_kl_fixo.yml`, cerca de 12h de GPU:
+1. `b4c_exploiter`: 50M contra o `my_team`, que joga como no torneio. O `my_team` é explorável?
+2. `b4c_geracao2`: 100M a partir do `my_team` com a receita do KL fixo. Em metade dos updates do self-play, o
+   adversário é uma rede fixa: as duas seeds do KL fixo, o KL fixo do GKBug ou o exploiter do item 1.
+3. Seeds 3 a 5 da receita inteira: a destilação do PassingMain_v2 e 100M de KL fixo a partir dela. Com as
+   seeds 1 e 2 da `b4b`, são as 5 que os slides de boas práticas pedem.
+
+A geração 2 passou numa miniatura na CPU, inclusive no caminho com as redes fixas jogando como no torneio.
+
+**No Mac** (CPU, começou às 18h05): a destilação do planejador (`treino/destila_plano.py`, sem commit).
+- O planejador com o simulador (H=16) joga com o `my_team` 16 partidas contra cada um dos 9 do GRF MARL e
+  contra a IA, e a rede aprende as escolhas dele.
+- Só o ator muda: cross-entropy nas decisões do portador e KL para a própria política nos outros estados.
+- Depois vem a política pura original × ajustada no cuju e a arena (torneios da `b4b` e do GRF MARL).
+- Risco: o planejador conhece o adversário exatamente, e a rede pode decorar respostas a esses 10 times.
+
+## 2026-11-10 — A destilação do planejador não melhora o `my_team`
+
+**O que rodou** (Mac, CPU, 09/11 das 18h05 às 19h10; `treino/destila_plano.py`, sem commit; saída em
+`runs/b4c_plano/plano_kl_fixo_s2/`). O planejador com o simulador (H=16) jogou com o `my_team` 16 partidas contra
+cada um dos 9 do GRF MARL e contra a IA: 95.365 decisões do portador, 23% delas trocadas pelo planejador. Depois,
+5 épocas só no ator: cross-entropy nas escolhas do planejador e KL para a própria política em 120 mil estados de
+âncora.
+
+**O que os números mostraram.**
+- O planejador é bem melhor que a rede no cuju: saldo médio de **+3,69** contra os 10, contra **+1,21** da política pura.
+- A rede não aprendeu as trocas. Na validação (10% separados), a ajustada reproduz só **2,9%** das jogadas
+  trocadas, e o acerto nas que o planejador manteve cai de 78,5% para 70,1%. As trocas não parecem previsíveis
+  pela observação: o planejador decide sabendo exatamente o que o adversário vai fazer.
+- Política pura no cuju (32 partidas por adversário): **+1,21 → +1,27**, com ganho contra os GKBug v2/v3
+  (+1,22 → +1,78) e o 3-1_formation, e perda contra o GKBug_v1 (+0,69 → −0,09).
+- Arena, `arena.check` PASS (`relatorio/arena/b4c/`):
+  - torneio da `b4b` (20 partidas por par): 1º com 1303 [1263–1339], o `my_team` 2º com 1278; −0,3 no
+    confronto direto;
+  - GRF MARL (10 por par, 38 times): 1º com 1362 [1319–1405], o `my_team` 2º com 1352 [1318–1400]; 0,0 no
+    confronto direto; saldo médio contra os 9 de **+1,40** (o `my_team` faz +1,56); pior contra o defense_v3 (+0,2).
+  - O torneio foi interrompido às 19h50 (o Fred precisou fechar o Mac) e retomado em 10/11 pelo `matches.jsonl`,
+    sem nenhuma derrota por erro.
+
+**Decisão.** Não troca o `my_team`: o rating sobe dentro do intervalo, mas o saldo contra os 9 e o confronto direto
+não melhoram. Uma rodada de imitação não transfere a vantagem do planejador para a rede reativa. A informação que
+falta à rede, quem é o adversário e como ele joga, é a que a memória da partida tenta dar (próxima entrada).
+
+## 2026-11-10 — Memória da partida implementada; braço `b4c_memoria` na bateria do job 231
+
+**Motivo.** Pedido do Fred. O `my_team` só vê o instante atual e não tem como reconhecer o estilo do adversário.
+No campeonato, os adversários são desconhecidos; o `seletor_v2`, com uma memória que troca de rede, teve o
+melhor saldo médio contra os 9 (DIARIO, 08/11). A destilação do planejador (entrada anterior) também apontou
+para a mesma falta.
+
+**O que foi feito** (`treino/memoria.py`, sem commit).
+- **A. Médias em várias escalas.** 22 sinais do time: bola (posição, altura, velocidade), posse, adversário
+  parado com a bola, linha deles (x médio, mínimo e máximo, largura, velocidade, goleiro), distâncias até a
+  bola e o x médio nosso. Cada sinal vira médias móveis com meias-vidas de 4, 16, 64, 256 e 1024 passos e
+  a média da partida inteira: 132 entradas no fim da observação, as mesmas para os 4 jogadores. Cada média
+  começa como média simples (alfa = max(alfa_h, 1/n)), e a memória zera a cada partida (`reset()` na arena).
+  Os sinais não mudam no espelho de cima para baixo, então as partidas espelhadas do treino continuam valendo.
+- **B. Cabeça auxiliar.** Sobre a última camada oculta do ator, uma saída que adivinha contra quem é a partida:
+  a IA, cada um dos 9 do GRF MARL ou o template. A loss é cross-entropy com peso 0,05. O self-play fica de
+  fora, porque o adversário dele muda a cada update. A cabeça não vai para a submissão.
+- **A rede parte do `my_team`.** `rede.amplia` acrescenta as entradas com pesos zero, e a política fica
+  idêntica até o treino mexer nelas. A normalização das entradas novas sai do primeiro rollout. O PPO não
+  muda: a memória é parte da observação.
+
+**Testes.**
+- `treino/testes.py`: a memória do `agent.py` (numpy) é igual à do treino (torch) bit a bit, dos dois lados,
+  em 700 passos. Os sinais não mudam no espelho. A rede ampliada dá os mesmos logits e o mesmo valor que a
+  original.
+- Miniatura na CPU (4 updates com a receita da geração 2): o self-play jogou contra snapshots com memória, a
+  loss da cabeça caiu de 1,61 para 1,47, e os pesos da memória saíram do zero.
+- `arena.check` da miniatura exportada: PASS, probe **3200/3200**. Com memória, o probe grava todos os passos,
+  porque o estado anda um passo por `act`. A média de `act` é 0,16 ms.
+- O que já existia não mudou: o probe do `my_team` atual dá 800/800 com o `agent.py` novo, e o treino sem
+  memória roda igual.
+
+**Na fila.** `b4c_memoria` em `baterias/b4c_kl_fixo.yml`, logo depois da `b4c_geracao2`. É a mesma
+configuração (100M a partir do `my_team`, KL fixo, pool com os nossos melhores e o exploiter), com
+`memoria=true` e `aux_adv=0.05`. A comparação direta com a geração 2 isola o efeito da memória. Para rodar no
+job 231, o código precisa estar no GitHub antes da passada: o `fila.sbatch` faz `git pull` no começo.
+

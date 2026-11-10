@@ -13,6 +13,7 @@ carrega o relógio, tratamos o fim como TERMINAL de um MDP com tempo no estado (
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 import torch
@@ -20,6 +21,7 @@ import cuju
 
 from treino.features import obs_torch, VERSAO_POR_DIM
 from treino.espelho import espelhar_obs, ACAO_ESPELHO
+from treino.memoria import MemoriaLote, junta
 
 
 @dataclass
@@ -54,6 +56,7 @@ class ConfigAmbiente:
     frac_espelho: float = 0.0             # fração das partidas (de todos os tipos) em que o NOSSO time vê o campo
                                           # espelhado de cima para baixo e a ação volta espelhada: o mundo
                                           # refletido, de graça. Sem isto a s3 decorou um flanco da IA (DIARIO, 07/11)
+    memoria: bool = False                 # a obs do nosso time leva a memória da partida no fim (treino/memoria.py)
     recompensa: ConfigRecompensa = field(default_factory=ConfigRecompensa)
 
 
@@ -69,6 +72,11 @@ class Ambiente:
         if cfg.frac_grf > 0 and not cfg.adversarios_grf:
             raise ValueError("frac_grf > 0 pede adversarios_grf (pastas teams/grf_<nome>)")
         bundles, assignment, dif = [], [], []
+        classes, rotulo = [], []          # contra quem é cada partida (a cabeça auxiliar adivinha); -1 = self-play
+        def rotula(nome, n):
+            if nome not in classes:
+                classes.append(nome)
+            rotulo.extend([classes.index(nome)] * n)
         # ordem no lote: IA, estátuas, aleatório, GRF MARL, template, self-play (as máscaras abaixo seguem esta ordem)
         if E - n_sp - n_tp - n_es - n_al - n_gr > 0:
             difs = cfg.dificuldade_ia if isinstance(cfg.dificuldade_ia, (list, tuple)) else [cfg.dificuldade_ia]
@@ -80,19 +88,28 @@ class Ambiente:
                 bundles.append(f"{cfg.cenario}_l{A}_r0")
                 assignment += [len(bundles) - 1] * n_i
                 dif.append((None, dv))
-        for n_x in (n_es, n_al, n_gr):      # estátuas, aleatório e GRF MARL: os 4 de linha deles controlados por nós
-            if n_x > 0:
-                bundles.append(f"{cfg.cenario}_l{A}_r4")
+                rotula(f"ia_{dv}", n_i)
+        for n_x, tipo in ((n_es, "estatua"), (n_al, "aleatorio"), (n_gr, "grf")):   # estátuas, aleatório e GRF
+            if n_x > 0:                                                               # MARL: os 4 de linha deles
+                bundles.append(f"{cfg.cenario}_l{A}_r4")                              # controlados por nós
                 assignment += [len(bundles) - 1] * n_x
                 dif.append((None, None))
+                if tipo != "grf":
+                    rotula(tipo, n_x)
+                else:                         # a mesma divisão do lote entre as pastas que está mais abaixo
+                    for i, pasta in enumerate(cfg.adversarios_grf):
+                        rotula(os.path.basename(str(pasta).rstrip("/")),
+                               n_x // len(cfg.adversarios_grf) + (1 if i < n_x % len(cfg.adversarios_grf) else 0))
         if n_tp > 0:
             bundles.append(f"{cfg.cenario}_l{A}_r1")
             assignment += [len(bundles) - 1] * n_tp
             dif.append((None, None))
+            rotula("template", n_tp)
         if n_sp > 0:
             bundles.append(f"{cfg.cenario}_l{A}_r{A}")
             assignment += [len(bundles) - 1] * n_sp
             dif.append((None, None))
+            rotulo.extend([-1] * n_sp)    # o adversário do self-play muda a cada update, no meio da partida
         rc = cfg.recompensa
         self.b = cuju.BatchEnvironment(
             bundles, environment_count=E, assignment=torch.tensor(assignment), difficulty=dif,
@@ -102,6 +119,12 @@ class Ambiente:
         )
         self.E, self.A = E, A
         self.dev = self.b.torch_device
+        self.classes_adv = classes
+        self.rotulo_adv = torch.tensor(rotulo, dtype=torch.long, device=self.dev)
+        # memória da partida: a do nosso time (com `memoria`) e a do lado direito do self-play (a rede adversária
+        # pode ser um snapshot com memória). Os sinais não mudam com o espelho, então valem nas partidas espelhadas.
+        self.mem_esq = MemoriaLote(E, self.dev) if cfg.memoria else None
+        self.mem_dir = MemoriaLote(E, self.dev) if n_sp > 0 else None
         self.selfplay = torch.zeros(E, dtype=torch.bool, device=self.dev)
         self.selfplay[E - n_sp:] = n_sp > 0
         self.n_selfplay = n_sp
@@ -146,13 +169,22 @@ class Ambiente:
         self._acao_espelho = torch.tensor(ACAO_ESPELHO, dtype=torch.int32, device=self.dev)
 
     # -- observações ------------------------------------------------------------------------
-    def _obs(self, simple, raw):
+    def _obs(self, simple, raw, reiniciar=None, so=None):
+        """`reiniciar` (bool [E]): partidas que acabaram de recomeçar (a memória delas zera); `so`: só essas
+        partidas andam um passo na memória (o reinício parcial do `escalonar`)."""
         f = obs_torch(simple, raw, self.cfg.obs_versao)
         A = self.A
         self._obs_esq = f[:, :A]
         if self.n_espelho:
             self._obs_esq = torch.where(self.espelho[:, None, None], espelhar_obs(f[:, :A]), f[:, :A])
         self._obs_dir = f[:, A:2 * A] if self.b.agents >= 2 * A else None
+        for mem, c in ((self.mem_esq, 0), (self.mem_dir, A)):
+            if mem is not None:
+                if reiniciar is not None:
+                    mem.reinicia(reiniciar)
+                mem.atualiza(raw, c, so)
+        if self.mem_esq is not None:
+            self._obs_esq = junta(self._obs_esq, self.mem_esq.vetor())
         self._raw = raw
         self._simple = simple          # buffers do cuju: valem até o próximo b.step (usados antes dele)
         self._raw_bola = raw["ball"][:, 0, :2].clone()
@@ -161,7 +193,7 @@ class Ambiente:
 
     def reset(self):
         simple = self.b.reset()
-        return self._obs(simple, self.b.raw()).clone()
+        return self._obs(simple, self.b.raw(), reiniciar=torch.ones(self.E, dtype=torch.bool, device=self.dev)).clone()
 
     def escalonar(self, grupos: int = 16, politica=None):
         """Desencontra as partidas do lote: sem isto todas começam e terminam juntas, e cada
@@ -176,8 +208,9 @@ class Ambiente:
                  else politica.age(obs).to(torch.int32))
             obs, _, _, _ = self.step(a)
             if t in alvo:
-                simple = self.b.reset(mask=(grupo == alvo[t]))
-                obs = self._obs(simple, self.b.raw()).clone()
+                m = grupo == alvo[t]
+                simple = self.b.reset(mask=m)
+                obs = self._obs(simple, self.b.raw(), reiniciar=m, so=m).clone()
                 self.gols_pro[grupo == alvo[t]] = 0
                 self.gols_contra[grupo == alvo[t]] = 0
         self.partidas.clear()
@@ -207,6 +240,8 @@ class Ambiente:
                 dim_adv = self.adversario.config["dim_obs"]
                 if dim_adv != o_adv.shape[-1]:   # adversário de outro run, com outra versão de observação
                     o_adv = obs_torch(self._simple, self._raw, VERSAO_POR_DIM[dim_adv])[:, A:2 * A]
+                if self.adversario.config.get("dim_mem"):    # snapshot com memória: a do lado direito
+                    o_adv = junta(o_adv, self.mem_dir.vetor())
                 adv = self.adversario.age(o_adv, self.adv_deterministico).to(torch.int32)
                 if self.adv_parado_max:
                     parado = self._corrida >= self.adv_parado_max
@@ -241,7 +276,7 @@ class Ambiente:
         peso_contra = rc.gol if rc.gol_contra is None else rc.gol_contra
         r = torch.where(r_gol < 0, peso_contra * r_gol, rc.gol * r_gol) + rc.checkpoints * r_ck
 
-        obs = self._obs(simple, raw)
+        obs = self._obs(simple, raw, reiniciar=done.bool())
         # bola imóvel desde o passo anterior (como no treino/avaliacao.py: medida antes da próxima ação)
         imovel = (self._raw_bola - bola_antes).norm(dim=-1) < 1e-4
         self._corrida = torch.where(imovel & (done == 0), self._corrida + 1, torch.zeros_like(self._corrida))
@@ -279,6 +314,8 @@ class Ambiente:
 
     def obs_final(self, info):
         """obs_v1 da última observação de cada partida encerrada (para fim='bootstrap')."""
+        if self.mem_esq is not None:
+            raise NotImplementedError("fim='bootstrap' com memória: a memória já foi zerada para a partida nova")
         f = obs_torch(info["final_observation"], self.b.final_raw(), self.cfg.obs_versao)[:, :self.A]
         return torch.where(self.espelho[:, None, None], espelhar_obs(f), f) if self.n_espelho else f
 

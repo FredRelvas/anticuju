@@ -28,8 +28,9 @@ import numpy as np
 import torch
 import cuju
 
-from treino import features
+from treino import features, memoria
 from treino.features import obs_torch, raw_para_dicts, VERSAO_POR_DIM
+from treino.memoria import MemoriaLote, junta
 from treino.rede import carrega
 
 AGENTE = '''"""Agente exportado de {origem}. Gerado por treino/exportar.py — não editar à mão."""
@@ -40,6 +41,7 @@ import numpy as np
 {features}
 
 VERSAO = {versao}
+MEMORIA = {memoria}   # memória da partida (treino/memoria.py): médias dos sinais do adversário em várias escalas
 
 # o template do professor (experimentos/adversarios/template/agent.py): corre para a bola; com a bola, conduz para o gol e chuta perto
 _DIRECOES = [5, 4, 3, 2, 1, 8, 7, 6]   # right, top_right, top, top_left, left, bottom_left, bottom, bottom_right
@@ -73,12 +75,29 @@ class Agent:
         # "pare" até o fim). 0 = desligado. O sorteio recomeça igual a cada partida (seed fixa no reset).
         self.parado_max = {parado_max}
         self.parado_modo = {parado_modo!r}   # "sorteio" (sorteia da rede) ou "template" (vai na bola)
+        self.alfas = alfas_np()
         self.reset()
 
     def reset(self):
         self.rng = np.random.default_rng(0)
         self.bola_ant = None
         self.parado = 0
+        self.mem = np.zeros((len(MEIAS_VIDAS), N_SINAIS), dtype=np.float32)
+        self.mem_n = 0
+        self.relogio_ant = None
+
+    def _memoria(self, o):
+        """Um passo da memória com os sinais do time (o dict de qualquer jogador nosso). A arena chama reset() a
+        cada partida; o relógio que volta a subir também recomeça a memória, por garantia."""
+        relogio = int(o["steps_left"])
+        if self.relogio_ant is not None and relogio > self.relogio_ant:
+            self.mem[:] = 0.0
+            self.mem_n = 0
+        self.relogio_ant = relogio
+        self.mem_n += 1
+        a = np.maximum(self.alfas, np.float32(1.0) / np.float32(self.mem_n))
+        self.mem = self.mem + a[:, None] * (sinais_np(o)[None, :] - self.mem)
+        return self.mem.reshape(-1)
 
     def act(self, observations):
         bola = np.asarray(observations[0]["ball"][:2], dtype=np.float64)
@@ -86,6 +105,9 @@ class Agent:
         self.parado = self.parado + 1 if imovel else 0
         self.bola_ant = bola
         x = np.stack([obs_np(o, VERSAO) for o in observations]).astype(np.float32)
+        if MEMORIA:
+            m = self._memoria(observations[0])
+            x = np.concatenate([x, np.broadcast_to(m, (x.shape[0], m.shape[0]))], axis=1)
         if self.normalizar:
             x = np.clip((x - self.media) / self.desvio, -self.clip, self.clip)
         h = x
@@ -105,9 +127,10 @@ class Agent:
 
 
 def _features_src() -> str:
-    partes = ["PASSOS_PARTIDA = 3001.0", "",
+    partes = ["PASSOS_PARTIDA = 3001.0", f"MEIAS_VIDAS = {memoria.MEIAS_VIDAS!r}", f"N_SINAIS = {memoria.N_SINAIS}", "",
               inspect.getsource(features.simple115v2_np), inspect.getsource(features.ego_np),
-              inspect.getsource(features.obs_np)]
+              inspect.getsource(features.obs_np), inspect.getsource(memoria.alfas_np),
+              inspect.getsource(memoria.sinais_np)]
     return "\n".join(partes)
 
 
@@ -125,7 +148,7 @@ def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True
     with open(os.path.join(saida, "agent.py"), "w", encoding="utf-8") as f:
         f.write(AGENTE.format(origem=ckpt, features=_features_src(), deterministico=deterministico,
                               versao=VERSAO_POR_DIM[modelo.config["dim_obs"]], parado_max=int(parado_max),
-                              parado_modo=parado_modo))
+                              parado_modo=parado_modo, memoria=bool(modelo.config.get("dim_mem"))))
     nome = time_nome or os.path.basename(os.path.normpath(saida))
     with open(os.path.join(saida, "manifest.yml"), "w", encoding="utf-8") as f:
         f.write(f"team: {nome}\nmembers: []\ncontrolled_players: {agentes}\n"
@@ -145,11 +168,16 @@ def _grava_probe(modelo, saida, agentes, passos, envs):
     simple = b.reset()
     episodios = [[] for _ in range(envs)]
     versao = VERSAO_POR_DIM[modelo.config["dim_obs"]]
+    # com memória, o agent.py precisa de TODOS os passos do episódio (o estado dele anda um passo por act)
+    mem = MemoriaLote(envs, "cpu") if modelo.config.get("dim_mem") else None
     for t in range(passos):
         raw = b.raw()
         f = obs_torch(simple, raw, versao)
+        if mem is not None:
+            mem.atualiza(raw, 0)
+            f = junta(f, mem.vetor())
         a = modelo.logits(f).argmax(-1)
-        if t % 4 == 0:   # um a cada 4 passos: probe pequeno e espalhado pela partida
+        if mem is not None or t % 4 == 0:   # sem memória, um a cada 4 passos: probe pequeno e espalhado pela partida
             for e in range(envs):
                 obs = [raw_para_dicts(raw, e, i) for i in range(agentes)]
                 episodios[e].append({"obs": obs, "actions": [int(x) for x in a[e]]})

@@ -1,0 +1,142 @@
+bateria: b4c_kl_fixo
+descricao: >
+  Depois da b4b_fase2 (09/11, pedido do Fred). A fase 2 que funciona é a do KL fixo para o professor: o
+  b4b_kl_fixo_s2, o my_team desde a noite de 09/11, é o 1º de 37 no GRF MARL e não perde de nenhum dos 9
+  (DIARIO, 09/11). Três perguntas, em ordem de custo:
+  (1) o my_team é explorável? Um exploiter de 50M treina só contra ele, jogando como no torneio;
+  (2) uma geração a mais melhora? 100M a partir do my_team com a mesma receita, mas com os nossos melhores
+  (as duas seeds do KL fixo e o KL fixo do GKBug) e o exploiter do item 1 como adversários fixos;
+  (3) a receita inteira (destilação do PassingMain_v2 + 100M de KL fixo) se repete nas seeds 3 a 5? Com as
+  seeds 1 e 2 da b4b, são as 5 seeds que os slides de boas práticas pedem (IQM e IC 95%);
+  (4) a memória da partida ajuda? A geração 2 com memória (treino/memoria.py) e a cabeça que adivinha o
+  adversário, pedida pelo Fred em 10/11; comparada com a geração 2 sem memória, mesmo orçamento e pool.
+  Critério: subir no torneio da arena contra o GRF MARL acima do my_team sem perder dele no confronto direto
+  nem do template.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b4c_exploiter
+    hipotese: >
+      Exploiter do my_team: 50M a partir do b4b_kl_fixo_s2, todas as partidas contra ele congelado e jogando
+      como no torneio (pool_fixos_det), sem professor. O exploiter do aluno do passe não achou buraco (-0,80);
+      o do aluno do GKBug achou (+1,60). E o my_team?
+    requer: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4b_fase2/b4b_kl_fixo_s2/final.pt
+      passos_totais: 50000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_selfplay: 1.0
+      pool_fixos: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt]
+      pool_p_fixos: 1.0
+      pool_fixos_det: true
+      avaliar_contra: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt]
+  - nome: b4c_geracao2
+    hipotese: >
+      Uma geração a mais: 100M a partir do my_team com a receita do b4b_kl_fixo (KL 0,2 fixo para o
+      PassingMain_v2; 50% GRF MARL, 30% self-play, 10% template, 10% IA 0,05; metade espelhada). Em metade dos
+      updates, o self-play é contra uma rede fixa: as duas seeds do KL fixo, o KL fixo do GKBug ou o
+      exploiter do my_team, todas jogando como no torneio. Treinar contra os nossos melhores melhora contra
+      o GRF MARL?
+    depende: [b4c_exploiter]
+    requer: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt, runs/b4b_fase2/b4b_kl_fixo/final.pt,
+             runs/b4b_fase2/b4b_gkbug_kl_fixo/final.pt]
+    set: &fase2
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: runs/b4b_fase2/b4b_kl_fixo_s2/final.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.2
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.5
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation]
+      frac_selfplay: 0.3
+      pool_p_ultimo: 0.3
+      pool_fixos: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt, runs/b4b_fase2/b4b_kl_fixo/final.pt,
+                   runs/b4b_fase2/b4b_gkbug_kl_fixo/final.pt, runs/b4c_kl_fixo/b4c_exploiter/final.pt]
+      pool_p_fixos: 0.5
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3]
+      criterio_melhor: grf
+  - nome: b4c_memoria
+    hipotese: >
+      A geração 2 com memória da partida: 22 sinais do adversário e da bola em médias móveis de 6 escalas
+      (0,4 s a 1,7 min e a partida inteira), 132 entradas novas com pesos zero (a rede começa idêntica ao
+      my_team), e uma cabeça auxiliar que adivinha contra quem é a partida (peso 0,05; o self-play fica de
+      fora). Reconhecer o adversário durante a partida melhora contra o GRF MARL? Comparar com a b4c_geracao2.
+    depende: [b4c_exploiter]
+    requer: [runs/b4b_fase2/b4b_kl_fixo_s2/final.pt, runs/b4b_fase2/b4b_kl_fixo/final.pt,
+             runs/b4b_fase2/b4b_gkbug_kl_fixo/final.pt]
+    set:
+      <<: *fase2
+      memoria: true
+      aux_adv: 0.05
+  # Seeds 3 a 5 da receita inteira: a destilação (como b4_dest_passe) e a fase 2 com KL fixo a partir dela
+  # (como b4b_kl_fixo, sem rede fixa no pool). A ordem intercala as duas, para cada seed sair completa.
+  - nome: b4c_dest_passe_s3
+    hipotese: "Seed 3 da destilação do PassingMain_v2 (50M, DAgger), o ponto de partida do b4c_kl_fixo_s3."
+    requer: [teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &destila
+      seed: 3
+      agentes: 4
+      obs_versao: 2
+      passos_totais: 50000000
+      professor: teams/grf_PassingMain_v2
+      destilar_passos: 50000000
+      dagger_ini: 0.5
+      lr: 0.001
+      lr_final: 0.0001
+      frac_grf: 0.5
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation]
+      dificuldade_ia: [0.05, 0.6, 1.0]
+      avaliar_template: true
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3]
+      criterio_melhor: grf
+  - nome: b4c_kl_fixo_s3
+    hipotese: "Seed 3 do b4b_kl_fixo: 100M de PPO com KL 0,2 fixo para o PassingMain_v2 a partir do aluno s3."
+    depende: [b4c_dest_passe_s3]
+    set: &kl_fixo
+      <<: *fase2
+      seed: 3
+      init: runs/b4c_kl_fixo/b4c_dest_passe_s3/final.pt
+      pool_fixos: []
+      pool_p_fixos: 0.0
+      pool_fixos_det: false
+  - nome: b4c_dest_passe_s4
+    hipotese: "Seed 4 da destilação do PassingMain_v2."
+    requer: [teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *destila
+      seed: 4
+  - nome: b4c_kl_fixo_s4
+    hipotese: "Seed 4 do b4b_kl_fixo, a partir do aluno s4."
+    depende: [b4c_dest_passe_s4]
+    set:
+      <<: *kl_fixo
+      seed: 4
+      init: runs/b4c_kl_fixo/b4c_dest_passe_s4/final.pt
+  - nome: b4c_dest_passe_s5
+    hipotese: "Seed 5 da destilação do PassingMain_v2."
+    requer: [teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *destila
+      seed: 5
+  - nome: b4c_kl_fixo_s5
+    hipotese: "Seed 5 do b4b_kl_fixo, a partir do aluno s5."
+    depende: [b4c_dest_passe_s5]
+    set:
+      <<: *kl_fixo
+      seed: 5
+      init: runs/b4c_kl_fixo/b4c_dest_passe_s5/final.pt

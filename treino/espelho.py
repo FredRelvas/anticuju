@@ -18,7 +18,7 @@ ACAO_ESPELHO = [0, 1, 8, 7, 6, 5, 4, 3, 2] + list(range(9, 19))
 
 
 def espelhar_obs(f: torch.Tensor) -> torch.Tensor:
-    y = _Y_SIMPLE + (_Y_EGO if f.shape[-1] == 141 else [])
+    y = _Y_SIMPLE + (_Y_EGO if f.shape[-1] >= 141 else [])     # >141: obs_v2 + memória (que não muda no espelho)
     g = f.clone()
     g[..., y] = -g[..., y]
     g[..., STICKY] = f[..., STICKY][..., STICKY_ESPELHO]

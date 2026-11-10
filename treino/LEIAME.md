@@ -6,7 +6,8 @@ números e as decisões estão em `relatorio/RELATORIO_PREPARACAO.md` e `experim
 | Módulo | Papel |
 |---|---|
 | `features.py` | `obs_v1` (127) e `obs_v2` (141, + egocêntricas): torch em lote para o treino, numpy por dict para a submissão. **Testadas bit a bit** (`testes.py`) |
-| `rede.py` | ator-crítico MLP; a normalização da observação é buffer da rede (vai na exportação) |
+| `rede.py` | ator-crítico MLP; a normalização da observação é buffer da rede (vai na exportação). `amplia` acrescenta a memória (pesos zero) e a cabeça auxiliar que adivinha o adversário |
+| `memoria.py` | memória da partida: 22 sinais do adversário e da bola em médias móveis de 6 escalas (132 entradas), em torch (lote) e numpy (agent.py), **testadas bit a bit**; `--set memoria=true aux_adv=0.05` no `ppo.py` |
 | `ambiente.py` | o lote do cuju pelo nosso lado: IA (várias dificuldades), self-play e template scripted como adversários, recompensa e shaping, escalonamento |
 | `ppo.py` | `python -m treino.ppo --config configs/cuju/<x>.yml [--set k=v ...]` |
 | `imitacao.py` | `tudo` (IA do GRF via IDM/VPT) e `template` (agente scriptado, ruído DART) |

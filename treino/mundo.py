@@ -333,7 +333,7 @@ def joga_mpc(politica, mm, partidas=32, seed=4242, H=8, gamma=0.993, usar_mpc=Tr
 
 @torch.no_grad()
 def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=8, threads=0, passos=3001, margem=0.0,
-                     adversario=None, planejar=True):
+                     adversario=None, planejar=True, registro=None, ancora_cada=16):
     """O MESMO planejador de `joga_mpc`, mas imaginando com o PRÓPRIO simulador: o estado de cada
     partida é copiado (get_state/set_state do cuju, com o gerador aleatório junto) para um lote de
     rascunho, onde cada ação candidata é jogada de verdade por H passos. É um modelo de mundo
@@ -342,7 +342,11 @@ def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=
 
     `adversario`: pasta teams/grf_* (08/11). O time do GRF MARL controla os 4 de linha da direita, na
     partida e no rascunho, onde é simulado exatamente (determinístico, com o estado do impedimento
-    copiado). `planejar=False` joga a política pura nas mesmas partidas: é a linha de base."""
+    copiado). `planejar=False` joga a política pura nas mesmas partidas: é a linha de base.
+
+    `registro` (dict, 09/11): guarda o que a destilação do planejador precisa (`treino/destila_plano.py`):
+    a obs de cada portador em que o planejador decidiu, as candidatas, o valor de cada uma e a escolhida; e,
+    a cada `ancora_cada` passos, as obs dos 4 agentes (âncora para o resto da política não mudar)."""
     from treino.features import VERSAO_POR_DIM
     versao = VERSAO_POR_DIM[politica.config["dim_obs"]]
     R = 4 if adversario else 0
@@ -361,7 +365,7 @@ def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=
     gp = torch.zeros(partidas); gc = torch.zeros(partidas)
     trocas = decisoes = 0
     t_plan = 0.0
-    for _ in range(passos):
+    for passo in range(passos):
         raw = b.raw()
         f = obs_torch(simple, raw, versao)[:, :4]
         lg = politica.logits(f)
@@ -403,8 +407,15 @@ def joga_mpc_oraculo(politica, partidas=32, seed=4242, H=8, gamma=0.993, n_cand=
             idx = torch.where(v.max(1).values > v[:, 0] + margem, v.argmax(1), torch.zeros_like(v[:, 0], dtype=torch.long))
             melhor = cand[torch.arange(n), idx]
             trocas += int((melhor != a[envs, quem]).sum()); decisoes += n
+            if registro is not None:
+                registro.setdefault("obs", []).append(f[envs, quem].clone())
+                registro.setdefault("cand", []).append(cand.clone())
+                registro.setdefault("valor", []).append(v.clone())
+                registro.setdefault("alvo", []).append(melhor.clone())
             a[envs, quem] = melhor
             t_plan += time.perf_counter() - tp
+        if registro is not None and passo % ancora_cada == 0:
+            registro.setdefault("ancora", []).append(f.reshape(-1, f.shape[-1]).clone())
         acoes = a if a_adv is None else torch.cat([a, a_adv], 1)
         simple, _, done, info = b.step(acoes.to(torch.int32))
         sr = info["score_reward"]
