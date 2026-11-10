@@ -1,0 +1,90 @@
+bateria: b8_liga
+descricao: >
+  Liga com exploiters, rodada 1 (10/11; ideia do André, de outra equipe, discutida com o Fred). O my_team segue
+  ancorado no PassingMain_v2 (KL 0,2 fixo) e é escolhido pelo saldo contra o GRF MARL: o estilo dele fica preso ao
+  do GRF MARL, e quem treinou para explorar esse estilo pode explorar o nosso. Dois achados de 10/11 desenham a
+  rodada:
+  (1) o exploiter que partiu do próprio my_team (b4c_exploiter) não achou buraco: −0,6 no cuju e −0,10 em 20
+  partidas na arena. Uma política convergida, com pouca exploração e a taxa de aprendizado caindo, não arrisca. Aqui
+  os exploiters partem de versões ANTERIORES e de OUTRA linhagem, com o dobro da entropia e a taxa de aprendizado
+  constante (no AlphaStar os exploiters partem da versão por imitação, não do principal);
+  (2) uma rodada assim já funcionou: a b4c_geracao2 (com o exploiter e os nossos melhores como adversários)
+  vence o my_team por +0,75 em 20 partidas na arena. Ela é o principal de partida (M0).
+  O principal da rodada treina contra os exploiters novos, M0, o my_team e o aluno do passe (jogando como no
+  torneio), com MENOS âncora no GRF MARL: KL 0,1 para o PassingMain_v2 (era 0,2) e o GRF MARL em 30% do lote
+  (era 50-55%), com o Omega Student em 10%. A concordância com o PassingMain_v2 (acerto_prof no progresso.csv)
+  mede quanto o estilo se afasta do dele.
+  Só usa arquivos do git (relatorio/dados) e a pasta teams/omega_aluno (fora do git): roda inteira numa conta.
+  Portão: o principal novo só substitui M0 se vencer M0 na arena sem piorar contra o Omega, o template e o GRF MARL.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b8_exp_aluno
+    hipotese: >
+      Exploiter de M0 (a geração 2) partindo de uma versão anterior da nossa linhagem: o aluno do PassingMain_v2,
+      antes de qualquer PPO. Todas as partidas contra M0 congelado, jogando como no torneio; entropia 0,01 e
+      taxa de aprendizado constante. Um ponto de partida mais maleável acha o buraco que o b4c_exploiter não achou?
+    requer: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt]
+    set: &exploiter
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+      passos_totais: 75000000
+      aquecer_critico: 5
+      ent: 0.01
+      lr: 0.0003
+      lr_final: 0.0003
+      frac_espelho: 0.5
+      frac_selfplay: 1.0
+      pool_fixos: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt]
+      pool_p_fixos: 1.0
+      pool_fixos_det: true
+      avaliar_contra: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt]
+      avaliar_template: false
+  - nome: b8_exp_liga
+    hipotese: >
+      Exploiter de M0 partindo de OUTRA linhagem: a liga (b3_liga_s1: imitação do template e 100M de liga), que
+      nunca imitou o GRF MARL. Estilo diferente acha buracos diferentes?
+    requer: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b3_selfplay/campeao_liga_s1.pt]
+    set:
+      <<: *exploiter
+      init: relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+  - nome: b8_principal_r1
+    hipotese: >
+      O principal da rodada 1: 100M a partir de M0 contra os dois exploiters novos, M0, o my_team e o aluno do passe
+      (60% do self-play, jogando como no torneio), com o GRF MARL em 30% do lote, o Omega em 10% e KL 0,1 para o
+      PassingMain_v2. Ele fecha os buracos que os exploiters acharam sem perder do GRF MARL, e o estilo se afasta
+      do PassingMain_v2 (acerto_prof)?
+    depende: [b8_exp_aluno, b8_exp_liga]
+    requer: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+             relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, teams/omega_aluno/weights/student.pt,
+             teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.1
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [runs/b8_liga/b8_exp_aluno/final.pt, runs/b8_liga/b8_exp_liga/final.pt,
+                   relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+                   relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, runs/b8_liga/b8_exp_aluno/final.pt,
+                       runs/b8_liga/b8_exp_liga/final.pt]
+      criterio_melhor: grf

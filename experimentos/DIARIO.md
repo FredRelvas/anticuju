@@ -77,6 +77,7 @@ procure pela data ou pelo título.
 | 10/11 | O Omega Student, do André, vence os nossos no cuju | Saldo médio de +0,88 [+0,56, +1,21] contra os nossos 4 melhores em 128 partidas (61% de vitórias); contra o `my_team`, +0,66 [−0,06, +1,37]. Faz +3,53 contra o template. O zip veio sem a rede do time: jogou o aluno, que é quem joga a partida pelo decision.json dele. |
 | 10/11 | `b4d_omega`: treinar contra o Omega Student | O aluno do André em lote no cuju (`treino/omega.py`; entradas iguais às dele bit a bit; contra o `my_team` joga como o original, −0,21 × −0,43 em 96 partidas, dentro do erro). Bateria com o Omega em ~17% do lote, sem e com memória; miniaturas ok. |
 | 10/11 | Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju | Sem treino: o `my_team` a T=0,3 faz +1,54 contra os 9 (+0,42 sobre a base) e o conjunto de 3 faz +1,47 (+0,35); T≥0,5 piora, e contra o Omega nada muda. **Na arena o ganho some**: o `my_team` fica. Código da `b5_grande` (rede 3 x 512, `obs_v3`, professor = o `my_team`) pronto. |
+| 10/11 | O exploiter não acha buraco no `my_team`; a geração 2 vence o `my_team` (+0,75); liga com exploiters, rodada 1 | Na arena, 20 partidas cada: exploiter × `my_team` −0,10; geração 2 × `my_team` +0,75; contra o Omega, `my_team` −0,25 e geração 2 −0,45. Nova bateria `b8_liga`: exploiters de versões anteriores e de outra linhagem, e um principal com menos âncora no GRF MARL. |
 <!-- /indice -->
 
 <details>
@@ -2553,4 +2554,40 @@ Omega; a aposta segue nos treinos (memória, Omega no lote e a rede grande).
 - **A bateria:** uma rede de 3 x 512 com memória aprende a jogar como o `my_team` (o professor agora pode ser um
   `.pt` nosso) e depois faz 100M de PPO com KL fixo para ele, contra os adversários da `b4d`.
 - **Miniaturas:** as duas fases rodaram na CPU.
+
+## 2026-11-10 — O exploiter não acha buraco no `my_team`; a geração 2 vence o `my_team`; liga com exploiters, rodada 1
+
+**Motivo.** O André (de outra equipe) avisou o Fred que o nosso time ainda se parece muito com os modelos do GRF
+MARL. Quem treinar com base neles, como nós, pode explorar o nosso estilo. A sugestão dele: um ciclo de exploiters
+contra a nossa rede, que obriga o time a fechar os buracos e criar um estilo próprio que ainda vence.
+
+**O que os runs da `b4c` (LAB150, job 220/234, 09–10/11) já mostram,** na arena, com 20 partidas cada:
+
+| partida | V-E-D | gols | saldo |
+|---|---|---|---|
+| `b4c_exploiter` × `my_team` | 6-5-9 | 33–35 | −0,10 |
+| `b4c_geracao2` × `my_team` | 11-4-5 | 27–12 | **+0,75** |
+| `my_team` × Omega | 7-5-8 | 35–40 | −0,25 |
+| `b4c_geracao2` × Omega | 7-4-9 | 25–34 | −0,45 |
+
+- **O exploiter não achou buraco.** Ele perdeu do `my_team` durante todo o treino no cuju (de −0,2 a −0,6) e
+  também na arena. Mas ele partiu do próprio `my_team`. Hipótese do Fred: uma política convergida, com pouca
+  exploração e a taxa de aprendizado caindo, não arrisca. O exploiter do aluno do GKBug, que também partiu do
+  alvo, achou buraco (+1,60), mas aquele alvo era fraco. No AlphaStar, os exploiters partem da versão por imitação.
+- **Uma rodada do ciclo já funcionou.** A geração 2, que teve o exploiter e os nossos melhores como adversários,
+  vence o `my_team`. Contra o Omega ela não melhora (dentro do erro).
+- **Estilo:** o `my_team` concorda com o PassingMain_v2 em ~42% das ações (`acerto_prof` nos treinos da `b4c`).
+  Não é cópia, mas segue ancorado nele (KL 0,2 fixo) e é escolhido pelo saldo contra o GRF MARL.
+
+**A rodada 1 (`baterias/b8_liga.yml`, para a conta do Daniel).** O principal de partida (M0) é a geração 2,
+versionada em `relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt`.
+- **Dois exploiters de M0** (75M cada, todas as partidas contra M0 jogando como no torneio, entropia 0,01 em vez
+  de 0,005, taxa de aprendizado constante):
+  - um parte do aluno do passe s1, antes de qualquer PPO;
+  - o outro parte da liga s1, de outra linhagem, que nunca imitou o GRF MARL.
+- **O principal** (100M a partir de M0): os exploiters, M0, o `my_team` e o aluno do passe somam 60% do self-play.
+  O GRF MARL fica com 30% do lote (era 50–55%) e o Omega com 10%. O KL para o PassingMain_v2 cai de 0,2 para 0,1.
+  O `acerto_prof` mede o estilo se afastando.
+- **Portão:** o principal só substitui M0 se vencer M0 na arena sem piorar contra o Omega, o template e o GRF MARL.
+- **Miniaturas:** os três rodaram na CPU.
 
