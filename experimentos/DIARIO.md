@@ -74,6 +74,7 @@ procure pela data ou pelo título.
 | 09/11 | Próxima leva: `b4c_kl_fixo` na fila do LAB150 e a destilação do planejador no Mac | Job 231 (na fila; só o c4 no ar, ocupado por outros): exploiter do `my_team`, geração 2 com os nossos melhores e o exploiter no pool, e seeds 3 a 5 da receita inteira. No Mac: a rede aprende as escolhas do planejador com o simulador contra os 9 do GRF MARL e a IA, e depois vai para a arena. |
 | 10/11 | A destilação do planejador não melhora o `my_team` | A rede ajustada acerta só 3% das jogadas que o planejador trocou (validação) e empata com o `my_team`: 1º e 2º no GRF MARL (1362 × 1352, intervalos sobrepostos), 0,0 no confronto direto e saldo médio menor contra os 9 (+1,40 × +1,56). Não entra. |
 | 10/11 | Memória da partida implementada; braço `b4c_memoria` na bateria do job 231 | Médias móveis de 22 sinais do adversário em 6 escalas, na entrada da rede (pesos zero: começa igual ao `my_team`), e uma cabeça que adivinha o adversário. Testes bit a bit, miniatura e `arena.check` PASS (probe 3200/3200). O braço é a geração 2 com memória. |
+| 10/11 | O Omega Student, do André, vence os nossos no cuju | Saldo médio de +0,88 [+0,56, +1,21] contra os nossos 4 melhores em 128 partidas (61% de vitórias); contra o `my_team`, +0,66 [−0,06, +1,37]. Faz +3,53 contra o template. O zip veio sem a rede do time: jogou o aluno, que é quem joga a partida pelo decision.json dele. |
 <!-- /indice -->
 
 <details>
@@ -2408,5 +2409,42 @@ qualquer treino. Com o ok do Fred, ele foi cancelado e reenviado sem as máquina
 que começou na hora no c3 com a mesma fila (commit 34254d8).
 O 233 falhou em 1 min, nos testes do projeto: o `testa_rede_ampliada` exigia logits iguais bit a bit, e no x86
 do LAB150 a camada mais larga soma em outra ordem (diferença de 4e-9 nos logits e 2e-7 no valor, a mesma ação).
-O teste passou a aceitar diferença de arredondamento (< 1e-5) com a mesma ação.
+O teste passou a aceitar diferença de arredondamento (< 1e-5) com a mesma ação. Reenviado como **job 234** (c3, commit
+166e733) às 13h20: os testes passaram e a fila seguiu para os runs.
+
+## 2026-11-10 — O Omega Student, do André, vence os nossos no cuju
+
+**O que é.** O melhor modelo do André (Omega Student, recebido pelo Fred em 10/11) é uma rede do time destilada num
+aluno MLP com memória: o estado atual e o de 1, 2, 4… 128 passos atrás, com camadas int8, sorteando à
+temperatura 0,5. O zip veio **sem `weights/team_network.pt`**, e o `agent.py` dele quebra ao carregar. Pelo
+`decision.json` e pelo manifest, o aluno joga a partida inteira depois do primeiro passo. Aqui ele jogou todos os
+passos, por um wrapper fora do repositório que reproduz o `act` dele. O código foi lido antes de rodar: só numpy
+e torch, e os pesos são carregados com `weights_only=True`.
+
+**Como medimos.** No cuju, com as nossas pastas exportadas do torneio (determinísticas, com o anticongelamento),
+16 partidas de cada lado contra cada adversário, com as mesmas seeds nas duas metades. Saldo do ponto de vista do
+Omega, com IC 95%:
+
+| contra | saldo do Omega | gols | V-E-D do Omega |
+|---|---|---|---|
+| `my_team` (`b4b_kl_fixo_s2`) | +0,66 [−0,06, +1,37] | 2,28–1,62 | 19-5-8 |
+| planejador destilado (`b4c_plano_kl_fixo_s2`) | +0,47 [−0,07, +1,01] | 1,91–1,44 | 16-7-9 |
+| KL fixo s1 (`b4b_kl_fixo`) | +1,28 [+0,55, +2,01] | 2,69–1,41 | 21-3-8 |
+| aluno do passe (`b4_dest_passe`) | +1,12 [+0,54, +1,71] | 2,34–1,22 | 22-4-6 |
+| **média contra os 4** | **+0,88 [+0,56, +1,21]** | | 78-19-31 em 128 |
+| template | +3,53 [+2,85, +4,21] | 4,56–1,03 | 29-3-0 |
+
+No renderizador (gravações de uma partida cada; 2 seeds por lado), o placar oscilou muito. Uma partida ao vivo
+`my_team` × Omega terminou 0–1. Com poucas seeds, as gravações à esquerda pareceram favorecer os nossos. O teste com
+o controle padrão mostrou que é sorteio: as mesmas seeds repetem os placares, e as novas dão vitória ao Omega.
+
+**Leitura.** É o primeiro adversário de fora que vence o `my_team` com consistência: o `my_team` não perde de nenhum
+dos 9 do GRF MARL. Os dois que resistem melhor são o `my_team` e o planejador destilado, ambos com IC que ainda
+toca o zero. Ressalvas:
+- é o cuju, não a arena;
+- o Omega sorteia à temperatura 0,5;
+- é o aluno, não a rede do time, que deve ser mais forte.
+
+O que fazer com isso: medir na arena; pôr o Omega como adversário fixo (`pool_fixos`) ou como adversário de
+avaliação numa próxima geração. A memória dele (128 passos) é do mesmo tipo da que entrou no `b4c_memoria`.
 

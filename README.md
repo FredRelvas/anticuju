@@ -31,7 +31,32 @@ O [cuju](https://github.com/AndreKoraleski/cuju) roda o **mesmo jogo** do GRF, b
 milhares de partidas por vez: 6,5× mais rápido por núcleo de CPU, e muito mais na GPU. Treinamos
 nele. A medida que vale é sempre a arena com o GRF real.
 
-## Onde estamos (01/11/2026)
+## Onde estamos
+
+**Estado em 10/11/2026, à tarde** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
+
+- **Submissão:** o `my_team/` é o `b4b_kl_fixo_s2` desde 09/11. É o 1º no torneio contra o GRF MARL e não perde de
+  nenhum dos 9.
+- **Rodando no LAB150** (job 234, conta do Fred): a bateria [`baterias/b4c_kl_fixo.yml`](baterias/b4c_kl_fixo.yml).
+  - O exploiter do `my_team` já terminou.
+  - A geração 2 está rodando, e a **geração 2 com memória** vem em seguida (a memória da partida é nova:
+    [`treino/memoria.py`](treino/memoria.py)).
+  - As seeds 3 a 5 da receita do `my_team` estão sendo passadas para outra conta do grupo (abaixo).
+- **Testado em 10/11:**
+  - a destilação do planejador com o simulador não melhora o `my_team`;
+  - o melhor modelo do André (outra equipe), o Omega Student, **vence os nossos no cuju**: saldo médio de +0,88
+    contra os nossos 4 melhores e +0,66 contra o `my_team`. A medida na arena está rodando.
+- **Próximas ideias:** [`baterias/README.md`](baterias/README.md), seção "Hipóteses ainda sem código" (inclui o
+  pré-treino com RL offline).
+- **Para quem chega:**
+  1. leia o índice do diário;
+  2. para mandar job nas 4090, siga [`remoto/README.md`](remoto/README.md) (LAB150, 1 job por conta). Na primeira
+     vez:
+     - clone e `bash remoto/lab150/instalar.sh`;
+     - `python experimentos/adversarios/grf_marl/montar.py` (os 9 times do GRF MARL em `teams/`);
+     - `sbatch remoto/lab150/checar.sbatch`.
+
+**Estado de 01/11/2026 (preparação).**
 
 O relatório da fase de preparação é **[`relatorio/RELATORIO_PREPARACAO.md`](relatorio/RELATORIO_PREPARACAO.md)**.
 Leia o resumo (§0) antes de qualquer coisa.

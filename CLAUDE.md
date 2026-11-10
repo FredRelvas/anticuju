@@ -451,6 +451,13 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   - `obs_v2` (features egocêntricas) melhora o BC do template de 85% para 93% de acerto.
   - O MPC com modelo de mundo aprendido piora a política; com o simulador como modelo (oráculo,
     H=16) melhora (+0,56 → +1,06).
+- **Em 10/11:**
+  - a memória da partida foi implementada (`treino/memoria.py`, `memoria=true aux_adv=0.05`, braço
+    `b4c_memoria`);
+  - a `b4c_kl_fixo` roda no LAB150 (job 234);
+  - a destilação do planejador não entrou;
+  - o Omega Student, de outra equipe (André), vence os nossos no cuju (+0,66 contra o `my_team`, +0,88 contra os 4
+    melhores; DIARIO, 10/11). O modelo dele fica fora do git (`teams/omega_aluno`, montado por nós só com o aluno).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.
 - Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (**privado**).
