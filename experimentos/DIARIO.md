@@ -2495,6 +2495,10 @@ terminado.
 - Os testes do job passaram, inclusive o do Omega, bit a bit também no x86 do lab.
 - **Primeiro sinal da memória:** na `b4c_memoria`, com 17M de passos, a cabeça auxiliar acerta **80%** de quem é
   o adversário. Por sorteio seriam ~9%, com 11 classes. A memória reconhece o adversário; falta saber se vira gol.
+- **A retomada falhou no job 239.** A `b4c_memoria` quebrou em 0 min ao continuar do `retomada.pt`: "RNG state must
+  be a torch.ByteTensor". O arquivo é carregado na GPU, e o estado do gerador do torch precisa estar na CPU. É a
+  primeira retomada de verdade na GPU, e o bug era antigo. A fila seguiu para o `b4d_omega_memoria`. Corrigido no
+  `ppo.py` (`.cpu()`). A próxima passada da fila retoma a memória dos 17,8M e depois roda a `b5_grande`.
 
 ## 2026-11-10 — Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju
 

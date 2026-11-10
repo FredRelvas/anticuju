@@ -273,7 +273,9 @@ def main():
         t_treino, t_aval_total = st["t_treino"], st["t_aval_total"]
         if pool:
             pool[:] = st["pool"]
-        random.setstate(st["random"]); torch.set_rng_state(st["torch_rng"])
+        # o retomada.pt é carregado no device do treino, e o estado do gerador do torch tem de voltar para a CPU (na GPU,
+        # sem o .cpu(), a retomada quebrava: "RNG state must be a torch.ByteTensor", job 239)
+        random.setstate(st["random"]); torch.set_rng_state(st["torch_rng"].cpu())
         mem_nova = False
         print(f"[{cfg['nome']}] retomando do update {st['u']} ({passos:,} passos)", flush=True)
 
