@@ -2406,4 +2406,7 @@ job 231, o código precisa estar no GitHub antes da passada: o `fila.sbatch` faz
 min (50 s no c4). Às 12h33 o a4 e o a3 pararam de responder ao SLURM, e o job travou nos testes antes de
 qualquer treino. Com o ok do Fred, ele foi cancelado e reenviado sem as máquinas da fileira "a" como **job 233**,
 que começou na hora no c3 com a mesma fila (commit 34254d8).
+O 233 falhou em 1 min, nos testes do projeto: o `testa_rede_ampliada` exigia logits iguais bit a bit, e no x86
+do LAB150 a camada mais larga soma em outra ordem (diferença de 4e-9 nos logits e 2e-7 no valor, a mesma ação).
+O teste passou a aceitar diferença de arredondamento (< 1e-5) com a mesma ação.
 

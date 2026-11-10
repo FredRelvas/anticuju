@@ -101,8 +101,13 @@ def testa_rede_ampliada():
     xm = torch.cat([x, torch.randn(64, DIM_MEM) * 10], -1)
     lg0, v0 = base(x)
     lg1, v1, aux = nova.tudo(xm)
-    assert torch.equal(lg0, lg1) and torch.equal(v0, v1) and aux.shape == (64, 5), "a rede ampliada mudou a política"
-    print("rede ampliada ok: com memória e cabeça auxiliar, logits e valor iguais aos da original")
+    # Os pesos novos são zero, mas a camada mais larga muda a ordem das somas do matmul: no Mac sai bit a bit, no
+    # x86 do LAB150 a diferença foi de 4e-9 nos logits e 2e-7 no valor (job 233). A política é a mesma.
+    dif = max(float((lg0 - lg1).abs().max()), float((v0 - v1).abs().max()))
+    assert dif < 1e-5 and torch.equal(lg0.argmax(-1), lg1.argmax(-1)) and aux.shape == (64, 5), \
+        f"a rede ampliada mudou a política (diferença {dif:.1e})"
+    print(f"rede ampliada ok: com memória e cabeça auxiliar, mesma ação e logits/valor iguais aos da original "
+          f"(diferença máxima {dif:.1e})")
 
 
 if __name__ == "__main__":
