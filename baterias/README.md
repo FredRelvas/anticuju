@@ -195,6 +195,8 @@ Só a IA do adversário fica mais forte; os nossos jogadores de IA continuam em 
   (e se cada um está livre de marcação). Combina com a `b6`.
 - **Exploradores (AlphaStar):** agentes treinados só para achar falhas no campeão atual. O pool de
   adversários fixos (`pool_fixos`) e as gerações já dão a estrutura; falta a receita do explorador.
+  *Estado (10/11): feito.* Os exploiters da `b4b_fase2` e o `b4c_exploiter` (contra o `my_team`, no job 231);
+  o do aluno do passe não achou buraco, o do aluno do GKBug achou (DIARIO, 09/11).
 - **Sorteio de adversários por dificuldade (PFSP, AlphaStar):** hoje a liga usa frações fixas (40%
   self-play, 25% template, 25% IA, 5% estátuas, 5% aleatório) e o pool sorteia por igual. Proposta do
   Fred (05/11): sortear cada adversário com peso **(1 − p)^k, k = 3**, em que p é a nossa taxa de vitória
@@ -223,6 +225,9 @@ Só a IA do adversário fica mais forte; os nossos jogadores de IA continuam em 
   - a LSTM pede PPO com sequências (o estado oculto guardado no rollout) e, na submissão, estado entre
     chamadas do `act` (zerado no `reset`); conferir se o probe do verificador reproduz um agente com
     memória.
+  *Estado (10/11): implementada* como médias móveis de sinais do adversário em 6 escalas, mais uma cabeça
+  que adivinha o adversário (`treino/memoria.py`). O probe reproduz um agente com memória (3200/3200). O
+  braço `b4c_memoria` está no job 231 (DIARIO, 10/11).
 - **Política por entidades (atenção sobre jogadores e bola):** em vez de um vetor fixo, cada jogador e a
   bola viram um "token", e a rede aprende as relações (quem está mais perto, quem está livre). É a
   arquitetura que mais combina com o problema do enxame; combina com a `b6` e a `obs_v3`.
@@ -231,6 +236,46 @@ Só a IA do adversário fica mais forte; os nossos jogadores de IA continuam em 
   +1,06 nas mesmas 32 partidas. O oráculo não cabe na arena (22–37 ms por decisão, e a arena não tem o
   cuju), mas as escolhas dele podem virar alvo de treino da rede. O loop: jogar com o MPC-oráculo na
   GPU, gravar (obs, ação escolhida), BC/KL da política em direção a essas escolhas, repetir.
+  *Estado (10/11): testada, não entrou.* Uma iteração no Mac (`treino/destila_plano.py`): a rede reproduz só 3%
+  das trocas do planejador e empata com o `my_team` na arena (DIARIO, 10/11).
+- **Pré-treino com RL offline antes do PPO** (ideia do Fred, 10/11).
+  - **O que temos hoje:** o pré-treino é imitação de um professor só (50M de DAgger do PassingMain_v2) e, depois,
+    PPO com KL fixo para ele. A imitação copia o professor inteiro, erros incluídos, e não usa a recompensa.
+  - **A proposta:** aprender de um conjunto de partidas já jogadas, com a recompensa, uma política que pode ser
+    melhor que cada time dos dados, juntando o que cada um faz de melhor. Ela vira o ponto de partida do PPO.
+  - **Os dados:** gerados no cuju, que é barato (~20 mil passos/s), com vários times jogando entre si.
+    - Times: os 9 do GRF MARL (a `PoliticaGRF` joga dos dois lados), o template, as nossas redes e a IA em
+      várias dificuldades.
+    - Uma parte das partidas com ruído (ε), para os dados terem ações fora do que cada time faria.
+    - Guardar obs_v2, ação, recompensa do treino (gol e checkpoints) e fim de partida, dos dois lados. Com 10M
+      transições em float16 são ~3 GB.
+  - **O algoritmo:** IQL (Kostrikov et al., 2021).
+    - Q e V por regressão de expectil, sem avaliar ações que não estão nos dados.
+    - A política sai de uma regressão ponderada pela vantagem (AWR) e é a mesma MLP do `AtorCritico`.
+    - Alternativas: CQL discreto (Kumar et al., 2020) e Cal-QL (Nakamoto et al., 2023), feito para o ajuste
+      online depois do offline.
+  - **A ponte para o PPO:** o ator offline vira o `init` e o V do IQL inicia o crítico. O V do IQL é otimista
+    (expectil), então o `aquecer_critico` corrige. Depois vem a fase online da receita atual (100M com KL fixo,
+    aqui para a política offline).
+  - **Os braços,** com o mesmo orçamento online:
+    - `b5_offline_iql`: pré-treino IQL e 100M de PPO;
+    - `b5_offline_bc`: imitação simples dos mesmos dados. Sem ele não dá para saber se o ganho veio do RL offline
+      ou só de dados mais variados que um professor;
+    - controle: destilação do PassingMain_v2 e KL fixo (as seeds 1 a 5 da `b4b`/`b4c`).
+  - **Critérios:**
+    - a política offline pura contra os 9 e a IA no cuju, antes de qualquer PPO;
+    - depois do PPO, o torneio da arena contra o GRF MARL e o confronto com o `my_team`.
+  - **Riscos:**
+    - horizonte longo (3000 passos, γ = 0,993) com recompensa esparsa deixa o TD offline instável; usar
+      retornos de n passos ou de Monte Carlo como alvo auxiliar;
+    - times fortes quase não perdem a bola, então os dados mostram pouco do que não fazer (daí o ruído);
+    - o V otimista do IQL pode atrapalhar o começo do PPO.
+  - **Falta de código:**
+    - o gerador dos dados (`treino/offline.py coleta`);
+    - o IQL discreto (Q duplo, V e ator AWR);
+    - a conversão para `AtorCritico`;
+    - o braço na bateria.
+  - **Custo estimado:** ~20 min de coleta, ~1 h de IQL e ~3 h de PPO por braço na 4090.
 - **Modelo de mundo aprendido, além do MPC:** (a) ensemble com incerteza, para não trocar a ação onde o
   modelo não sabe (a falha observada); (b) treino com perda em vários passos; (c) dados com mais
   diversidade de ação (chutes e passes); (d) modelo por entidades (transformer sobre jogadores e bola);
