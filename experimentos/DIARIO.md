@@ -2486,3 +2486,12 @@ permitiu treinarmos contra ele. O Fred quer focar no melhor time; as seeds 3 a 5
 **Plano.** O braço sem memória roda na conta do Daniel e o com memória na do Fred. A pasta `teams/omega_aluno`
 é copiada à mão em cada conta.
 
+**Na fila, 16h55.** Com o ok do Fred, o job 234 foi cancelado e a fila reenviada sem as seeds 3 a 5 como **job
+239** (c3, commit 4585f8f). O cancelamento foi logo depois do `retomada.pt` da `b4c_memoria`, então quase nada se
+perdeu. A fila agora é: o resto da `b4c_memoria` e depois o `b4d_omega_memoria`. A `b4c_geracao2` já tinha
+terminado.
+- `teams/omega_aluno` foi copiada para a conta do Fred, com o mesmo SHA-256 do `student.pt`.
+- Os testes do job passaram, inclusive o do Omega, bit a bit também no x86 do lab.
+- **Primeiro sinal da memória:** na `b4c_memoria`, com 17M de passos, a cabeça auxiliar acerta **80%** de quem é
+  o adversário. Por sorteio seriam ~9%, com 11 classes. A memória reconhece o adversário; falta saber se vira gol.
+
