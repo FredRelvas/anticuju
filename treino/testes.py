@@ -7,6 +7,8 @@
 2. obs_de_estado (o que o planejador do modelo de mundo reconstrói) == obs real.
 3. Memória da partida: a do agent.py (numpy, um dict por passo) == a do treino (torch, em lote), bit a bit, dos
    dois lados; os sinais não mudam no espelho de cima para baixo; a rede ampliada com memória joga igual à original.
+4. Omega Student em lote (treino/omega.py) == as entradas do numpy do André, bit a bit (só se teams/omega_aluno
+   existir: o modelo dele fica fora do git).
 """
 import numpy as np
 import torch
@@ -99,8 +101,9 @@ def testa_rede_ampliada():
     nova = amplia(base, DIM_MEM, n_aux=5, classes_aux=list("abcde"))
     x = torch.randn(64, 141)
     xm = torch.cat([x, torch.randn(64, DIM_MEM) * 10], -1)
-    lg0, v0 = base(x)
-    lg1, v1, aux = nova.tudo(xm)
+    with torch.no_grad():
+        lg0, v0 = base(x)
+        lg1, v1, aux = nova.tudo(xm)
     # Os pesos novos são zero, mas a camada mais larga muda a ordem das somas do matmul: no Mac sai bit a bit, no
     # x86 do LAB150 a diferença foi de 4e-9 nos logits e 2e-7 no valor (job 233). A política é a mesma.
     dif = max(float((lg0 - lg1).abs().max()), float((v0 - v1).abs().max()))
@@ -110,9 +113,52 @@ def testa_rede_ampliada():
           f"(diferença máxima {dif:.1e})")
 
 
+def testa_omega(pasta: str = "teams/omega_aluno", passos: int = 300, E: int = 2):
+    import importlib.util
+    import os
+    if not os.path.exists(os.path.join(pasta, "student_agent.py")):
+        print(f"omega: {pasta} não existe nesta máquina (fica fora do git), teste pulado")
+        return
+    from treino.omega import DEFASAGENS, PoliticaOmega
+    spec = importlib.util.spec_from_file_location("omega_student_agent_ref", os.path.join(pasta, "student_agent.py"))
+    ref = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ref)            # numpy puro (lido antes de rodar)
+    with cuju.BatchEnvironment("5_vs_5_l4_r4", environment_count=E, device="cpu", with_raw=True, seed=13) as b:
+        b.reset()
+        g = torch.Generator().manual_seed(3)
+        lados = {c: (PoliticaOmega(pasta), [[] for _ in range(E)]) for c in (0, 4)}
+        pior = 0.0
+        for t in range(passos):
+            raw = b.raw()
+            for c, (pol, estados) in lados.items():
+                sub = {k: v[:, c:c + 4] for k, v in raw.items()}
+                x, ordem = pol.entradas(sub)
+                for e in range(E):
+                    obs = [raw_para_dicts(raw, e, a) for a in range(c, c + 4)]
+                    ordenadas = sorted(obs, key=lambda o: o["active"])
+                    estados[e].append(ref.half(ref.team_state(ordenadas[0])))
+                    passo = len(estados[e]) - 1
+                    time = np.concatenate([estados[e][passo]] + [estados[e][max(passo - d, 0)] for d in DEFASAGENS])
+                    camisas = ref.half(ref.shirt_views(ordenadas))
+                    esperado = np.concatenate([np.broadcast_to(time, (4, len(time))), camisas], -1)
+                    pior = max(pior, float(np.abs(esperado - x[e].numpy()).max()))
+            b.step(torch.randint(0, 19, (E, b.agents), dtype=torch.int32, generator=g))
+        assert pior == 0.0, f"entradas do Omega em lote diferem das do numpy dele: {pior}"
+        # a ação volta para a coluna certa: logits por coluna == rede(entradas) da camisa daquela coluna
+        pol = PoliticaOmega(pasta)
+        sub = {k: v[:, 0:4] for k, v in b.raw().items()}
+        x, ordem = PoliticaOmega(pasta).entradas(sub)
+        lg = pol.logits(sub)
+        for e in range(E):
+            for k in range(4):
+                assert torch.allclose(lg[e, ordem[e, k]], pol.rede(x[e, k]), atol=1e-5)
+    print(f"omega ok: entradas em lote == numpy do André bit a bit em {passos} passos, {E} envs x 2 lados")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
     testa_obs_de_estado()
     testa_memoria()
     testa_rede_ampliada()
+    testa_omega()

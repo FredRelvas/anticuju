@@ -1,0 +1,57 @@
+bateria: b4d_omega
+descricao: >
+  Treinar contra quem nos vence (10/11, pedido do Fred; o André permitiu). O Omega Student, do André (outra
+  equipe), é o 1º no nosso torneio da arena contra o GRF MARL (1418, contra 1342 do my_team), faz +3,10 em média
+  contra os 9 do GRF MARL (o my_team faz +1,56) e vence o my_team no cuju (DIARIO, 10/11). Os dois braços partem
+  do my_team com a receita da b4c_geracao2 (KL 0,2 fixo para o PassingMain_v2, metade das partidas espelhada,
+  self-play com redes fixas jogando como no torneio), mas com o Omega em ~17% do lote (listado 4 vezes entre os
+  adversários do GRF MARL). Um braço sem e outro com a memória da partida; junto com a b4c (geração 2 e memória,
+  sem o Omega), separa o efeito de cada um.
+  Só usa arquivos do git (relatorio/dados) e a pasta teams/omega_aluno, que fica FORA do git (o modelo do André,
+  só o aluno): copie à mão em cada máquina. Para a mesma bateria rodar em contas diferentes do LAB150, cada conta
+  roda um braço com --somente.
+  Critério: subir no torneio da arena contra o GRF MARL com o Omega acima do my_team, vencer o Omega no confronto
+  direto e não perder do my_team nem do template.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b4d_omega
+    hipotese: >
+      100M a partir do my_team com o Omega Student em ~17% do lote, sem memória. Treinar contra o único
+      adversário que conhecemos que nos vence melhora contra ele e contra o GRF MARL?
+    requer: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &omega
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.2
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.55
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.3
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt]
+      pool_p_fixos: 0.5
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      criterio_melhor: grf
+  - nome: b4d_omega_memoria
+    hipotese: >
+      O mesmo, com a memória da partida (treino/memoria.py) e a cabeça que adivinha o adversário (peso 0,05).
+      Contra um adversário que também tem memória, reconhecer quem é o adversário ajuda?
+    requer: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *omega
+      memoria: true
+      aux_adv: 0.05

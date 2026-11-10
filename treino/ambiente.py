@@ -137,13 +137,13 @@ class Ambiente:
         self.n_grf = n_gr
         self.grupos_grf = []            # (início, fim, PoliticaGRF): o trecho do lote de cada política
         if n_gr:
-            from treino.grf_marl import PoliticaGRF
+            from treino.grf_marl import politica_externa
             pastas = list(cfg.adversarios_grf)
             ini = fim_gr - n_gr
             for i, pasta in enumerate(pastas):
                 n_i = n_gr // len(pastas) + (1 if i < n_gr % len(pastas) else 0)
                 if n_i:
-                    self.grupos_grf.append((ini, ini + n_i, PoliticaGRF(pasta, device=str(self.dev))))
+                    self.grupos_grf.append((ini, ini + n_i, politica_externa(pasta, device=str(self.dev), seed=cfg.seed + i)))
                     ini += n_i
         fim_al = fim_gr - n_gr
         self.aleatorio = torch.zeros(E, dtype=torch.bool, device=self.dev)

@@ -75,6 +75,7 @@ procure pela data ou pelo título.
 | 10/11 | A destilação do planejador não melhora o `my_team` | A rede ajustada acerta só 3% das jogadas que o planejador trocou (validação) e empata com o `my_team`: 1º e 2º no GRF MARL (1362 × 1352, intervalos sobrepostos), 0,0 no confronto direto e saldo médio menor contra os 9 (+1,40 × +1,56). Não entra. |
 | 10/11 | Memória da partida implementada; braço `b4c_memoria` na bateria do job 231 | Médias móveis de 22 sinais do adversário em 6 escalas, na entrada da rede (pesos zero: começa igual ao `my_team`), e uma cabeça que adivinha o adversário. Testes bit a bit, miniatura e `arena.check` PASS (probe 3200/3200). O braço é a geração 2 com memória. |
 | 10/11 | O Omega Student, do André, vence os nossos no cuju | Saldo médio de +0,88 [+0,56, +1,21] contra os nossos 4 melhores em 128 partidas (61% de vitórias); contra o `my_team`, +0,66 [−0,06, +1,37]. Faz +3,53 contra o template. O zip veio sem a rede do time: jogou o aluno, que é quem joga a partida pelo decision.json dele. |
+| 10/11 | `b4d_omega`: treinar contra o Omega Student | O aluno do André em lote no cuju (`treino/omega.py`; entradas iguais às dele bit a bit; contra o `my_team` joga como o original, −0,21 × −0,43 em 96 partidas, dentro do erro). Bateria com o Omega em ~17% do lote, sem e com memória; miniaturas ok. |
 <!-- /indice -->
 
 <details>
@@ -2447,4 +2448,41 @@ toca o zero. Ressalvas:
 
 O que fazer com isso: medir na arena; pôr o Omega como adversário fixo (`pool_fixos`) ou como adversário de
 avaliação numa próxima geração. A memória dele (128 passos) é do mesmo tipo da que entrou no `b4c_memoria`.
+
+**Na arena** (torneio do GRF MARL com o Omega como 39º time, 10 partidas por par, saída em `runs/arena_omega/`,
+fora do git; `arena.check` PASS, 0,87 ms por `act`, nenhuma derrota por erro):
+- o Omega fica em 1º com 1418 [1376–1463]; depois vêm o planejador destilado (1354), o `my_team` (1342) e o KL
+  fixo s1 (1304);
+- contra os 9 do GRF MARL ele faz **+3,10** em média e vence todos (o pior é o GKBug_v0, +1,5). O `my_team` faz
+  +1,56 e empata com o GKBug_v0;
+- no confronto direto, perto de zero: +0,4 contra o `my_team`, −0,4 contra o planejador, +0,1 contra o KL fixo
+  s1 e +2,1 contra o aluno do passe;
+- contra a IA (builtin), +3,9.
+
+**Decisão.** O André permitiu treinar contra o modelo dele (10/11). Próximo passo: a `b4d_omega`, uma geração a
+partir do `my_team` com o Omega como adversário, com e sem memória.
+
+## 2026-11-10 — `b4d_omega`: treinar contra o Omega Student
+
+**Motivo.** O Omega Student é o único adversário conhecido que vence o `my_team` (entrada anterior), e o André
+permitiu treinarmos contra ele. O Fred quer focar no melhor time; as seeds 3 a 5 ficam para depois.
+
+**O que foi feito.**
+- `treino/omega.py` (`PoliticaOmega`): o aluno do André em lote no cuju, com a interface da `PoliticaGRF`. A rede
+  é montada do nosso lado e os pesos vêm com `weights_only=True`; nenhum código dele roda no treino.
+  - A saída é igual à da `StudentNetwork` dele (diferença 0,0).
+  - As entradas (estado do time, defasagens de 1 a 128 passos, visão de cada camisa) são iguais às do numpy dele,
+    bit a bit, dos dois lados (`treino/testes.py`, só onde a pasta existe).
+  - `grf_marl.politica_externa` escolhe entre ela e a `PoliticaGRF` pela pasta, no ambiente, na avaliação e no PPO.
+- **Contra o `my_team`, a versão em lote joga como a original:** nas mesmas seeds (3 × 32 partidas, o Omega à
+  direita), o `my_team` faz −0,25/−0,25/−0,12 contra a versão em lote (float) e −0,91/−0,19/−0,19 contra a
+  original (int8, um dict por jogador). Médias de −0,21 e −0,43, dentro do erro.
+- `baterias/b4d_omega.yml`: 100M a partir do `my_team`, com a receita da `b4c_geracao2`, mas com o Omega em ~17% do
+  lote. Ele é listado 4 vezes entre os 13 adversários do GRF MARL, que somam 55%; o resto é 30% self-play, 10%
+  template e 5% IA. O pool fixo usa só checkpoints do git, e a avaliação inclui o Omega. São dois braços:
+  `b4d_omega` (sem memória) e `b4d_omega_memoria`. Os dois passaram na miniatura (CPU, 4 updates): o Omega joga no
+  lote e na avaliação, e a cabeça auxiliar vê 12 classes, com o Omega entre elas.
+
+**Plano.** O braço sem memória roda na conta do Daniel e o com memória na do Fred. A pasta `teams/omega_aluno`
+é copiada à mão em cada conta.
 

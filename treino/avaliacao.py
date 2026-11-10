@@ -114,8 +114,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         adversario = PoliticaFixa(adversario, modelo.config["dim_obs"], seed=seed + 1)
         agentes_adv = agentes_adv or 4
     tpl = isinstance(adversario, str) and adversario == "template"
-    from treino.grf_marl import PoliticaGRF
-    grf = isinstance(adversario, PoliticaGRF)
+    grf = getattr(adversario, "externa", False)       # GRF MARL ou Omega: lê o raw do cuju
     if grf:
         agentes_adv = 4
         adversario.reiniciar()
@@ -408,8 +407,8 @@ def main():
     grf_adv = a.adversario is not None and os.path.isdir(a.adversario)    # pasta do GRF MARL (teams/grf_*)
     rede_adv = a.adversario not in (None, "template", "estatua", "aleatorio") and not grf_adv
     if grf_adv:
-        from treino.grf_marl import PoliticaGRF
-        adv = PoliticaGRF(a.adversario)
+        from treino.grf_marl import politica_externa
+        adv = politica_externa(a.adversario)
     else:
         adv = carrega(a.adversario) if rede_adv else a.adversario
     ag_adv = (a.agentes_adv or agentes_do_treino(a.adversario)) if rede_adv else None

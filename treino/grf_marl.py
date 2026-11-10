@@ -94,7 +94,16 @@ def _sem_eu(x, me):
     return torch.gather(x, 2, ordem.reshape(shape).expand(*ordem.shape, *x.shape[3:]))
 
 
+def politica_externa(pasta: str, device: str = "cpu", seed: int = 0):
+    """Um adversário que lê o raw do cuju: o Omega Student (pasta com weights/student.pt, treino/omega.py) ou
+    uma política do GRF MARL. Os dois têm logits(raw), age(raw) e reiniciar(mascara)."""
+    from treino.omega import PoliticaOmega, eh_omega
+    return PoliticaOmega(pasta, device=device, seed=seed) if eh_omega(pasta) else PoliticaGRF(pasta, device=device)
+
+
 class PoliticaGRF:
+    externa = True      # lê o raw do cuju, não a nossa observação
+
     def __init__(self, pasta: str, device: str = "cpu"):
         w = np.load(os.path.join(pasta, "weights", "politica.npz"))
         t = lambda k: torch.tensor(w[k], dtype=torch.float32, device=device)   # noqa: E731

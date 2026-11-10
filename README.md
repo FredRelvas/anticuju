@@ -41,7 +41,10 @@ nele. A medida que vale é sempre a arena com o GRF real.
   - O exploiter do `my_team` já terminou.
   - A geração 2 está rodando, e a **geração 2 com memória** vem em seguida (a memória da partida é nova:
     [`treino/memoria.py`](treino/memoria.py)).
-  - As seeds 3 a 5 da receita do `my_team` estão sendo passadas para outra conta do grupo (abaixo).
+  - Depois vêm as seeds 3 a 5 da receita do `my_team` (prioridade baixa: o foco agora é o melhor time).
+- **Próxima bateria:** [`baterias/b4d_omega.yml`](baterias/b4d_omega.yml), treinar contra o Omega Student (abaixo),
+  sem memória (conta do Daniel) e com memória (conta do Fred). O modelo do André fica fora do git: copie a pasta
+  `teams/omega_aluno` à mão (o Fred tem o zip).
 - **Testado em 10/11:**
   - a destilação do planejador com o simulador não melhora o `my_team`;
   - o melhor modelo do André (outra equipe), o Omega Student, **vence os nossos no cuju**: saldo médio de +0,88

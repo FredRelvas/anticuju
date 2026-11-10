@@ -235,7 +235,7 @@ def main():
     contra = [(nome_de(c).split("/")[0], carrega(c).to(dev).eval(), agentes_do_treino(c))   # cada rede com os
               for c in (cfg["avaliar_contra"] or [])]                                       # jogadores do treino dela
     if cfg["avaliar_grf"]:
-        from treino.grf_marl import PoliticaGRF
+        from treino.grf_marl import politica_externa
 
     u_ini, passos, melhor, t_treino, t_aval_total = 1, 0, -math.inf, 0.0, 0.0
     caminho_ret = os.path.join(pasta, "retomada.pt")
@@ -286,7 +286,7 @@ def main():
     # 5070 Ti, 2/3 do tempo de um run de 100M (DIARIO, 02/11). Na CPU, o lote pequeno é rápido.
     dev_aval = torch.device("cpu") if na_gpu and cfg["avaliar_na_cpu"] else torch.device(dev)
     contra_aval = [(n, copy.deepcopy(m).to(dev_aval), ag) for n, m, ag in contra]
-    grf_aval = [(os.path.basename(p.rstrip("/")), PoliticaGRF(p, device=str(dev_aval))) for p in (cfg["avaliar_grf"] or [])]
+    grf_aval = [(os.path.basename(p.rstrip("/")), politica_externa(p, device=str(dev_aval))) for p in (cfg["avaliar_grf"] or [])]
 
     def mede_mem():
         nonlocal mem_pico, mem_total, avisou_mem
