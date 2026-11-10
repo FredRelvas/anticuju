@@ -37,6 +37,30 @@ def testa_features(passos: int = 600, E: int = 4, versao: int = 1):
     print(f"features v{versao} ok: obs_np == obs_torch bit a bit em {passos} passos, {E} envs x 8 agentes")
 
 
+def testa_espelho_v3(passos: int = 200, E: int = 2):
+    """Na obs_v3, espelhar a observação = a observação do jogo espelhado (y -> -y no dict bruto)."""
+    from treino.espelho import espelhar_obs
+    with cuju.BatchEnvironment("5_vs_5_l4_r4", environment_count=E, device="cpu", with_raw=True, seed=17) as b:
+        b.reset()
+        g = torch.Generator().manual_seed(5)
+        pior = 0.0
+        for t in range(passos):
+            obs, _, _, _ = b.step(torch.randint(0, 19, (E, b.agents), dtype=torch.int32, generator=g))
+            if t % 20:
+                continue
+            raw = b.raw()
+            esp = {k: v.clone() for k, v in raw.items()}
+            for k in ("left_team", "right_team", "left_team_direction", "right_team_direction", "ball",
+                      "ball_direction"):
+                esp[k][..., 1] = -esp[k][..., 1]
+            f = obs_torch(obs, raw, 3)
+            g3 = espelhar_obs(f)[..., 115:]                          # as partes fora do simple115 (que vem pronto)
+            r3 = obs_torch(obs, esp, 3)[..., 115:]
+            pior = max(pior, float((g3[..., 10:] - r3[..., 10:]).abs().max()))
+        assert pior < 1e-6, f"obs_v3 espelhada difere do jogo espelhado: {pior}"
+    print(f"espelho v3 ok: obs espelhada == obs do jogo espelhado (relógio, placar, ego e relativas) em {passos} passos")
+
+
 def testa_obs_de_estado(passos: int = 200, E: int = 4):
     """A obs que o planejador monta a partir do estado global (treino/mundo.py) tem de ser a mesma
     que o simulador entrega — senão a política "imagina" num espaço diferente do que treinou."""
@@ -158,6 +182,8 @@ def testa_omega(pasta: str = "teams/omega_aluno", passos: int = 300, E: int = 2)
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
+    testa_features(versao=3)
+    testa_espelho_v3()
     testa_obs_de_estado()
     testa_memoria()
     testa_rede_ampliada()

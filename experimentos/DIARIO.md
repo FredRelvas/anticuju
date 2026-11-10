@@ -76,6 +76,7 @@ procure pela data ou pelo título.
 | 10/11 | Memória da partida implementada; braço `b4c_memoria` na bateria do job 231 | Médias móveis de 22 sinais do adversário em 6 escalas, na entrada da rede (pesos zero: começa igual ao `my_team`), e uma cabeça que adivinha o adversário. Testes bit a bit, miniatura e `arena.check` PASS (probe 3200/3200). O braço é a geração 2 com memória. |
 | 10/11 | O Omega Student, do André, vence os nossos no cuju | Saldo médio de +0,88 [+0,56, +1,21] contra os nossos 4 melhores em 128 partidas (61% de vitórias); contra o `my_team`, +0,66 [−0,06, +1,37]. Faz +3,53 contra o template. O zip veio sem a rede do time: jogou o aluno, que é quem joga a partida pelo decision.json dele. |
 | 10/11 | `b4d_omega`: treinar contra o Omega Student | O aluno do André em lote no cuju (`treino/omega.py`; entradas iguais às dele bit a bit; contra o `my_team` joga como o original, −0,21 × −0,43 em 96 partidas, dentro do erro). Bateria com o Omega em ~17% do lote, sem e com memória; miniaturas ok. |
+| 10/11 | Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju | Sem treino: o `my_team` a T=0,3 faz +1,54 contra os 9 (+0,42 sobre a base) e o conjunto de 3 faz +1,47 (+0,35); T≥0,5 piora, e contra o Omega nada muda. **Na arena o ganho some**: o `my_team` fica. Código da `b5_grande` (rede 3 x 512, `obs_v3`, professor = o `my_team`) pronto. |
 <!-- /indice -->
 
 <details>
@@ -2494,4 +2495,58 @@ terminado.
 - Os testes do job passaram, inclusive o do Omega, bit a bit também no x86 do lab.
 - **Primeiro sinal da memória:** na `b4c_memoria`, com 17M de passos, a cabeça auxiliar acerta **80%** de quem é
   o adversário. Por sorteio seriam ~9%, com 11 classes. A memória reconhece o adversário; falta saber se vira gol.
+
+## 2026-11-10 — Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju
+
+**Motivo.** Pedido do Fred: o que ainda não exploramos, começando pelo que não precisa de treino. O Omega Student,
+que nos vence, sorteia as ações à temperatura 0,5; o nosso agente sempre joga a mais provável.
+
+**Como medimos** (Mac, cuju, `scratchpad/ajuste_jogo/avalia_variantes.py`, fora do repositório). São 32 partidas
+contra cada um dos 9 do GRF MARL, o Omega e o template, com as mesmas seeds para todas as variantes, e o confronto
+direto com o `my_team` (32 partidas, os dois lados). O anticongelamento ficou igual.
+
+| variante | média x 9 | − base | Omega | template | x `my_team` |
+|---|---|---|---|---|---|
+| base (`my_team`, a ação mais provável) | +1,12 | | −0,25 | +4,16 | |
+| T=0,3 | +1,54 | +0,42 | −0,56 | +4,25 | +0,16 [−0,33, +0,65] |
+| T=0,5 | +1,17 | +0,04 | −1,06 | +3,41 | −0,03 |
+| T=1,0 | −0,63 | −1,76 | −2,81 | +1,22 | −1,62 |
+| conjunto `my_team` + planejador | +1,19 | +0,07 | −0,62 | +3,81 | +0,34 |
+| conjunto `my_team` + KL fixo s1 | +1,38 | +0,25 | −0,75 | +4,25 | −0,31 |
+| conjunto dos 3 | +1,47 | +0,35 | −0,50 | +4,72 | −0,19 |
+
+**Leitura.**
+- Sortear pouco (T=0,3) e a média de 3 redes sobem contra o GRF MARL, cerca de 3 erros-padrão acima da base.
+- Sortear muito (T=1,0) piora tudo.
+- Contra o Omega nenhuma variante melhora: as diferenças ficam dentro do erro, de ±0,45.
+
+**Exportação.** O `treino/exportar.py` agora aceita várias redes (um conjunto) e `--temperatura`. Com temperatura,
+o gerador é semeado a cada partida e o probe é gravado pelo próprio `agent.py`, em todos os passos. A rede é
+conferida antes contra o torch, na ação mais provável. O `my_team` exportado de novo reproduz o probe antigo
+800/800. As três variantes passam no `arena.check`: `jogo_T03` (3200/3200, 0,16 ms), `jogo_conj3` (800/800,
+0,21 ms) e `jogo_conj3_T03` (3200/3200, 0,24 ms). Um torneio da arena com elas, o GRF MARL, o Omega, o `my_team`,
+o planejador e o template está rodando (`runs/arena_jogo/`).
+
+**Na arena** (16 times, 10 partidas por par; 480 partidas das variantes, nenhuma derrota por erro):
+
+| time | rating [IC 95%] | média x 9 | Omega | template | x `my_team` |
+|---|---|---|---|---|---|
+| Omega (referência) | 1321 [1270, 1380] | +3,10 | | +3,2 | +0,4 |
+| planejador destilado | 1233 [1185, 1290] | +1,40 | +0,4 | +2,2 | 0,0 |
+| conjunto dos 3, T=0,3 | 1227 [1183, 1278] | +1,47 | −0,9 | +4,0 | +0,3 |
+| `my_team`, T=0,3 | 1219 [1174, 1277] | +1,33 | +0,2 | +4,0 | +0,7 |
+| `my_team` | 1197 [1150, 1254] | **+1,56** | −0,4 | +4,0 | |
+| conjunto dos 3 | 1188 [1138, 1240] | +1,30 | −0,6 | +3,1 | −0,4 |
+
+**Decisão.** O ganho do cuju não se repetiu na arena. Contra os 9, o `my_team` continua o melhor (+1,56), e os
+ratings dos nossos se sobrepõem. O T=0,3 vence o `my_team` por +0,7 e o Omega por +0,2, mas são 10 partidas
+(erro de ~±0,5). Sem evidência para trocar: o `my_team` fica. Sortear e juntar redes não é o caminho para vencer o
+Omega; a aposta segue nos treinos (memória, Omega no lote e a rede grande).
+
+**Também pronto: `baterias/b5_grande.yml`**, com a `obs_v3` em `treino/features.py`.
+- **A `obs_v3`:** a `obs_v2` mais a posição relativa dos 10 jogadores e a distância até cada um. Testada bit a bit
+  e no espelho.
+- **A bateria:** uma rede de 3 x 512 com memória aprende a jogar como o `my_team` (o professor agora pode ser um
+  `.pt` nosso) e depois faz 100M de PPO com KL fixo para ele, contra os adversários da `b4d`.
+- **Miniaturas:** as duas fases rodaram na CPU.
 

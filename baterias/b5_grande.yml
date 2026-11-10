@@ -1,0 +1,64 @@
+bateria: b5_grande
+descricao: >
+  Rede maior e que vê os outros jogadores (10/11, pedido do Fred: o que ainda não exploramos). A comparação com o
+  Omega Student, que nos vence, mostrou três diferenças: a rede dele é ~100 vezes maior (4 x 2048 contra 2 x 256),
+  ele vê a posição relativa de todos os jogadores, e tem memória. Aqui: obs_v3 (a obs_v2 + a posição relativa dos 10
+  jogadores e a distância até cada um), 3 camadas de 512 e a memória da partida com a cabeça que adivinha o
+  adversário. Para não começar do zero, a rede nova primeiro aprende a jogar como o my_team (destilação com DAgger,
+  como o aluno do PassingMain_v2, mas com o nosso campeão de professor) e depois faz 100M de PPO com KL 0,2 fixo
+  para ele. Os adversários são os da b4d_omega: o GRF MARL e o Omega (~17% do lote), self-play, template e IA.
+  Só usa arquivos do git e a pasta teams/omega_aluno (fora do git, copiada à mão).
+  Critério: o mesmo da b4d_omega (subir na arena acima do my_team, vencer o Omega, não perder do my_team nem do
+  template); comparar com a b4d_omega_memoria, que tem a mesma receita na rede pequena.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b5_grande_dest
+    hipotese: >
+      Destilação do my_team (50M, DAgger) numa rede de 3 x 512 com a obs_v3 e a memória. A rede grande consegue
+      jogar como o campeão? (acerto e KL para ele no progresso.csv; saldo contra o GRF MARL e o Omega na avaliação)
+    requer: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &base
+      seed: 1
+      agentes: 4
+      obs_versao: 3
+      ocultas: [512, 512, 512]
+      memoria: true
+      aux_adv: 0.05
+      professor: relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+      passos_totais: 50000000
+      destilar_passos: 50000000
+      dagger_ini: 0.5
+      lr: 0.001
+      lr_final: 0.0001
+      frac_espelho: 0.5
+      frac_grf: 0.55
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.3
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt]
+      pool_p_fixos: 0.5
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt]
+      criterio_melhor: grf
+  - nome: b5_grande
+    hipotese: >
+      100M de PPO a partir da destilação, com KL 0,2 fixo para o my_team (a receita do my_team, com ele de
+      professor). A capacidade e a visão a mais rendem gols contra o GRF MARL e o Omega?
+    depende: [b5_grande_dest]
+    set:
+      <<: *base
+      init: runs/b5_grande/b5_grande_dest/final.pt
+      passos_totais: 100000000
+      destilar_passos: 0
+      lr: 0.0003
+      lr_final: 0.00003
+      kl_prof: 0.2
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5

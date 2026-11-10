@@ -5,7 +5,7 @@ números e as decisões estão em `relatorio/RELATORIO_PREPARACAO.md` e `experim
 
 | Módulo | Papel |
 |---|---|
-| `features.py` | `obs_v1` (127) e `obs_v2` (141, + egocêntricas): torch em lote para o treino, numpy por dict para a submissão. **Testadas bit a bit** (`testes.py`) |
+| `features.py` | `obs_v1` (127), `obs_v2` (141, + egocêntricas) e `obs_v3` (171, + a posição relativa dos 10 jogadores): torch em lote para o treino, numpy por dict para a submissão. **Testadas bit a bit** (`testes.py`) |
 | `rede.py` | ator-crítico MLP; a normalização da observação é buffer da rede (vai na exportação). `amplia` acrescenta a memória (pesos zero) e a cabeça auxiliar que adivinha o adversário |
 | `omega.py` | o Omega Student (aluno do André, outra equipe; ele permitiu) em lote no cuju, como adversário de treino e de avaliação: basta pôr `teams/omega_aluno` (fora do git) em `adversarios_grf` ou `avaliar_grf`. Entradas **testadas bit a bit** contra o numpy dele; nenhum código dele roda no treino |
 | `memoria.py` | memória da partida: 22 sinais do adversário e da bola em médias móveis de 6 escalas (132 entradas), em torch (lote) e numpy (agent.py), **testadas bit a bit**; `--set memoria=true aux_adv=0.05` no `ppo.py` |
@@ -14,7 +14,7 @@ números e as decisões estão em `relatorio/RELATORIO_PREPARACAO.md` e `experim
 | `imitacao.py` | `tudo` (IA do GRF via IDM/VPT) e `template` (agente scriptado, ruído DART) |
 | `mundo.py` | `tudo` (modelo de mundo + MPC) e `oraculo` (MPC com o próprio simulador; `--adversario teams/grf_*` simula também o time do GRF MARL) |
 | `avaliacao.py` | N partidas completas contra a IA, o template ou outra rede, com seeds fixas |
-| `exportar.py` | `.pt` → pasta de submissão (numpy puro + probe); sempre conferir com `arena.check` |
+| `exportar.py` | `.pt` → pasta de submissão (numpy puro + probe); sempre conferir com `arena.check`. Vários `.pt` = um conjunto (média das probabilidades); `--temperatura T` sorteia de softmax(logits/T) mantendo o anticongelamento |
 | `seletor.py` | `gera`: submissão com duas redes e uma memória que troca de uma para a outra (probe gravado pelo próprio agente); `avalia`: joga qualquer agent.py no cuju contra a IA, o GRF MARL, o template, estátuas, `random` ou um `.pt` |
 | `testes.py` | `python -m treino.testes` |
 

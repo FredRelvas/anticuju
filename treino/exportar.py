@@ -61,15 +61,14 @@ def _template(obs):
 
 class Agent:
     def __init__(self, path):
-        w = np.load(os.path.join(path, "weights", "politica.npz"))
-        self.normalizar = bool(w["normalizar"])
-        self.media = w["media"].astype(np.float32)
-        self.desvio = np.sqrt(w["var"].astype(np.float32) + np.float32(1e-8))
-        self.clip = np.float32(w["clip"])
-        n = int(w["n_camadas"])
-        self.camadas = [(w[f"W{{i}}"].astype(np.float32), w[f"b{{i}}"].astype(np.float32)) for i in range(n)]
-        self.ativacao = str(w["ativacao"])
+        # uma rede (politica.npz) ou várias (politica_0.npz, politica_1.npz...), que jogam pela média das probabilidades
+        pasta = os.path.join(path, "weights")
+        self.redes = [self._carrega(os.path.join(pasta, a))
+                      for a in sorted(os.listdir(pasta)) if a.startswith("politica") and a.endswith(".npz")]
         self.deterministico = {deterministico}
+        # > 0: em vez da ação mais provável, sorteia de softmax(logits / T), com o gerador semeado a cada partida
+        # (o agente continua reproduzível); o anticongelamento continua igual
+        self.temperatura = {temperatura}
         # Anticongelamento: com a bola imóvel há PARADO_MAX passos seguidos, sorteia da própria política
         # em vez da ação mais provável (DIARIO, 03/11: a IA segura a bola parada e a argmax repete
         # "pare" até o fim). 0 = desligado. O sorteio recomeça igual a cada partida (seed fixa no reset).
@@ -77,6 +76,26 @@ class Agent:
         self.parado_modo = {parado_modo!r}   # "sorteio" (sorteia da rede) ou "template" (vai na bola)
         self.alfas = alfas_np()
         self.reset()
+
+    @staticmethod
+    def _carrega(arquivo):
+        w = np.load(arquivo)
+        n = int(w["n_camadas"])
+        return dict(normalizar=bool(w["normalizar"]), media=w["media"].astype(np.float32),
+                    desvio=np.sqrt(w["var"].astype(np.float32) + np.float32(1e-8)), clip=np.float32(w["clip"]),
+                    camadas=[(w[f"W{{i}}"].astype(np.float32), w[f"b{{i}}"].astype(np.float32)) for i in range(n)],
+                    ativacao=str(w["ativacao"]))
+
+    @staticmethod
+    def _logits(r, x):
+        if r["normalizar"]:
+            x = np.clip((x - r["media"]) / r["desvio"], -r["clip"], r["clip"])
+        h = x
+        for i, (W, b) in enumerate(r["camadas"]):
+            h = h @ W.T + b
+            if i < len(r["camadas"]) - 1:
+                h = np.tanh(h) if r["ativacao"] == "tanh" else np.maximum(h, 0.0)
+        return h
 
     def reset(self):
         self.rng = np.random.default_rng(0)
@@ -108,15 +127,21 @@ class Agent:
         if MEMORIA:
             m = self._memoria(observations[0])
             x = np.concatenate([x, np.broadcast_to(m, (x.shape[0], m.shape[0]))], axis=1)
-        if self.normalizar:
-            x = np.clip((x - self.media) / self.desvio, -self.clip, self.clip)
-        h = x
-        for i, (W, b) in enumerate(self.camadas):
-            h = h @ W.T + b
-            if i < len(self.camadas) - 1:
-                h = np.tanh(h) if self.ativacao == "tanh" else np.maximum(h, 0.0)
+        if len(self.redes) == 1:
+            h = self._logits(self.redes[0], x)
+        else:
+            p = 0.0
+            for r in self.redes:
+                hr = self._logits(r, x)
+                e = np.exp(hr - hr.max(-1, keepdims=True))
+                p = p + e / e.sum(-1, keepdims=True)
+            h = np.log(p / len(self.redes) + 1e-12)
         travado = bool(self.parado_max) and self.parado >= self.parado_max
         if self.deterministico and not travado:
+            if self.temperatura > 0:
+                q = np.exp((h - h.max(-1, keepdims=True)) / self.temperatura)
+                q /= q.sum(-1, keepdims=True)
+                return [int(self.rng.choice(len(qi), p=qi)) for qi in q]
             return [int(a) for a in h.argmax(-1)]
         if self.deterministico and self.parado_modo == "template":
             return [int(_template(o)) for o in observations]
@@ -129,34 +154,62 @@ class Agent:
 def _features_src() -> str:
     partes = ["PASSOS_PARTIDA = 3001.0", f"MEIAS_VIDAS = {memoria.MEIAS_VIDAS!r}", f"N_SINAIS = {memoria.N_SINAIS}", "",
               inspect.getsource(features.simple115v2_np), inspect.getsource(features.ego_np),
+              inspect.getsource(features.rel_np),
               inspect.getsource(features.obs_np), inspect.getsource(memoria.alfas_np),
               inspect.getsource(memoria.sinais_np)]
     return "\n".join(partes)
 
 
-def exporta(ckpt: str, saida: str, agentes: int = 4, deterministico: bool = True, time_nome: str | None = None,
+class _Media(torch.nn.Module):
+    """Várias redes jogando pela média das probabilidades (a mesma conta do agent.py), para gravar o probe."""
+
+    def __init__(self, redes):
+        super().__init__()
+        self.redes = torch.nn.ModuleList(redes)
+        self.config = redes[0].config
+
+    def logits(self, obs):
+        return torch.log(torch.stack([torch.softmax(r.logits(obs), -1) for r in self.redes]).mean(0) + 1e-12)
+
+
+def exporta(ckpt, saida: str, agentes: int = 4, deterministico: bool = True, time_nome: str | None = None,
             descricao: str = "", probe_passos: int = 400, probe_envs: int = 2, parado_max: int = 30,
-            parado_modo: str = "template"):
-    modelo = carrega(ckpt).eval()
+            parado_modo: str = "template", temperatura: float = 0.0):
+    """`ckpt`: um .pt ou uma lista deles (conjunto: as redes jogam pela média das probabilidades; precisam ter a
+    mesma observação). `temperatura` > 0: sorteia de softmax(logits / T) em vez da ação mais provável."""
+    ckpts = [ckpt] if isinstance(ckpt, str) else list(ckpt)
+    redes = [carrega(c).eval() for c in ckpts]
+    chave = lambda m: (m.config["dim_obs"], m.config.get("dim_mem", 0))
+    if any(chave(m) != chave(redes[0]) for m in redes):
+        raise SystemExit("as redes de um conjunto precisam da mesma observação (dim_obs e memória)")
+    modelo = redes[0] if len(redes) == 1 else _Media(redes)
     os.makedirs(os.path.join(saida, "weights"), exist_ok=True)
-    lineares = [m for m in modelo.ator if isinstance(m, torch.nn.Linear)]
-    pesos = {f"W{i}": l.weight.detach().numpy() for i, l in enumerate(lineares)}
-    pesos.update({f"b{i}": l.bias.detach().numpy() for i, l in enumerate(lineares)})
-    np.savez(os.path.join(saida, "weights", "politica.npz"), n_camadas=len(lineares),
-             normalizar=modelo.normalizar, media=modelo.norm.media.numpy(), var=modelo.norm.var.numpy(),
-             clip=modelo.norm.clip, ativacao=modelo.config["ativacao"], **pesos)
+    for j, rede in enumerate(redes):
+        lineares = [m for m in rede.ator if isinstance(m, torch.nn.Linear)]
+        pesos = {f"W{i}": l.weight.detach().numpy() for i, l in enumerate(lineares)}
+        pesos.update({f"b{i}": l.bias.detach().numpy() for i, l in enumerate(lineares)})
+        np.savez(os.path.join(saida, "weights", "politica.npz" if len(redes) == 1 else f"politica_{j}.npz"),
+                 n_camadas=len(lineares), normalizar=rede.normalizar, media=rede.norm.media.numpy(),
+                 var=rede.norm.var.numpy(), clip=rede.norm.clip, ativacao=rede.config["ativacao"], **pesos)
     with open(os.path.join(saida, "agent.py"), "w", encoding="utf-8") as f:
-        f.write(AGENTE.format(origem=ckpt, features=_features_src(), deterministico=deterministico,
+        f.write(AGENTE.format(origem=" + ".join(ckpts) + (f", temperatura {temperatura}" if temperatura else ""),
+                              features=_features_src(), deterministico=deterministico,
                               versao=VERSAO_POR_DIM[modelo.config["dim_obs"]], parado_max=int(parado_max),
-                              parado_modo=parado_modo, memoria=bool(modelo.config.get("dim_mem"))))
+                              parado_modo=parado_modo, memoria=bool(modelo.config.get("dim_mem")),
+                              temperatura=float(temperatura)))
     nome = time_nome or os.path.basename(os.path.normpath(saida))
     with open(os.path.join(saida, "manifest.yml"), "w", encoding="utf-8") as f:
         f.write(f"team: {nome}\nmembers: []\ncontrolled_players: {agentes}\n"
                 f"deterministic: {'true' if deterministico else 'false'}\n"
-                f"description: >\n  {descricao or 'PPO/BC sobre o cuju, exportado de ' + ckpt}\n")
+                f"description: >\n  {descricao or 'PPO/BC sobre o cuju, exportado de ' + ' + '.join(ckpts)}\n")
     if deterministico:
         _grava_probe(modelo, saida, agentes, probe_passos, probe_envs)
-    _confere(saida, modelo, agentes)
+    _confere(saida, modelo, agentes, temperatura_zero=temperatura > 0)
+    if deterministico and temperatura > 0:
+        # Com sorteio, o probe que vai para a arena é gravado pelo próprio agent.py (todos os passos, gerador semeado
+        # no reset): o arena.check o reproduz. A rede já foi conferida contra o torch, na ação mais provável, acima.
+        _grava_probe_agente(saida, agentes, probe_passos, probe_envs)
+        _confere(saida, modelo, agentes)
     return saida
 
 
@@ -188,13 +241,43 @@ def _grava_probe(modelo, saida, agentes, passos, envs):
                     protocol=pickle.HIGHEST_PROTOCOL)
 
 
-def _confere(saida, modelo, agentes):
-    """Carrega o agent.py gerado e compara com a rede torch no próprio probe."""
+@torch.no_grad()
+def _grava_probe_agente(saida, agentes, passos, envs):
+    """Probe gravado pelo agent.py exportado (para um agente que sorteia), em todos os passos do episódio."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("agente_probe", os.path.join(saida, "agent.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    ags = [mod.Agent(saida) for _ in range(envs)]
+    b = cuju.BatchEnvironment(f"5_vs_5_l{agentes}_r0", environment_count=envs, device="cpu", with_raw=True,
+                              seed=99, auto_reset=False)
+    b.reset()
+    episodios = [[] for _ in range(envs)]
+    for _ in range(passos):
+        raw = b.raw()
+        acoes = torch.zeros((envs, agentes), dtype=torch.int32)
+        for e in range(envs):
+            obs = [raw_para_dicts(raw, e, i) for i in range(agentes)]
+            a = ags[e].act(obs)
+            episodios[e].append({"obs": obs, "actions": [int(x) for x in a]})
+            acoes[e] = torch.tensor(a, dtype=torch.int32)
+        b.step(acoes)
+    b.close()
+    with open(os.path.join(saida, "probe.pkl"), "wb") as fp:
+        pickle.dump({"format": 1, "controlled_players": agentes, "episodes": episodios}, fp,
+                    protocol=pickle.HIGHEST_PROTOCOL)
+
+
+def _confere(saida, modelo, agentes, temperatura_zero=False):
+    """Carrega o agent.py gerado e compara com a rede torch no próprio probe (`temperatura_zero`: confere a ação
+    mais provável de um agente que sorteia)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("agente_exportado", os.path.join(saida, "agent.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     ag = mod.Agent(saida)
+    if temperatura_zero:
+        ag.temperatura = 0.0
     caminho = os.path.join(saida, "probe.pkl")
     if not os.path.exists(caminho):
         return
@@ -211,11 +294,14 @@ def _confere(saida, modelo, agentes):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("ckpt")
+    p.add_argument("ckpt", nargs="+", help="um .pt, ou vários para um conjunto (média das probabilidades)")
     p.add_argument("--saida", required=True)
     p.add_argument("--agentes", type=int, default=None,
                    help="jogadores controlados; padrão: o do treino (cfg do checkpoint), ou 4")
     p.add_argument("--estocastico", action="store_true")
+    p.add_argument("--temperatura", type=float, default=0.0,
+                   help="> 0: sorteia de softmax(logits / T) em vez da ação mais provável, mantendo o anticongelamento "
+                        "(T=0,3 subiu +0,42 contra o GRF MARL no cuju; DIARIO, 10/11)")
     p.add_argument("--time", default=None)
     p.add_argument("--descricao", default="")
     p.add_argument("--parado-max", type=int, default=30,
@@ -227,10 +313,10 @@ def main():
     a = p.parse_args()
     if a.agentes is None:
         from treino.rede import agentes_do_treino
-        a.agentes = agentes_do_treino(a.ckpt)
+        a.agentes = agentes_do_treino(a.ckpt[0])
         print(f"controlled_players: {a.agentes} (do treino)")
-    exporta(a.ckpt, a.saida, a.agentes, not a.estocastico, a.time, a.descricao, parado_max=a.parado_max,
-            parado_modo=a.parado_modo)
+    exporta(a.ckpt if len(a.ckpt) > 1 else a.ckpt[0], a.saida, a.agentes, not a.estocastico, a.time, a.descricao,
+            parado_max=a.parado_max, parado_modo=a.parado_modo, temperatura=a.temperatura)
 
 
 if __name__ == "__main__":

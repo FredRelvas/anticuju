@@ -52,7 +52,8 @@ class ConfigAmbiente:
     adversarios_grf: list = field(default_factory=list)   # pastas teams/grf_<nome>; o lote se divide entre elas
     dificuldade_ia: float | list | None = None   # None = a do cenário (0,05 em 5_vs_5); lista = mistura no lote
     action_set: str = "default"
-    obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141)
+    obs_versao: int = 1                   # 1 = obs_v1 (127); 2 = obs_v2 com features egocêntricas (141); 3 = obs_v3,
+                                          # mais a posição relativa dos 10 jogadores (171)
     frac_espelho: float = 0.0             # fração das partidas (de todos os tipos) em que o NOSSO time vê o campo
                                           # espelhado de cima para baixo e a ação volta espelhada: o mundo
                                           # refletido, de graça. Sem isto a s3 decorou um flanco da IA (DIARIO, 07/11)

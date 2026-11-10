@@ -113,6 +113,27 @@ def carrega_config(caminho, sets):
     return cfg
 
 
+class ProfessorRede:
+    """Uma rede nossa (.pt) como professor: os logits dela na observação do mundo real (sem espelho) dos nossos
+    jogadores, no passo atual do ambiente. O `raw` que o PPO passa é ignorado (a rede usa a observação dela)."""
+
+    def __init__(self, caminho, amb, A, device):
+        from treino.features import VERSAO_POR_DIM
+        self.rede = carrega(caminho).to(device).eval().requires_grad_(False)
+        if self.rede.config.get("dim_mem"):
+            raise SystemExit("professor com memória ainda não é suportado")
+        self.versao = VERSAO_POR_DIM[self.rede.config["dim_obs"]]
+        self.amb, self.A = amb, A
+
+    @torch.no_grad()
+    def logits(self, raw=None):
+        from treino.features import obs_torch
+        return self.rede.logits(obs_torch(self.amb._simple, self.amb._raw, self.versao)[:, :self.A])
+
+    def reiniciar(self, mascara=None):
+        pass
+
+
 def gae(recompensas, valores, dones, v_ultimo, gamma, lam, v_final=None):
     """recompensas/valores: [T, E, A]; dones: [T, E] (1 = a partida acabou NESTE passo).
     Com v_final (bootstrap), o passo final usa V(obs final) em vez de zero."""
@@ -211,11 +232,16 @@ def main():
     # o ALUNO visita (DAgger, Ross et al. 2011: com prob. beta_dagger, que cai a zero na metade da fase, a
     # partida joga a ação do professor), mais o crítico; depois, PPO com `kl_prof` decaindo em `kl_prof_passos`.
     # Nas partidas espelhadas o alvo é a distribuição do professor no mundo real, refletida para o aluno.
+    # O professor pode ser também uma rede NOSSA (.pt): uma rede maior ou com outra observação aprende a jogar como
+    # o campeão antes do PPO (DIARIO, 10/11).
     prof = None
     if cfg["professor"]:
-        from treino.grf_marl import PoliticaGRF
         from treino.espelho import ACAO_ESPELHO
-        prof = PoliticaGRF(cfg["professor"], device=str(dev))
+        if str(cfg["professor"]).endswith(".pt"):
+            prof = ProfessorRede(cfg["professor"], amb, A=cfg["agentes"], device=dev)
+        else:
+            from treino.grf_marl import PoliticaGRF
+            prof = PoliticaGRF(cfg["professor"], device=str(dev))
         perm_esp = torch.tensor(ACAO_ESPELHO, device=dev)
     opt = torch.optim.Adam(modelo.parameters(), lr=cfg["lr"], eps=1e-5)
 

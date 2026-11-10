@@ -14,6 +14,12 @@ obs_v2 (141 floats) = obs_v1 + 14 features EGOCÊNTRICAS do jogador controlado: 
                     minha velocidade (2), bola relativa a mim (2) e distância (1), gol adversário
                     relativo (2) e distância (1), "eu tenho a bola" (1), adversário mais próximo
                     relativo (2) e distância (1).
+obs_v3 (171 floats) = obs_v2 + 30 RELATIVAS: a posição dos 10 jogadores (os 5 nossos, eu incluído, que dá zero, e
+                    os 5 deles, na ordem fixa dos índices do jogo) menos a minha (20) e a distância até cada um (10).
+Por que a v3 (10/11): para passar e marcar, a rede precisa saber onde estão os companheiros e os adversários em
+relação a mim; na v2 ela só tem o adversário mais próximo. O aluno do Omega Student, que nos vence, vê exatamente
+isso (a posição relativa dos 10 jogadores e da bola na visão de cada camisa).
+
 Por que a v2: no simple115v2 a posição do MEU jogador não é uma feature — a rede tem de calculá-la
 multiplicando o one-hot do ativo pelas 5 posições (interação multiplicativa, que MLP aprende mal).
 Evidência: o BC do agente scriptado do template (regra trivial sobre posição própria e bola) só
@@ -27,8 +33,8 @@ from __future__ import annotations
 import numpy as np
 
 DIM_OBS = 127
-DIM_POR_VERSAO = {1: 127, 2: 141}
-VERSAO_POR_DIM = {127: 1, 141: 2}
+DIM_POR_VERSAO = {1: 127, 2: 141, 3: 171}
+VERSAO_POR_DIM = {127: 1, 141: 2, 171: 3}
 PASSOS_PARTIDA = 3001.0
 
 
@@ -76,6 +82,18 @@ def ego_np(o: dict) -> np.ndarray:
     return np.concatenate([pos, vel, rb, db, rg, dg, tem, d[k], dist[k:k + 1]]).astype(np.float32)
 
 
+def rel_np(o: dict) -> np.ndarray:
+    """As 30 features relativas da obs_v3 (zeros se não há jogador ativo)."""
+    me = int(o["active"])
+    if me < 0:
+        return np.zeros(30, dtype=np.float32)
+    lt = np.asarray(o["left_team"], dtype=np.float32).reshape(-1, 2)
+    rt = np.asarray(o["right_team"], dtype=np.float32).reshape(-1, 2)
+    d = np.concatenate([lt, rt]) - lt[me]
+    dist = np.sqrt((d * d).sum(-1))
+    return np.concatenate([d.reshape(-1), dist]).astype(np.float32)
+
+
 def obs_np(o: dict, versao: int = 1) -> np.ndarray:
     """obs_v1 (ou v2) de um dict bruto do GRF (o que a arena entrega em `act`)."""
     s = simple115v2_np(o)
@@ -84,8 +102,10 @@ def obs_np(o: dict, versao: int = 1) -> np.ndarray:
     placar = np.asarray(o["score"]).reshape(-1)
     saldo = np.float32(np.tanh((float(placar[0]) - float(placar[1])) / 2.0))
     partes = [s, sticky, np.asarray([relogio, saldo], dtype=np.float32)]
-    if versao == 2:
+    if versao >= 2:
         partes.append(ego_np(o))
+    if versao >= 3:
+        partes.append(rel_np(o))
     return np.concatenate(partes).astype(np.float32)
 
 
@@ -113,6 +133,19 @@ def ego_torch(raw):
     return torch.cat([pos, vel, rb, db, rg, dg, tem, dk, distk], -1) * ok
 
 
+def rel_torch(raw):
+    """As 30 features relativas da obs_v3 em lote, [E, A, 30] — mesma conta de `rel_np`."""
+    import torch
+    me = raw["active"].long()
+    ok = (me >= 0).float().unsqueeze(-1)
+    mi = me.clamp(min=0)
+    lt = raw["left_team"].float()
+    pos = torch.gather(lt, -2, mi[..., None, None].expand(*mi.shape, 1, 2))
+    d = torch.cat([lt, raw["right_team"].float()], -2) - pos
+    dist = torch.sqrt((d * d).sum(-1))
+    return torch.cat([d.flatten(-2), dist], -1) * ok
+
+
 def obs_torch(simple115, raw, versao: int = 1):
     """obs_v1 (ou v2) em lote. `simple115`: [E, A, 115] do cuju; `raw`: dict de tensores [E, A, ...]."""
     import torch
@@ -121,8 +154,10 @@ def obs_torch(simple115, raw, versao: int = 1):
     placar = raw["score"].float()
     saldo = torch.tanh((placar[..., 0] - placar[..., 1]) / 2.0).unsqueeze(-1)
     partes = [simple115.float(), sticky, relogio, saldo]
-    if versao == 2:
+    if versao >= 2:
         partes.append(ego_torch(raw))
+    if versao >= 3:
+        partes.append(rel_torch(raw))
     return torch.cat(partes, dim=-1)
 
 
