@@ -78,6 +78,7 @@ procure pela data ou pelo título.
 | 10/11 | `b4d_omega`: treinar contra o Omega Student | O aluno do André em lote no cuju (`treino/omega.py`; entradas iguais às dele bit a bit; contra o `my_team` joga como o original, −0,21 × −0,43 em 96 partidas, dentro do erro). Bateria com o Omega em ~17% do lote, sem e com memória; miniaturas ok. |
 | 10/11 | Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju | Sem treino: o `my_team` a T=0,3 faz +1,54 contra os 9 (+0,42 sobre a base) e o conjunto de 3 faz +1,47 (+0,35); T≥0,5 piora, e contra o Omega nada muda. **Na arena o ganho some**: o `my_team` fica. Código da `b5_grande` (rede 3 x 512, `obs_v3`, professor = o `my_team`) pronto. |
 | 10/11 | O exploiter não acha buraco no `my_team`; a geração 2 vence o `my_team` (+0,75); liga com exploiters, rodada 1 | Na arena, 20 partidas cada: exploiter × `my_team` −0,10; geração 2 × `my_team` +0,75; contra o Omega, `my_team` −0,25 e geração 2 −0,45. Nova bateria `b8_liga`: exploiters de versões anteriores e de outra linhagem, e um principal com menos âncora no GRF MARL. |
+| 11/11 | Job 239: a memória, o treino contra o Omega e a rede grande destilada não passam da geração 2 | No cuju, em confronto direto (64 partidas), a memória (+0,16) e o treino contra o Omega com memória (+0,14) empatam com o `my_team`; a geração 2 o vence (+0,53 [+0,15, +0,91]). Ninguém vence o Omega (96 partidas: geração 2 0,00, `my_team` −0,27, rede grande −0,36). A rede grande (3 x 512, `obs_v3`) aprende a jogar como o `my_team` (85% das ações; arena +0,25 em 20), mas perde do Omega na arena (−0,55). O PPO dela (`b5_grande`) caiu por um bug de leitura do `--set` (`3e-05` virava texto), já corrigido. |
 <!-- /indice -->
 
 <details>
@@ -2591,3 +2592,57 @@ versionada em `relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt`.
 - **Portão:** o principal só substitui M0 se vencer M0 na arena sem piorar contra o Omega, o template e o GRF MARL.
 - **Miniaturas:** os três rodaram na CPU.
 
+## 2026-11-11 — Job 239: a memória, o treino contra o Omega e a rede grande destilada não passam da geração 2
+
+**O que rodou.** O job 239 (LAB150, c3, 10/11 16h55 → 23h08 BRT) terminou a fila: a retomada da `b4c_memoria` (de 17,8M,
+depois da correção do gerador do torch), a `b4d_omega_memoria` e a `b5_grande`. Cada run de 100M levou ~78 min de
+treino e 48–66 min de avaliação. A `b5_grande_dest` (50M) levou 42 + 40 min. Os runs estão no Mac, sem os
+checkpoints intermediários:
+- `runs/b4c_kl_fixo/b4c_memoria`: a receita da geração 2 com memória, a partir do `my_team`;
+- `runs/b4d_omega/b4d_omega_memoria`: o Omega em ~17% do lote, com memória;
+- `runs/b5_grande/b5_grande_dest`: rede de 3 x 512 com `obs_v3` e memória, destilada do `my_team`.
+
+**A `b5_grande` (o PPO da rede grande) caiu em 9 min,** depois de escalonar:
+`TypeError: unsupported operand type(s) for -: 'str' and 'float'` no cálculo da taxa de aprendizado.
+- **Causa:** o lançador passa cada valor como `json.dumps(valor)`, e o `ppo.py` lia com `yaml.safe_load`. O
+  `lr_final: 0.00003` vira `3e-05`, e o YAML 1.1 só lê número com ponto: virou texto.
+- **Por que só agora:** é o primeiro run com um valor abaixo de 1e-4 no `set` da bateria. O mesmo valor no
+  `gpu_base.yml` é lido direto do arquivo, como número.
+- **Correção:** o `--set` do `treino/ppo.py` tenta `json.loads` antes do YAML (`--set lr=3e-4` também passa a dar
+  número). Os testes passaram. Uma miniatura da `b5_grande` com o argv exato do lançador rodou, com
+  `lr_final: 3.0e-05` no `config.yml`.
+
+**Cuju, com o anticongelamento do `agent.py`.** Confronto direto com os dois lados (64 partidas); contra o Omega,
+32 partidas com a seed 7 do Omega e, depois, 96 (3 seeds):
+
+| candidato | × `my_team` | × geração 2 | × Omega (32) | × Omega (96) |
+|---|---|---|---|---|
+| `b4c_memoria` | +0,16 [−0,17, +0,49] | +0,03 [−0,24, +0,30] | −0,44 ± 0,38 | |
+| `b4d_omega_memoria` | +0,14 [−0,23, +0,51] | −0,06 [−0,46, +0,34] | −0,31 ± 0,30 | |
+| `b5_grande_dest` | +0,02 [−0,32, +0,35] | −0,42 [−0,75, −0,10] | +0,66 ± 0,32 | −0,36 |
+| `b4c_geracao2` | **+0,53 [+0,15, +0,91]** | | −0,53 ± 0,25 | 0,00 |
+| `my_team` | | | | −0,27 |
+
+**Arena, 20 partidas cada:**
+- `b5_grande_dest` × `my_team`: 9-3-8, gols 35–30, saldo +0,25;
+- `b5_grande_dest` × Omega: 5-3-12, gols 35–46, saldo −0,55. Na mesma arena, o `my_team` fez −0,25 e a geração 2
+  fez −0,45 (10/11).
+
+`arena.check` da rede grande: PASS, probe 3200/3200, `act()` 0,52 ms.
+
+**O que os números mostram.**
+- **A memória não acrescenta:** com a mesma receita, ela empata com a geração 2 sem memória (+0,03). A cabeça
+  auxiliar acerta o adversário em 81% das partidas (86% na `b4d`), mas a política não usa isso para jogar melhor.
+- **Treinar contra o Omega não ensina a vencê-lo,** mesmo com ele em ~17% do lote. Na avaliação do treino, o saldo
+  contra ele foi de −0,28 (5M) para −0,36 (100M).
+- **A rede grande aprende a jogar como o `my_team`:** 85% das ações iguais e KL 0,03 no fim da destilação, e empate
+  no confronto direto, no cuju e na arena. Sem o PPO, ela ainda não mostra se a capacidade e a visão a mais rendem.
+- **O +0,66 da rede grande contra o Omega era seed.** Com 96 partidas, ela fica em −0,36. A avaliação do treino,
+  sem anticongelamento, dava −0,52.
+- **Ninguém vence o Omega com segurança.** A geração 2 é a única que empata em 96 partidas (0,00), mas na arena faz
+  −0,45 em 20.
+
+**Decisão.**
+- Nenhum dos três substitui o `my_team`. A geração 2 segue como a candidata: vence o `my_team` no cuju (+0,53, IC
+  acima de zero) e na arena (+0,75). Falta o torneio GRF MARL dela na arena para fechar o portão.
+- A `b5_grande` volta para a fila do LAB150 depois do commit da correção.

@@ -106,7 +106,10 @@ def carrega_config(caminho, sets):
             cfg.update(yaml.safe_load(f) or {})
     for s in sets or []:
         k, v = s.split("=", 1)
-        cfg[k] = yaml.safe_load(v)
+        try:  # o lançador passa json.dumps(valor); o YAML lê "3e-05" (sem ponto) como texto
+            cfg[k] = json.loads(v)
+        except ValueError:
+            cfg[k] = yaml.safe_load(v)
     desconhecidas = set(cfg) - set(PADRAO)
     if desconhecidas:
         raise SystemExit(f"chaves desconhecidas na config: {sorted(desconhecidas)}")
