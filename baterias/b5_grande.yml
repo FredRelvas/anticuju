@@ -62,3 +62,27 @@ runs:
       kl_prof: 0.2
       kl_prof_passos: 1000000000000000
       aquecer_critico: 5
+  - nome: b5_grande_geracao2
+    hipotese: >
+      Mais 100M para a rede grande, com a receita da geração 2 (11/11, pedido do Fred). A b5_grande ainda subia no
+      fim, com a taxa de aprendizado no mínimo (avaliação do treino: +0,44 contra o my_team, −0,06 contra o Omega).
+      Aqui ela recomeça em 3e-4 e, em metade dos updates de self-play, joga contra redes fixas jogando como no
+      torneio: a geração 2 (que vence o my_team por +0,75 na arena), o my_team, o aluno do passe e ela mesma no fim
+      da b5_grande. O resto do lote é o da b5_grande (GRF MARL com o Omega em ~17%, template e IA) e o KL 0,2 para o
+      my_team. A rede grande continua subindo e passa a geração 2?
+    depende: [b5_grande]
+    requer: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+             relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, teams/omega_aluno/weights/student.pt]
+    set:
+      <<: *base
+      init: runs/b5_grande/b5_grande/final.pt
+      passos_totais: 100000000
+      destilar_passos: 0
+      lr: 0.0003
+      lr_final: 0.00003
+      kl_prof: 0.2
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      pool_fixos: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+                   relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt]
+      avaliar_contra: [relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt]

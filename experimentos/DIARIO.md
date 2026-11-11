@@ -79,6 +79,7 @@ procure pela data ou pelo título.
 | 10/11 | Jogar sorteando (T=0,3) ou com a média de 3 redes sobe contra o GRF MARL no cuju | Sem treino: o `my_team` a T=0,3 faz +1,54 contra os 9 (+0,42 sobre a base) e o conjunto de 3 faz +1,47 (+0,35); T≥0,5 piora, e contra o Omega nada muda. **Na arena o ganho some**: o `my_team` fica. Código da `b5_grande` (rede 3 x 512, `obs_v3`, professor = o `my_team`) pronto. |
 | 10/11 | O exploiter não acha buraco no `my_team`; a geração 2 vence o `my_team` (+0,75); liga com exploiters, rodada 1 | Na arena, 20 partidas cada: exploiter × `my_team` −0,10; geração 2 × `my_team` +0,75; contra o Omega, `my_team` −0,25 e geração 2 −0,45. Nova bateria `b8_liga`: exploiters de versões anteriores e de outra linhagem, e um principal com menos âncora no GRF MARL. |
 | 11/11 | Job 239: a memória, o treino contra o Omega e a rede grande destilada não passam da geração 2 | No cuju, em confronto direto (64 partidas), a memória (+0,16) e o treino contra o Omega com memória (+0,14) empatam com o `my_team`; a geração 2 o vence (+0,53 [+0,15, +0,91]). Ninguém vence o Omega (96 partidas: geração 2 0,00, `my_team` −0,27, rede grande −0,36). A rede grande (3 x 512, `obs_v3`) aprende a jogar como o `my_team` (85% das ações; arena +0,25 em 20), mas perde do Omega na arena (−0,55). O PPO dela (`b5_grande`) caiu por um bug de leitura do `--set` (`3e-05` virava texto), já corrigido. |
+| 11/11 | O PPO da rede grande sobe no fim; os exploiters da liga não acham buraco na geração 2; torneio no cuju no LAB150 | `b5_grande` (100M, job 250): na avaliação do treino, +0,44 contra o `my_team` e −0,06 contra o Omega no fim. Os dois exploiters do Daniel perdem da geração 2 durante todo o treino (−1,72 e −1,52 no fim). Sem Docker no lab, o torneio de escolha do `my_team` roda no cuju (`experimentos/scripts/torneio_cuju.py`), depois de mais 100M da rede grande com a receita da geração 2. |
 <!-- /indice -->
 
 <details>
@@ -2646,3 +2647,47 @@ checkpoints intermediários:
 - Nenhum dos três substitui o `my_team`. A geração 2 segue como a candidata: vence o `my_team` no cuju (+0,53, IC
   acima de zero) e na arena (+0,75). Falta o torneio GRF MARL dela na arena para fechar o portão.
 - A `b5_grande` volta para a fila do LAB150 depois do commit da correção.
+
+## 2026-11-11 — O PPO da rede grande sobe no fim; os exploiters da liga não acham buraco na geração 2; torneio no cuju no LAB150
+
+**`b5_grande` (job 250, c3, 11/11 12h43 → 15h41 BRT).** São 100M de PPO a partir da destilação, com KL 0,2 para o
+`my_team`; levou 173 min (85 de treino). Run em `runs/b5_grande/b5_grande`. Avaliação do treino (32 partidas, sem
+anticongelamento):
+
+| | 5M | 31M | 58M | 84M | 100M |
+|---|---|---|---|---|---|
+| × `my_team` | −0,14 | −0,39 | −0,06 | +0,48 | +0,44 |
+| × Omega | −0,91 | −0,33 | −0,33 | −0,27 | −0,06 |
+| média × 3 do GRF MARL | +0,03 | +0,31 | +0,18 | +0,37 | +0,60 |
+
+Ainda subia no fim, com a taxa de aprendizado já no mínimo (3e-5). Com o mesmo protocolo, o `my_team` fez +0,46
+contra os 3 do GRF MARL e a geração 2, +0,71.
+
+**Liga, rodada 1 (`b8_liga`, conta do Daniel, job 255, c4, desde 15h26 BRT).** Os dois exploiters treinaram 75M cada,
+em 76 min, só contra M0 (a geração 2). Na avaliação do treino:
+- **`b8_exp_aluno`** (parte do aluno do passe): piora contra M0, de −0,61 (5M) para −1,72 (75M);
+- **`b8_exp_liga`** (parte da liga, outra linhagem): melhora, mas segue perdendo, de −2,33 para −1,52.
+
+É o terceiro exploiter que não acha buraco nos nossos (depois do `b4x_exploiter` e do `b4c_exploiter`). Partir de
+uma versão anterior, de outra linhagem, com o dobro da entropia e a taxa de aprendizado constante não bastou. O
+principal (`b8_principal_r1`) começou às 18h04. Nos 5M: −0,28 contra M0 e +1,39/+1,62 contra os exploiters.
+
+**Como lemos os runs do Daniel.** A pasta `~/anticuju` dele no lab é legível para a nossa conta, e o `.env` não é
+(`-rw-------`, como o nosso). Os runs dele também vão para o nosso projeto no W&B. Nada precisa passar por fora.
+
+**Torneio para escolher o `my_team`, no cuju e no lab.**
+- **Por que não a arena no lab:** o LAB150 não tem Docker, nem Apptainer/Singularity, nem as bibliotecas de
+  sistema para compilar o GRF. A arena no Mac (4 workers, ~16 s por partida em cada um) levaria ~55 min para 3
+  candidatos com 20 partidas por par, e o Mac do Fred não pode ficar ligado tanto tempo.
+- **Como roda no cuju:** o cuju é o mesmo motor, bit a bit. O `experimentos/scripts/torneio_cuju.py` joga cada
+  candidato contra os 9 do GRF MARL, o Omega e o template (4 seeds × 32 partidas por par) e contra cada outro
+  candidato (4 × 64, os dois lados). Os nossos jogam como o `agent.py` exportado. O torneio retoma de onde parou.
+  A arena fica para confirmar o vencedor (`arena.check` + 20 partidas contra o `my_team` e o Omega).
+- **Candidatos:** `my_team`, geração 2, `b5_grande`, `b8_principal_r1` (lido da pasta do Daniel) e
+  `b5_grande_geracao2`.
+
+**`b5_grande_geracao2` (novo, mesma bateria).** São mais 100M para a rede grande, com a taxa de aprendizado
+recomeçando em 3e-4. Em metade do self-play, ela joga contra a geração 2, o `my_team`, o aluno do passe e a própria
+`b5_grande`, todos jogando como no torneio. O resto do lote é o da `b5_grande`. Miniatura na CPU ok.
+- **Fila do LAB150 (1 job por pessoa):** primeiro `b5_grande_geracao2` (~3h), depois o torneio (~1h, só CPU). O
+  principal do Daniel deve acabar por volta das 21h, antes do torneio começar.
