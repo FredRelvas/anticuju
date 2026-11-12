@@ -1,0 +1,18 @@
+{
+ "candidatos": {
+  "my_team": "relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt",
+  "geracao2": "relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt",
+  "b5_grande": "runs/b5_grande/b5_grande/final.pt",
+  "b5_grande_geracao2": "runs/b5_grande/b5_grande_geracao2/final.pt",
+  "principal_r1": "/home/user_danielborges/anticuju/runs/b8_liga/b8_principal_r1/final.pt"
+ },
+ "faltam": [],
+ "seeds": 4,
+ "partidas": 32,
+ "kw": {
+  "agentes": 4,
+  "deterministico": true,
+  "parado_max": 30,
+  "parado_modo": "template"
+ }
+}

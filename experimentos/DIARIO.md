@@ -80,6 +80,8 @@ procure pela data ou pelo título.
 | 10/11 | O exploiter não acha buraco no `my_team`; a geração 2 vence o `my_team` (+0,75); liga com exploiters, rodada 1 | Na arena, 20 partidas cada: exploiter × `my_team` −0,10; geração 2 × `my_team` +0,75; contra o Omega, `my_team` −0,25 e geração 2 −0,45. Nova bateria `b8_liga`: exploiters de versões anteriores e de outra linhagem, e um principal com menos âncora no GRF MARL. |
 | 11/11 | Job 239: a memória, o treino contra o Omega e a rede grande destilada não passam da geração 2 | No cuju, em confronto direto (64 partidas), a memória (+0,16) e o treino contra o Omega com memória (+0,14) empatam com o `my_team`; a geração 2 o vence (+0,53 [+0,15, +0,91]). Ninguém vence o Omega (96 partidas: geração 2 0,00, `my_team` −0,27, rede grande −0,36). A rede grande (3 x 512, `obs_v3`) aprende a jogar como o `my_team` (85% das ações; arena +0,25 em 20), mas perde do Omega na arena (−0,55). O PPO dela (`b5_grande`) caiu por um bug de leitura do `--set` (`3e-05` virava texto), já corrigido. |
 | 11/11 | O PPO da rede grande sobe no fim; os exploiters da liga não acham buraco na geração 2; torneio no cuju no LAB150 | `b5_grande` (100M, job 250): na avaliação do treino, +0,44 contra o `my_team` e −0,06 contra o Omega no fim. Os dois exploiters do Daniel perdem da geração 2 durante todo o treino (−1,72 e −1,52 no fim). Sem Docker no lab, o torneio de escolha do `my_team` roda no cuju (`experimentos/scripts/torneio_cuju.py`), depois de mais 100M da rede grande com a receita da geração 2. |
+| 12/11 | Torneio no cuju: o principal da liga (rodada 1) é o melhor em tudo e vence o `my_team` também na arena | Em 128–256 partidas por par: +1,48 contra os 9 do GRF MARL (`my_team` +1,26), +0,45 contra o Omega (o primeiro dos nossos com IC acima de zero), +0,66 contra o `my_team` e +0,48 contra a geração 2. Na arena: 12-5-3 contra o `my_team` (+0,85 [+0,29, +1,41]) e 7-5-8 contra o Omega (0,00). Os exploiters não ajudaram: o ganho veio de menos âncora no GRF MARL e do Omega no lote. A rede grande empata com a geração 2, e mais 100M não a melhoram. Candidato a `my_team`. |
+| 12/11 | `my_team` passa a ser o principal da liga, rodada 1; rodada 2 nas duas contas; medida de vício e estilo | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,13 ms). Rodada 2: principal com KL 0,05 e o defense_v3 e o Omega com peso 3 (conta do Fred); exploiters com âncora e com currículo de alvos (conta do Daniel). O torneio no cuju ganha redes reservadas, que nunca entram no treino, e a fração de ações iguais às do PassingMain_v2, do GKBug_v0 e do Omega. |
 <!-- /indice -->
 
 <details>
@@ -2691,3 +2693,110 @@ recomeçando em 3e-4. Em metade do self-play, ela joga contra a geração 2, o `
 `b5_grande`, todos jogando como no torneio. O resto do lote é o da `b5_grande`. Miniatura na CPU ok.
 - **Fila do LAB150 (1 job por pessoa):** primeiro `b5_grande_geracao2` (~3h), depois o torneio (~1h, só CPU). O
   principal do Daniel deve acabar por volta das 21h, antes do torneio começar.
+
+## 2026-11-12 — Torneio no cuju: o principal da liga (rodada 1) é o melhor em tudo e vence o `my_team` também na arena
+
+**O que rodou.**
+- **Job 260** (nossa conta, PC b6, 11/11 18h48 → 22h40 BRT):
+  - `b5_grande_geracao2`: 173 min (85 de treino, 88 de avaliação);
+  - o torneio no cuju (`experimentos/scripts/torneio_cuju.py`): 260 tarefas em 40 min, 6 processos × 2 threads.
+- **Job 255** (conta do Daniel, PC c4, 11/11 15h26 → 20h55): a `b8_liga` inteira. Pelo relatório do Daniel:
+
+| run | passos | treino | avaliação | total |
+|---|---|---|---|---|
+| `b8_exp_aluno` | 75M | 51,5 min | 16,8 min | 76 min |
+| `b8_exp_liga` | 75M | 50,8 min | 16,7 min | 76 min |
+| `b8_principal_r1` | 100M | 75,1 min | 87,8 min | 172 min |
+
+Os runs da liga foram copiados da pasta dele no lab para `runs/b8_liga/`, e o W&B tem os runs `obln797f`,
+`q3sotf1b` e `wsro869u`. Os checkpoints dele abrem com `weights_only=True`, ou seja, só com tensores e tipos simples.
+
+**O torneio** (`relatorio/dados/torneio_cuju/resumo_1111.md`). É o saldo por partida do candidato da linha, com IC
+95%. Contra cada externo foram 128 partidas (4 seeds × 32); entre os candidatos, 256 (os dois lados):
+
+| candidato | × 9 GRF MARL | pior dos 9 | × Omega | × template | × `my_team` | × geração 2 | × principal |
+|---|---|---|---|---|---|---|---|
+| `my_team` | +1,26 [+1,16, +1,37] | +0,03 (defense_v3) | −0,39 [−0,73, −0,05] | +4,09 | — | −0,16 | −0,66 |
+| geração 2 | +1,32 [+1,21, +1,43] | +0,01 (defense_v3) | −0,05 [−0,34, +0,25] | +3,59 | +0,16 [−0,02, +0,35] | — | −0,48 |
+| `b5_grande` | +1,28 [+1,17, +1,38] | +0,03 (defense_v3) | +0,05 [−0,24, +0,35] | +4,58 | +0,30 [+0,13, +0,47] | 0,00 | −0,17 |
+| `b5_grande_geracao2` | +1,21 [+1,10, +1,32] | +0,12 (defense_v3) | −0,05 [−0,36, +0,27] | +4,41 | +0,23 [+0,06, +0,41] | +0,19 | −0,21 |
+| **`b8_principal_r1`** | **+1,48 [+1,36, +1,59]** | +0,06 (defense_v3) | **+0,45 [+0,14, +0,75]** | +4,42 | **+0,66 [+0,48, +0,84]** | **+0,48 [+0,30, +0,67]** | — |
+
+**Confirmação na arena** (Mac, 20 partidas cada). O `arena.check` do principal deu PASS (probe 800/800, `act()`
+0,14 ms):
+- × `my_team`: 12-5-3, gols 36–19, **+0,85 [+0,29, +1,41]**;
+- × Omega: 7-5-8, gols 38–38, **0,00 [−0,88, +0,88]**. Na mesma arena, o `my_team` fez −0,25, a geração 2 −0,45 e a
+  rede grande destilada −0,55.
+
+**O que os números mostram.**
+- **A ordem é transitiva e cada geração soma:** `my_team` < geração 2 ≈ `b5_grande` < principal. A geração 2 fica
+  +0,16 acima do `my_team` no cuju (+0,75 na arena), e o principal fica +0,48 acima da geração 2.
+- **O principal é o primeiro dos nossos a vencer o Omega com o IC acima de zero** no cuju (+0,45), e na arena
+  empata. É também o melhor contra os 9 do GRF MARL e não perde de nenhum deles: o pior é defense_v3, com +0,06.
+- **O ganho não veio dos exploiters.** Eles já perdiam da geração 2, e o principal treinou contra sparrings fracos.
+  O que mudou em relação à geração 2:
+  - o GRF MARL ocupa 30% do lote, e não 50–55%;
+  - o Omega entra com 10% do lote;
+  - o KL para o PassingMain_v2 cai de 0,2 para 0,1;
+  - o `my_team` e a geração 2 entram no pool.
+
+  O estilo não se afastou do PassingMain_v2: o `acerto_prof` foi de 0,40 para 0,44. Na leitura do Daniel, o que
+  segura o estilo é o ponto de partida e o GRF MARL no lote, mais que o KL.
+- **Os exploiters se desfizeram em vez de se especializar** (análise do Daniel):
+  - a entropia subiu de 1,69 para 2,31 no `exp_aluno` e de 1,05 para 2,40 no `exp_liga` (o máximo com 19 ações é
+    2,94);
+  - eles pioraram também contra a IA: o `exp_liga` foi de +2,81 para +1,00 sem sortear;
+  - a recompensa por passo ficou negativa o treino todo, porque o alvo era forte demais.
+
+  Com entropia 0,01, taxa de aprendizado constante e nenhuma âncora, o bônus de entropia venceu o sinal de ganhar.
+  Dos 6 exploiters que já rodamos, só o do aluno do GKBug achou buraco, e o alvo dele era fraco.
+- **A rede grande não paga o custo.** A `b5_grande` vence o `my_team` (+0,30) e empata com a geração 2. Mais 100M com
+  a receita da geração 2 (`b5_grande_geracao2`) não a melhoram: −0,13 contra ela e +1,21 contra os 9 do GRF MARL.
+  É a mesma força da rede pequena, com cerca de 4 vezes mais parâmetros.
+- **Cuju × arena:** a geração 2 × `my_team` deu +0,16 no cuju (256 partidas) e +0,75 na arena (20). O principal ×
+  `my_team` deu +0,66 e +0,85. O sinal concorda; a arena, com 20 partidas, tem IC de ±0,6.
+
+**Outros.** O `remoto/lab150/instalar.sh` cria o venv com o Python do uv (`--managed-python`). A máquina de acesso
+tem um Python 3.12 do sistema que os PCs da sala não têm, e o job 251 do Daniel falhou por isso. A nossa conta
+funcionava porque o venv já usava o Python do uv.
+
+**Decisão.** O `b8_principal_r1` passa no portão da liga: vence M0 e o `my_team` no cuju (IC acima de zero) e na
+arena, e não piora contra o Omega, o template e o GRF MARL. É o candidato a `my_team` (decisão do Fred). A linha da
+rede grande para.
+
+## 2026-11-12 — `my_team` passa a ser o principal da liga, rodada 1; rodada 2 nas duas contas; medida de vício e estilo
+
+**Troca do `my_team`** (decisão do Fred). O `b8_principal_r1` passou no portão da liga (entrada anterior). O
+checkpoint está versionado em `relatorio/dados/b8_liga/campeao_principal_r1.pt` e foi exportado para `my_team/`
+(`team: anticuju`). `arena.check` PASS: probe 800/800, `act()` 0,13 ms em média.
+
+**Vício e estilo** (pedido do Fred: buscar um estilo próprio sem ficar viciado em vencer só o GRF MARL ou só o Omega).
+Duas medidas novas no torneio no cuju (`experimentos/scripts/torneio_cuju.py`):
+- **Reservados** (`--reservado`): redes que nunca entram no treino nem no pool da linha atual e nunca imitaram o GRF
+  MARL: a liga s1, o 1→4 s3 e a receita v2. São mais fracas, mas um saldo que sobe contra o GRF MARL e o Omega e cai
+  contra elas é sinal de vício.
+- **Estilo** (`avaliar(..., referencias=...)`): a fração das nossas ações iguais à ação mais provável do
+  PassingMain_v2, do GKBug_v0 e do Omega no mesmo estado, medida nos jogos contra os reservados. É a mesma conta do
+  `acerto_prof` do treino, e não muda o jogo: o saldo é idêntico com e sem a medida.
+- **Primeira medida** (contra o template, 4 partidas): o principal joga igual ao PassingMain_v2 em 49% das ações, ao
+  GKBug_v0 em 17% e ao Omega em 7%. Ainda é um estilo GRF MARL, e muito diferente do Omega.
+
+**Rodada 2, em paralelo nas duas contas** (o lab permite 1 job por pessoa):
+- **Conta do Fred: o principal** (`baterias/b8b_liga_r2.yml`, `b8_principal_r2`). São 100M a partir de M1 (o
+  `my_team`), com:
+  - KL 0,05 para o PassingMain_v2 (era 0,1);
+  - PFSP fixo, sem código novo: dentro dos 40% de GRF MARL + Omega, o defense_v3 e o Omega (os dois em que M1 menos
+    vence) pesam 3 vezes os outros. O total não sobe, para não viciar em nenhum dos dois;
+  - a rede grande no pool, junto com M1, M0, o `my_team` anterior e o aluno do passe;
+  - avaliação a cada 10M (sugestão do Daniel) e a liga s1 (reservada) acompanhada já no treino.
+- **Conta do Daniel: os exploiters** (`baterias/b8c_exploiters_r2.yml`). Testam as duas correções que ele propôs,
+  separadas:
+  - `b8c_exp_ancora`: só a âncora. Parte da liga s1, com entropia 0,005, taxa de aprendizado caindo e KL 0,05 para a
+    própria rede inicial; 75M contra M1;
+  - `b8c_cur1` → `b8c_cur2` → `b8c_cur3`: âncora e currículo de alvos. Parte do aluno do passe e joga 25M contra o
+    `my_team` anterior, depois 25M contra M0, depois 25M contra M1. Cada etapa parte da anterior e se ancora nela.
+  - Um exploiter que vença M1 entra no pool do principal da rodada 3. Se a entropia passar de ~2,2, o run perdeu a
+    política (limiar do Daniel).
+- **Miniaturas:** os cinco runs rodaram na CPU com o argv do lançador.
+- **Portão do principal novo:** vencer M1 no torneio no cuju (IC acima de zero) e na arena, sem piorar contra o GRF
+  MARL, o Omega, o template e os reservados.

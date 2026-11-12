@@ -99,7 +99,7 @@ class PoliticaFixa(torch.nn.Module):
 def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, deterministico: bool = True,
             adversario=None, adv_deterministico: bool = True, threads: int = 0, cenario: str = "5_vs_5",
             dificuldade_ia: float | None = None, agentes_adv: int | None = None, parado_max: int = 0,
-            parado_modo: str = "sorteio") -> dict:
+            parado_modo: str = "sorteio", referencias: dict | None = None) -> dict:
     """`modelo` joga a esquerda. `adversario=None` -> IA do jogo; "template" -> o agente scriptado do
     template (1 jogador + IA, o mais forte do torneio local); "estatua" -> os jogadores de linha deles
     parados (ação 0 sempre; o goleiro continua com a IA), para achar comportamento estranho contra um
@@ -109,7 +109,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     de 4 joga 1 contra 4, como na arena (cada pasta com o seu `controlled_players`). `parado_max` > 0
     liga o anticongelamento do agente exportado: determinístico, mas, nas partidas em que a bola está
     imóvel há `parado_max` passos seguidos, sorteia da política (`parado_modo="sorteio"`) ou joga como o
-    template, que vai na bola (`"template"`, o anticongelamento v2). Vale também para a rede adversária."""
+    template, que vai na bola (`"template"`, o anticongelamento v2). Vale também para a rede adversária.
+    `referencias` ({nome: política externa}, GRF MARL ou Omega, com 4 jogadores) mede o ESTILO: em cada passo, a
+    fração das ações do `modelo` iguais à ação mais provável da referência no mesmo estado (como o `acerto_prof` do
+    treino). Sai em `estilo` ({nome: fração})."""
     if isinstance(adversario, str) and adversario in ("estatua", "aleatorio"):
         adversario = PoliticaFixa(adversario, modelo.config["dim_obs"], seed=seed + 1)
         agentes_adv = agentes_adv or 4
@@ -162,6 +165,12 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     # o sorteio do anticongelamento tem gerador próprio, com seed da avaliação: as mesmas partidas a cada
     # vez, como o resto da avaliação (com o gerador global, o saldo mudava entre execuções)
     g_sorteio = torch.Generator(device=dev).manual_seed(seed + 7919) if parado_max else None
+    referencias = referencias or {}
+    if referencias and agentes != 4:
+        raise ValueError("as referências de estilo (GRF MARL, Omega) jogam com 4 jogadores")
+    for ref in referencias.values():
+        ref.reiniciar()
+    iguais = {n: torch.zeros((), device=dev) for n in referencias}
 
     def sorteia(mod, obs):
         prob = torch.softmax(mod.logits(obs).float(), -1)
@@ -211,6 +220,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
                 a = torch.where(parado[:, None], destrava(modelo, f_mod, raw, slice(0, agentes)), a)
         acoes[:, :agentes] = a.to(torch.int32)
         hist += torch.bincount(a.flatten(), minlength=19)[:19].float()
+        if referencias:             # a mesma visão que as referências teriam jogando no nosso lugar
+            raw_nos = {k: v[:, :agentes] for k, v in raw.items()}
+            for n, ref in referencias.items():
+                iguais[n] += (ref.logits(raw_nos).argmax(-1).to(a.device) == a).sum()
 
         # comportamento (visão do agente 0 = o nosso time)
         posse += torch.bincount(dono + 1, minlength=3)[:3].float()
@@ -330,6 +343,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),
         "saldo_por_partida": saldo.tolist(),
+        "estilo": {n: float(v / max(passos * E * agentes, 1)) for n, v in iguais.items()},
     }
 
 

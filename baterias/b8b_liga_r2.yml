@@ -1,0 +1,59 @@
+bateria: b8b_liga_r2
+descricao: >
+  Liga, rodada 2: o principal (12/11, conta do Fred). M1 é o b8_principal_r1, o my_team desde 12/11: no torneio no
+  cuju ele é o 1º em tudo e vence o my_team anterior também na arena (+0,85). Ele melhorou por ter menos âncora no
+  GRF MARL e o Omega no lote, não pelos exploiters (que já perdiam de M0). Esta rodada continua nessa direção, com o
+  cuidado pedido pelo Fred: buscar um estilo próprio sem ficar viciado em vencer só o GRF MARL ou só o Omega.
+  (1) KL para o PassingMain_v2 cai de 0,1 para 0,05; (2) PFSP fixo, sem código: dentro dos 40% de GRF MARL + Omega,
+  o defense_v3 e o Omega (os dois em que o M1 menos vence) pesam 3 vezes os outros, mas o total não sobe; (3) o pool
+  ganha a rede grande (b5_grande, outra arquitetura e outra observação), além de M1, M0, o my_team anterior e o aluno
+  do passe; (4) avaliação a cada 10M (sugestão do Daniel: a avaliação passava do treino).
+  Vício e estilo: três redes antigas que NUNCA entram no treino (a liga s1, o 1→4 s3 e a receita v2, que não imitaram
+  o GRF MARL) são os reservados do torneio no cuju (experimentos/scripts/torneio_cuju.py --reservado): se o saldo
+  sobe contra o GRF MARL e o Omega e cai contra elas, é vício. O estilo é a fração de ações iguais às do
+  PassingMain_v2, do GKBug_v0 e do Omega (no torneio) e o acerto_prof (no progresso.csv).
+  Os exploiters da rodada 2 rodam em paralelo na conta do Daniel (baterias/b8c_exploiters_r2.yml) e entram na rodada 3.
+  Portão: o principal novo só substitui M1 se vencer M1 no torneio (IC acima de zero) e na arena, sem piorar contra o
+  GRF MARL, o Omega, o template e os reservados.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b8_principal_r2
+    hipotese: >
+      100M a partir de M1 com menos âncora (KL 0,05 para o PassingMain_v2), o defense_v3 e o Omega com peso 3 dentro
+      dos 40% de GRF MARL + Omega, e a rede grande no pool. Ele vence M1 sem perder dos reservados, e o estilo se
+      afasta do PassingMain_v2?
+    requer: [relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+             relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             runs/b5_grande/b5_grande/final.pt, relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8_liga/campeao_principal_r1.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.05
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt]
+      criterio_melhor: grf

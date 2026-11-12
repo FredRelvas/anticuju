@@ -33,26 +33,26 @@ nele. A medida que vale é sempre a arena com o GRF real.
 
 ## Onde estamos
 
-**Estado em 10/11/2026, à tarde** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
+**Estado em 12/11/2026** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
 
-- **Submissão:** o `my_team/` é o `b4b_kl_fixo_s2` desde 09/11. É o 1º no torneio contra o GRF MARL e não perde de
-  nenhum dos 9.
-- **Rodando no LAB150** (job 234, conta do Fred): a bateria [`baterias/b4c_kl_fixo.yml`](baterias/b4c_kl_fixo.yml).
-  - O exploiter do `my_team` já terminou.
-  - A geração 2 está rodando, e a **geração 2 com memória** vem em seguida (a memória da partida é nova:
-    [`treino/memoria.py`](treino/memoria.py)).
-  - Depois vêm as seeds 3 a 5 da receita do `my_team` (prioridade baixa: o foco agora é o melhor time).
-- **Fila da conta do Fred:** o treino contra o Omega com memória
-  ([`baterias/b4d_omega.yml`](baterias/b4d_omega.yml)), a memória (retomada) e a rede maior
-  ([`baterias/b5_grande.yml`](baterias/b5_grande.yml)).
-- **Conta do Daniel:** a liga com exploiters, rodada 1 ([`baterias/b8_liga.yml`](baterias/b8_liga.yml)): dois exploiters
-  da geração 2, que vence o `my_team` por +0,75, partindo de versões anteriores e de outra linhagem, e um principal
-  que treina contra eles com menos âncora no GRF MARL. O modelo do André fica fora do git: copie a pasta
-  `teams/omega_aluno` à mão (o Fred tem o zip).
-- **Testado em 10/11:**
-  - a destilação do planejador com o simulador não melhora o `my_team`;
-  - o melhor modelo do André (outra equipe), o Omega Student, **vence os nossos no cuju**: saldo médio de +0,88
-    contra os nossos 4 melhores e +0,66 contra o `my_team`. A medida na arena está rodando.
+- **Submissão:** desde 12/11, o `my_team/` é o **principal da liga, rodada 1** (`b8_principal_r1`, rodado na conta do
+  Daniel). No torneio no cuju (`relatorio/dados/torneio_cuju/`) ele é o 1º em tudo: +1,48 contra os 9 do GRF MARL,
+  +0,45 contra o Omega (o primeiro dos nossos que o vence com IC acima de zero) e +0,66 contra o `my_team` anterior.
+  Na arena, vence o anterior por 12-5-3 (+0,85) e empata com o Omega.
+- **Rodada 2 da liga, em paralelo nas duas contas do LAB150:**
+  - conta do Fred: o principal ([`baterias/b8b_liga_r2.yml`](baterias/b8b_liga_r2.yml)), com menos âncora no GRF
+    MARL e mais peso para os dois adversários mais difíceis (defense_v3 e Omega);
+  - conta do Daniel: os exploiters ([`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)), com âncora
+    e com um currículo de alvos.
+- **Vício e estilo:** o objetivo é um estilo próprio, sem ficar viciado em vencer só o GRF MARL ou só o Omega. O
+  torneio no cuju ([`experimentos/scripts/torneio_cuju.py`](experimentos/scripts/torneio_cuju.py)) mede as duas
+  coisas:
+  - o saldo contra redes reservadas, que nunca entram no treino;
+  - a fração de ações iguais às do PassingMain_v2, do GKBug_v0 e do Omega.
+- **Parado:** a rede grande ([`baterias/b5_grande.yml`](baterias/b5_grande.yml)) joga no nível da geração 2 e não
+  melhora com mais treino; a memória da partida e o treino contra o Omega sozinho não acrescentaram.
+- **O modelo do André** (Omega Student, outra equipe) fica fora do git: copie a pasta `teams/omega_aluno` à mão (o
+  Fred tem o zip).
 - **Próximas ideias:** [`baterias/README.md`](baterias/README.md), seção "Hipóteses ainda sem código" (inclui o
   pré-treino com RL offline).
 - **Para quem chega:**
@@ -86,7 +86,7 @@ Em uma tabela:
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Desde a noite de 09/11, o `my_team/` é o `b4b_kl_fixo_s2`**: o aluno do PassingMain_v2 (seed 2) com mais 100M de
+**Desde 12/11, o `my_team/` é o `b8_principal_r1`** (liga com exploiters, rodada 1): mais 100M a partir da geração 2, com os nossos melhores e dois exploiters no pool, 30% do lote contra o GRF MARL, 10% contra o Omega e KL 0,1 para o PassingMain_v2 (DIARIO de 12/11). **De 09/11 a 12/11, o `my_team/` foi o `b4b_kl_fixo_s2`**: o aluno do PassingMain_v2 (seed 2) com mais 100M de
 PPO e um KL 0,2 fixo para o professor. No lote, metade das partidas é contra os 9 do GRF MARL, 30% self-play, 10%
 template e 10% IA 0,05. No torneio contra o GRF MARL é o 1º de 37 participantes (rating 1360) e o primeiro dos
 nossos que não perde de nenhum dos 9 (vence 8 e empata com o GKBug_v0). Contra o aluno de origem, empata

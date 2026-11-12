@@ -97,3 +97,15 @@ relatório.
 |---|---|
 | `b4c_kl_fixo/campeao_geracao2.pt` | a geração 2 (`b4c_geracao2`): 100M a partir do `my_team`, com o exploiter dele e os nossos melhores como adversários fixos. Vence o `my_team` por +0,75 em 20 partidas na arena (DIARIO, 10/11). É o principal de partida da liga (`baterias/b8_liga.yml`), e por isso está aqui: a bateria roda em qualquer conta só com o git |
 
+
+## `torneio_cuju/` (LAB150, 11–12/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `torneio_cuju/resumo_1111.md`, `tabela_1111.csv`, `config_1111.json` | o torneio no cuju que escolheu o sucessor do `my_team` (`experimentos/scripts/torneio_cuju.py`, job 260): 5 candidatos contra os 9 do GRF MARL, o Omega e o template (128 partidas por par) e entre si (256). O principal da liga, rodada 1 (`b8_principal_r1`), é o 1º em tudo (DIARIO, 12/11) |
+
+## `b8_liga/` (LAB150, conta do Daniel, 11/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b8_liga/campeao_principal_r1.pt` | **o campeão** (desde 12/11, no `my_team/`): o principal da liga, rodada 1 (`b8_principal_r1`). 1º no torneio no cuju (`torneio_cuju/resumo_1111.md`) e +0,85 contra o `my_team` anterior na arena (DIARIO, 12/11). É o M1 das baterias `b8b_liga_r2` e `b8c_exploiters_r2` |

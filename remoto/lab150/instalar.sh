@@ -17,7 +17,9 @@ cd "$(dirname "$0")/../.."
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 export UV_HTTP_TIMEOUT=300          # a rede do laboratório estoura os 30 s padrão nas rodas grandes da NVIDIA
-[[ -d .venv ]] || uv venv --python 3.12 .venv
+# Python do uv, não o do sistema: a máquina de acesso tem um 3.12 que os PCs da sala não têm, e o venv feito com
+# ele não abre nos jobs (job 251 do Daniel, 11/11). O Python do uv fica no home, que os PCs enxergam.
+[[ -d .venv ]] || uv venv --managed-python --python 3.12 .venv
 uv pip install --python .venv/bin/python "torch==2.14.1" --index-url https://download.pytorch.org/whl/cu126
 grep -v '^torch==' requirements-treino.txt > "$HOME/.cache/requisitos_sem_torch.txt"
 uv pip install --python .venv/bin/python -r "$HOME/.cache/requisitos_sem_torch.txt"
