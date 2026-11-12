@@ -37,6 +37,26 @@ termina e libera a placa; uma linha `PARAR` encerra antes. Não segure dependên
 meio de uma bateria: se nada estiver rodando e um run esperar um arquivo que não existe, o lançador
 encerra a bateria (foi o que derrubou o PPO v2 da `b2` no job 154).
 
+**Toda fila termina com o fechamento** (desde 12/11, pedido do Fred: cada job entrega o resultado completo e
+validado, sem passo no Mac). Depois das linhas de treino, a última linha é:
+
+```bash
+python experimentos/scripts/fechamento.py --contas /home/<outra conta>/anticuju/runs
+```
+
+Na CPU, ainda dentro do job, ele acha sozinho:
+- **o campeão:** o checkpoint de onde o `my_team/` foi exportado;
+- **os runs terminados que ainda não foram avaliados,** nesta conta e nas outras listadas.
+
+E faz:
+- **o torneio no cuju** com os reservados, o estilo e o veredito do portão;
+- **a exportação conferida** de quem PASSA;
+- **o confronto de cada exploiter** contra o campeão.
+
+Tudo sai em `runs/fechamento/<data-hora>/LEIA.md`, que também vai para o log do job. No Mac fica só o `arena.check`
+de quem virar `my_team`. A pasta `~/anticuju` de cada conta é legível pelas outras, e o `.env` não é. Para começar
+o registro sem reavaliar o que já foi visto, use `fechamento.py --so-marcar`.
+
 ```bash
 sbatch ~/fila/fila.sbatch                   # ou remoto/lab150/fila.sbatch depois do commit
 tail -f ~/runs/anticuju-fila-<JOBID>.out

@@ -462,7 +462,7 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   (`experimentos/scripts/torneio_cuju.py`, com reservados e estilo), e a arena no Mac só confirma o vencedor. O
   `my_team` virou o principal da liga, rodada 1, e depois o da rodada 2 (DIARIO, 12/11). Rodada 3 (`b8d_liga_r3`, sem
   KL, para soltar o estilo) na conta do Fred; exploiters da rodada 2 na do Daniel. O lab permite 1 job por pessoa.
-  Cada job termina com tudo na CPU (torneio com `--campeao` → `portao.md`, exportação, exploiters); no Mac, só o
+  Toda fila termina com `experimentos/scripts/fechamento.py` (torneio + portão, exportação, exploiters, na CPU); no Mac, só o
   `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.

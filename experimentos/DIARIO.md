@@ -84,6 +84,7 @@ procure pela data ou pelo título.
 | 12/11 | `my_team` passa a ser o principal da liga, rodada 1; rodada 2 nas duas contas; medida de vício e estilo | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,13 ms). Rodada 2: principal com KL 0,05 e o defense_v3 e o Omega com peso 3 (conta do Fred); exploiters com âncora e com currículo de alvos (conta do Daniel). O torneio no cuju ganha redes reservadas, que nunca entram no treino, e a fração de ações iguais às do PassingMain_v2, do GKBug_v0 e do Omega. |
 | 12/11 | Rodada 2: o principal novo é melhor em tudo, sem vício; o estilo não se move | No cuju: +0,25 [+0,06, +0,43] contra M1, +1,64 contra os 9 do GRF MARL (pior dos 9: +0,56, era +0,06), +0,91 contra o Omega e +7,68 contra os reservados (M1 +6,92). Na arena: 10-6-4 contra M1 (+0,25, IC cruza o zero) e 11-4-5 contra o Omega (+0,80). As ações iguais às do PassingMain_v2 ficam em 42–43% em todas as gerações, do `my_team` de 09/11 até agora. |
 | 12/11 | `my_team` passa a ser o principal da rodada 2; rodada 3 sem KL; cada job do lab termina com o veredito | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,12 ms). Rodada 3: KL 0 para o PassingMain_v2 (medido, fora da loss), para soltar o estilo. O torneio ganha o portão automático (`--campeao`, `portao.md`), e o job do lab exporta e mede os exploiters; o Mac fica só com o `arena.check`. |
+| 12/11 | Fechamento automático: toda fila do lab termina avaliando tudo | `experimentos/scripts/fechamento.py`: acha o campeão (o checkpoint do `my_team/`) e os runs novos desta conta e das outras, e faz o torneio com o portão, a exportação de quem passa e o confronto dos exploiters. Teste no Mac ok. |
 <!-- /indice -->
 
 <details>
@@ -2870,3 +2871,30 @@ próximo passo?):
 - **No Mac, só o `arena.check`** de quem virar `my_team` (~1 min), obrigatório para a submissão. As 20 partidas de
   confirmação na arena saem do caminho: para um ganho de +0,25 seriam ~120 partidas, e o cuju é o mesmo motor, com
   256.
+
+## 2026-11-12 — Fechamento automático: toda fila do lab termina avaliando tudo
+
+**Pedido do Fred:** deixar programado que cada job termine com o resultado completo, sem montar as linhas de
+avaliação à mão a cada rodada e sem passo no Mac.
+
+**`experimentos/scripts/fechamento.py`** é a última linha de toda fila (`--contas` com as pastas `runs/` de outras
+contas, como a do Daniel). Na CPU, ainda dentro do job, ele acha sozinho:
+- **o campeão:** o checkpoint de onde o `my_team/` foi exportado, pela 1ª linha do `my_team/agent.py`;
+- **os runs novos:** terminados (com `resumo.json`, `final.pt` e pelo menos 10M passos) e ainda não registrados em
+  `runs/fechamento/avaliados.json`. O run idêntico ao campeão fica de fora;
+- **o tipo de cada run:** exploiter é quem treinou só contra redes fixas (`frac_selfplay` 1 e `pool_p_fixos` 1, sem
+  GRF MARL nem template); os outros são candidatos.
+
+E faz, em `runs/fechamento/<data-hora>/`:
+1. o torneio no cuju entre o campeão e os candidatos, com os reservados, o estilo e o portão;
+2. a exportação conferida de quem PASSA (`teams/<nome>`);
+3. o confronto de cada exploiter contra o campeão (256 partidas). O veredito é ACHOU BURACO se o IC 95% ficar
+   acima de zero;
+4. o `LEIA.md` com tudo, também impresso no log do job.
+
+**Teste no Mac** (1 seed, 2 partidas, janela de 22 h): achou o campeão, dois candidatos (`b5_grande_geracao2` e
+`b8_principal_r1`) e um exploiter (`b8_exp_liga`), deixou o principal da rodada 2 de fora por ser o próprio campeão,
+e gravou o portão, o confronto e o registro.
+
+**Uso a partir do job seguinte ao 280.** O job 280 tem as linhas da avaliação escritas à mão. Depois dele, um
+`--so-marcar` registra o que já foi avaliado, para não repetir.
