@@ -10,6 +10,12 @@ como em treino.avaliacao) e contra cada outro candidato (os dois lados, as mesma
 grava um JSON em <saida>/tarefas/, então rodar de novo retoma; um candidato cujo arquivo ainda não existe fica de
 fora (e entra numa próxima rodada do mesmo comando). No fim: <saida>/tabela.csv e <saida>/resumo.md.
 
+Portão (12/11, pedido do Fred: cada job do lab termina com o resultado completo, sem passo no Mac). Com
+`--campeao NOME`, cada outro candidato recebe um veredito em <saida>/portao.md: PASSA se vencer o campeão no confronto
+direto (IC 95% acima de zero) sem piorar, com significância, contra o GRF MARL (os 9 juntos), o Omega, o template e os
+reservados (os 3 juntos). "Piorar" é a diferença de médias candidato − campeão com IC 95% inteiro abaixo de zero
+(erro-padrão das duas amostras). No Mac fica só o arena.check de quem virar my_team.
+
 Vício e estilo (12/11, pedido do Fred: buscar um estilo próprio, sem ficar viciado em vencer só o GRF MARL ou só o
 Omega). `--reservado nome=ckpt` são redes que NUNCA entram no treino (nem no pool): se um candidato sobe contra o GRF
 MARL e o Omega e cai contra elas, é vício. Nos jogos contra os reservados mede-se também o estilo: a fração das
@@ -83,7 +89,54 @@ def tarefas(cands, reservados, seeds, partidas, threads, pasta):
     return [(*t, partidas, threads, os.path.join(pasta, f"{t[1]}__{t[3]}__{t[5]}.json")) for t in out]
 
 
-def resumo(saida, nomes, reservados=()):
+def portao(res, nomes, reservados, campeao, estilo):
+    """O veredito de cada candidato contra o campeão (ver o topo do arquivo)."""
+    import math
+    from treino.avaliacao import ic95
+
+    def junta(c, advs):
+        return [s for a in advs for s in res.get((c, a), [])]
+
+    def media_ep(v):
+        m = sum(v) / len(v)
+        return m, math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1) / len(v))
+
+    grupos = [("9 GRF MARL", GRF), ("Omega", ["omega"]), ("template", ["template"])]
+    if reservados:
+        grupos.append(("reservados", reservados))
+    linhas = [f"**Portão contra o campeão `{campeao}`** (saldo por partida; diferença = candidato − campeão, IC 95%)", ""]
+    for c in nomes:
+        if c == campeao or (c, campeao) not in res:
+            continue
+        dd = res[(c, campeao)]
+        m, lo, hi = ic95(dd)
+        ok_dir = lo > 0
+        tab = [f"### `{c}`: " + "{}", "", "| contra | campeão | candidato | diferença | |", "|---|---|---|---|---|",
+               f"| confronto direto | — | {m:+.2f} [{lo:+.2f}, {hi:+.2f}] | | {'ok' if ok_dir else 'NÃO VENCE'} |"]
+        piora = []
+        for nome, advs in grupos:
+            vc, vk = junta(c, advs), junta(campeao, advs)
+            if not vc or not vk:
+                continue
+            (mc, ec), (mk, ek) = media_ep(vc), media_ep(vk)
+            d, e = mc - mk, math.sqrt(ec ** 2 + ek ** 2)
+            pior = d + 1.96 * e < 0
+            piora += [nome] if pior else []
+            tab.append(f"| {nome} | {mk:+.2f} | {mc:+.2f} | {d:+.2f} [{d - 1.96 * e:+.2f}, {d + 1.96 * e:+.2f}] | "
+                       f"{'PIORA' if pior else 'ok'} |")
+        if estilo.get((c, "PassingMain_v2")) and estilo.get((campeao, "PassingMain_v2")):
+            ec_ = 100 * sum(estilo[(c, "PassingMain_v2")]) / len(estilo[(c, "PassingMain_v2")])
+            ek_ = 100 * sum(estilo[(campeao, "PassingMain_v2")]) / len(estilo[(campeao, "PassingMain_v2")])
+            tab.append(f"| estilo: ações iguais ao PassingMain_v2 | {ek_:.0f}% | {ec_:.0f}% | {ec_ - ek_:+.0f} pontos | |")
+        veredito = ("PASSA" if ok_dir and not piora else
+                    "NÃO PASSA (" + ", ".join((["não vence o campeão"] if not ok_dir else [])
+                                              + [f"piora contra {p}" for p in piora]) + ")")
+        tab[0] = tab[0].format(veredito)
+        linhas += tab + [""]
+    return "\n".join(linhas)
+
+
+def resumo(saida, nomes, reservados=(), campeao=None):
     from treino.avaliacao import ic95
     res, estilo = {}, {}
     for f in os.listdir(os.path.join(saida, "tarefas")):
@@ -133,6 +186,9 @@ def resumo(saida, nomes, reservados=()):
             media = "{:+.2f} [{:+.2f}, {:+.2f}]".format(*ic95(todos)) if todos else ""
             est = [f"{100 * sum(v) / len(v):.0f}%" if (v := estilo.get((c, n))) else "" for n in refs]
             md.append("| " + " | ".join([c, media] + [fmt(c, r) for r in reservados] + est) + " |")
+    if campeao:
+        md += ["", portao(res, nomes, list(reservados), campeao, estilo)]
+        open(os.path.join(saida, "portao.md"), "w").write(md[-1] + "\n")
     open(os.path.join(saida, "resumo.md"), "w").write("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
 
@@ -141,6 +197,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--saida", required=True)
     p.add_argument("--candidato", action="append", required=True, metavar="NOME=CKPT")
+    p.add_argument("--campeao", default=None, help="nome do candidato que é o my_team: grava o portão dos outros")
     p.add_argument("--reservado", action="append", default=[], metavar="NOME=CKPT",
                    help="rede que nunca entra no treino: mede vício (saldo) e estilo (ações iguais às referências)")
     p.add_argument("--seeds", type=int, default=4, help="seeds do cuju por par (4242, 4243, ...)")
@@ -172,7 +229,7 @@ def main():
             for _ in pool.imap_unordered(_tarefa, pend):
                 pass
     print(f"[torneio] {len(pend)} tarefas em {(time.time() - t0) / 60:.1f} min", flush=True)
-    resumo(a.saida, list(cands), list(reservados))
+    resumo(a.saida, list(cands), list(reservados), a.campeao if a.campeao in cands else None)
 
 
 if __name__ == "__main__":

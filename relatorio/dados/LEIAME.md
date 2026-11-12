@@ -102,6 +102,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
+| `torneio_cuju/resumo_1211.md`, `portao_1211.md`, `tabela_1211.csv`, `config_1211.json` | o torneio da rodada 2 (job 270): M1, o principal da rodada 2, a geração 2 e o `my_team` de 09/11, com os reservados (vício) e as ações iguais às do GRF MARL e do Omega (estilo). O principal da rodada 2 PASSA no portão contra M1 (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1111.md`, `tabela_1111.csv`, `config_1111.json` | o torneio no cuju que escolheu o sucessor do `my_team` (`experimentos/scripts/torneio_cuju.py`, job 260): 5 candidatos contra os 9 do GRF MARL, o Omega e o template (128 partidas por par) e entre si (256). O principal da liga, rodada 1 (`b8_principal_r1`), é o 1º em tudo (DIARIO, 12/11) |
 
 ## `b8_liga/` (LAB150, conta do Daniel, 11/11/2026)
@@ -109,3 +110,9 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `b8_liga/campeao_principal_r1.pt` | **o campeão** (desde 12/11, no `my_team/`): o principal da liga, rodada 1 (`b8_principal_r1`). 1º no torneio no cuju (`torneio_cuju/resumo_1111.md`) e +0,85 contra o `my_team` anterior na arena (DIARIO, 12/11). É o M1 das baterias `b8b_liga_r2` e `b8c_exploiters_r2` |
+
+## `b8b_liga_r2/` (LAB150, conta do Fred, 12/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b8b_liga_r2/campeao_principal_r2.pt` | **o campeão** (desde a tarde de 12/11, no `my_team/`): o principal da liga, rodada 2 (`b8_principal_r2`). PASSA no portão contra M1 (`torneio_cuju/portao_1211.md`). É o M2 da `b8d_liga_r3` |

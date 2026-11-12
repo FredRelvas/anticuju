@@ -35,15 +35,20 @@ nele. A medida que vale é sempre a arena com o GRF real.
 
 **Estado em 12/11/2026** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
 
-- **Submissão:** desde 12/11, o `my_team/` é o **principal da liga, rodada 1** (`b8_principal_r1`, rodado na conta do
-  Daniel). No torneio no cuju (`relatorio/dados/torneio_cuju/`) ele é o 1º em tudo: +1,48 contra os 9 do GRF MARL,
-  +0,45 contra o Omega (o primeiro dos nossos que o vence com IC acima de zero) e +0,66 contra o `my_team` anterior.
-  Na arena, vence o anterior por 12-5-3 (+0,85) e empata com o Omega.
-- **Rodada 2 da liga, em paralelo nas duas contas do LAB150:**
-  - conta do Fred: o principal ([`baterias/b8b_liga_r2.yml`](baterias/b8b_liga_r2.yml)), com menos âncora no GRF
-    MARL e mais peso para os dois adversários mais difíceis (defense_v3 e Omega);
-  - conta do Daniel: os exploiters ([`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)), com âncora
-    e com um currículo de alvos.
+- **Submissão:** desde a tarde de 12/11, o `my_team/` é o **principal da liga, rodada 2** (`b8_principal_r2`). No
+  torneio no cuju (`relatorio/dados/torneio_cuju/`), ele vence o anterior (+0,25 [+0,06, +0,43]) e melhora contra todos:
+  +1,64 contra os 9 do GRF MARL (o pior dos 9 é +0,56), +0,91 contra o Omega, +5,98 contra o template e +7,68 contra os
+  reservados. Na arena, vence o Omega (11-4-5).
+- **Rodada 3 da liga, na conta do Fred** ([`baterias/b8d_liga_r3.yml`](baterias/b8d_liga_r3.yml)): sem KL para o
+  PassingMain_v2, para tentar soltar o estilo. As ações iguais às dele ficam em 42–43% desde 09/11.
+- **Conta do Daniel:** os exploiters da rodada 2 ([`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)),
+  com âncora e currículo de alvos.
+- **Cada job do lab termina com o resultado completo:** primeiro o treino na GPU. Depois, na CPU:
+  - o torneio no cuju, com o veredito do portão (`portao.md`);
+  - a exportação conferida;
+  - os exploiters contra o campeão.
+
+  No Mac fica só o `arena.check` de quem virar `my_team`.
 - **Vício e estilo:** o objetivo é um estilo próprio, sem ficar viciado em vencer só o GRF MARL ou só o Omega. O
   torneio no cuju ([`experimentos/scripts/torneio_cuju.py`](experimentos/scripts/torneio_cuju.py)) mede as duas
   coisas:
@@ -86,7 +91,7 @@ Em uma tabela:
 
 Para ver como o v0 joga, há o vídeo de uma partida no [fim deste README](#resultados-iniciais-em-vídeo).
 
-**Desde 12/11, o `my_team/` é o `b8_principal_r1`** (liga com exploiters, rodada 1): mais 100M a partir da geração 2, com os nossos melhores e dois exploiters no pool, 30% do lote contra o GRF MARL, 10% contra o Omega e KL 0,1 para o PassingMain_v2 (DIARIO de 12/11). **De 09/11 a 12/11, o `my_team/` foi o `b4b_kl_fixo_s2`**: o aluno do PassingMain_v2 (seed 2) com mais 100M de
+**Desde a tarde de 12/11, o `my_team/` é o `b8_principal_r2`** (liga, rodada 2: KL 0,05 e peso 3 para o defense_v3 e o Omega; DIARIO de 12/11). **Na manhã de 12/11, foi o `b8_principal_r1`** (liga com exploiters, rodada 1): mais 100M a partir da geração 2, com os nossos melhores e dois exploiters no pool, 30% do lote contra o GRF MARL, 10% contra o Omega e KL 0,1 para o PassingMain_v2 (DIARIO de 12/11). **De 09/11 a 12/11, o `my_team/` foi o `b4b_kl_fixo_s2`**: o aluno do PassingMain_v2 (seed 2) com mais 100M de
 PPO e um KL 0,2 fixo para o professor. No lote, metade das partidas é contra os 9 do GRF MARL, 30% self-play, 10%
 template e 10% IA 0,05. No torneio contra o GRF MARL é o 1º de 37 participantes (rating 1360) e o primeiro dos
 nossos que não perde de nenhum dos 9 (vence 8 e empata com o GKBug_v0). Contra o aluno de origem, empata

@@ -87,7 +87,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `README.md` | porta de entrada para o grupo (estado, instalação, comandos, regras) |
 | `CLAUDE.md` | este arquivo — contexto completo para o Claude Code |
 | `referencia/` | **local, fora do git**: cópias datadas dos documentos do professor — leitura, não edição (originais: seção 1) |
-| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); na noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL); de 09/11 a 12/11, esse aluno (seed 2) com mais 100M de PPO e KL fixo para o professor (`b4b_kl_fixo_s2`); desde 12/11, o principal da liga, rodada 1 (`b8_principal_r1`: geração 2 + 100M com exploiters e os nossos melhores no pool, menos GRF MARL no lote e o Omega), 1º no torneio no cuju e +0,85 contra o anterior na arena |
+| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); na noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL); de 09/11 a 12/11, esse aluno (seed 2) com mais 100M de PPO e KL fixo para o professor (`b4b_kl_fixo_s2`); na manhã de 12/11, o principal da liga, rodada 1 (`b8_principal_r1`); desde a tarde de 12/11, o da rodada 2 (`b8_principal_r2`: KL 0,05, peso 3 para o defense_v3 e o Omega), que passa no portão do torneio no cuju |
 | `experimentos/adversarios/` | adversários de teste para a arena: o `template/` do professor (a submissão até 04/11, hoje o adversário de referência) e a `estatua/` |
 | `treino/` | o nosso código de treino sobre o cuju: `ppo.py`, `ambiente.py`, `imitacao.py`, `mundo.py`, `exportar.py`… (`treino/LEIAME.md`) |
 | `configs/cuju/` | configs YAML do treino (CPU e GPU) |
@@ -460,8 +460,10 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
     melhores; DIARIO, 10/11). O modelo dele fica fora do git (`teams/omega_aluno`, montado por nós só com o aluno).
 - **Em 11–12/11:** o LAB150 não tem Docker: a escolha do `my_team` passou a ser por um torneio no cuju no lab
   (`experimentos/scripts/torneio_cuju.py`, com reservados e estilo), e a arena no Mac só confirma o vencedor. O
-  `my_team` virou o principal da liga, rodada 1 (DIARIO, 12/11). Rodada 2: principal na conta do Fred
-  (`b8b_liga_r2`), exploiters na do Daniel (`b8c_exploiters_r2`). O lab permite 1 job por pessoa.
+  `my_team` virou o principal da liga, rodada 1, e depois o da rodada 2 (DIARIO, 12/11). Rodada 3 (`b8d_liga_r3`, sem
+  KL, para soltar o estilo) na conta do Fred; exploiters da rodada 2 na do Daniel. O lab permite 1 job por pessoa.
+  Cada job termina com tudo na CPU (torneio com `--campeao` → `portao.md`, exportação, exploiters); no Mac, só o
+  `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.
 - Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (**privado**).

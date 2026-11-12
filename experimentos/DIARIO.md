@@ -82,6 +82,8 @@ procure pela data ou pelo título.
 | 11/11 | O PPO da rede grande sobe no fim; os exploiters da liga não acham buraco na geração 2; torneio no cuju no LAB150 | `b5_grande` (100M, job 250): na avaliação do treino, +0,44 contra o `my_team` e −0,06 contra o Omega no fim. Os dois exploiters do Daniel perdem da geração 2 durante todo o treino (−1,72 e −1,52 no fim). Sem Docker no lab, o torneio de escolha do `my_team` roda no cuju (`experimentos/scripts/torneio_cuju.py`), depois de mais 100M da rede grande com a receita da geração 2. |
 | 12/11 | Torneio no cuju: o principal da liga (rodada 1) é o melhor em tudo e vence o `my_team` também na arena | Em 128–256 partidas por par: +1,48 contra os 9 do GRF MARL (`my_team` +1,26), +0,45 contra o Omega (o primeiro dos nossos com IC acima de zero), +0,66 contra o `my_team` e +0,48 contra a geração 2. Na arena: 12-5-3 contra o `my_team` (+0,85 [+0,29, +1,41]) e 7-5-8 contra o Omega (0,00). Os exploiters não ajudaram: o ganho veio de menos âncora no GRF MARL e do Omega no lote. A rede grande empata com a geração 2, e mais 100M não a melhoram. Candidato a `my_team`. |
 | 12/11 | `my_team` passa a ser o principal da liga, rodada 1; rodada 2 nas duas contas; medida de vício e estilo | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,13 ms). Rodada 2: principal com KL 0,05 e o defense_v3 e o Omega com peso 3 (conta do Fred); exploiters com âncora e com currículo de alvos (conta do Daniel). O torneio no cuju ganha redes reservadas, que nunca entram no treino, e a fração de ações iguais às do PassingMain_v2, do GKBug_v0 e do Omega. |
+| 12/11 | Rodada 2: o principal novo é melhor em tudo, sem vício; o estilo não se move | No cuju: +0,25 [+0,06, +0,43] contra M1, +1,64 contra os 9 do GRF MARL (pior dos 9: +0,56, era +0,06), +0,91 contra o Omega e +7,68 contra os reservados (M1 +6,92). Na arena: 10-6-4 contra M1 (+0,25, IC cruza o zero) e 11-4-5 contra o Omega (+0,80). As ações iguais às do PassingMain_v2 ficam em 42–43% em todas as gerações, do `my_team` de 09/11 até agora. |
+| 12/11 | `my_team` passa a ser o principal da rodada 2; rodada 3 sem KL; cada job do lab termina com o veredito | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,12 ms). Rodada 3: KL 0 para o PassingMain_v2 (medido, fora da loss), para soltar o estilo. O torneio ganha o portão automático (`--campeao`, `portao.md`), e o job do lab exporta e mede os exploiters; o Mac fica só com o `arena.check`. |
 <!-- /indice -->
 
 <details>
@@ -2800,3 +2802,71 @@ Duas medidas novas no torneio no cuju (`experimentos/scripts/torneio_cuju.py`):
 - **Miniaturas:** os cinco runs rodaram na CPU com o argv do lançador.
 - **Portão do principal novo:** vencer M1 no torneio no cuju (IC acima de zero) e na arena, sem piorar contra o GRF
   MARL, o Omega, o template e os reservados.
+
+## 2026-11-12 — Rodada 2: o principal novo é melhor em tudo, sem vício; o estilo não se move
+
+**O que rodou.** O job 270 (nossa conta, PC b6, 11h19 → 14h29 BRT) fez duas coisas:
+- **`b8_principal_r2`:** 133 min, sendo 79 de treino e 44 de avaliação. Com a avaliação a cada 10M, ela caiu de 88
+  para 44 min, como o Daniel previu.
+- **O torneio no cuju** (`relatorio/dados/torneio_cuju/resumo_1211.md`): 248 tarefas em 50 min.
+
+Os exploiters da rodada 2 rodam na conta do Daniel (job 278, desde 14h14).
+
+**Torneio no cuju.** Contra cada externo foram 128 partidas; entre os candidatos e contra os reservados, 256:
+
+| candidato | × 9 GRF MARL | pior dos 9 | × Omega | × template | × M1 | × reservados | ações iguais a PassingMain_v2 / GKBug_v0 / Omega |
+|---|---|---|---|---|---|---|---|
+| `my_team` de 09/11 | +1,26 | +0,03 | −0,39 | +4,09 | −0,66 | +6,53 | 43% / 21% / 9% |
+| geração 2 | +1,32 | +0,01 | −0,05 | +3,59 | −0,48 | +6,27 | 43% / 20% / 9% |
+| M1 (`my_team`) | +1,48 | +0,06 | +0,45 | +4,42 | — | +6,92 | 43% / 20% / 9% |
+| **`b8_principal_r2`** | **+1,64 [+1,53, +1,75]** | **+0,56** | **+0,91 [+0,59, +1,24]** | **+5,98** | **+0,25 [+0,06, +0,43]** | **+7,68** | 42% / 19% / 9% |
+
+**Arena** (Mac, 20 partidas cada). O `arena.check` do principal novo deu PASS (probe 800/800, `act()` 0,13 ms):
+- × M1: 10-6-4, gols 24–19, +0,25 [−0,40, +0,90];
+- × Omega: 11-4-5, gols 45–29, +0,80 [−0,08, +1,68]. Na mesma arena, M1 fez 0,00 e o `my_team` de 09/11, −0,25.
+
+**O que os números mostram.**
+- **O PFSP fixo funcionou onde mirou.** O pior dos 9 (defense_v3) subiu de +0,06 para +0,56, e o Omega de +0,45
+  para +0,91, sem cair contra os outros do GRF MARL.
+- **Não há sinal de vício.** Contra os reservados, que nunca entraram no treino, o saldo subiu de +6,92 para +7,68,
+  e subiu contra cada um dos três. O ganho é geral, não só contra quem está no lote.
+- **Contra M1 o ganho é pequeno:** +0,25 no cuju, com IC acima de zero em 256 partidas. Na arena o sinal concorda
+  (10-6-4), mas 20 partidas não bastam para um efeito desse tamanho: com o desvio de ~1,4 gol por partida, seriam
+  ~120 partidas para o IC sair do zero.
+- **O estilo não se move.** As ações iguais às do PassingMain_v2 ficam em 42–43% em todas as gerações, do `my_team`
+  de 09/11 até agora, mesmo com o KL caindo de 0,2 para 0,1 e depois 0,05. O mesmo vale para o GKBug_v0 (19–21%) e
+  para o Omega (9%). O treino melhora o time dentro do mesmo estilo, que vem da destilação. O `acerto_prof` do treino
+  mostra o mesmo: 0,44 no fim de M1 e 0,42 no fim do principal novo.
+
+**Decisão** (do Fred, na entrada seguinte): o principal novo vira o `my_team`. Ele passa no portão do cuju e não
+piora em nada; na arena, vence M1 sem significância.
+
+## 2026-11-12 — `my_team` passa a ser o principal da rodada 2; rodada 3 sem KL; cada job do lab termina com o veredito
+
+**Troca do `my_team`** (decisão do Fred). O `b8_principal_r2` está versionado em
+`relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt` e foi exportado para `my_team/`. `arena.check` PASS (probe
+800/800, `act()` 0,12 ms).
+
+**Rodada 3** (`baterias/b8d_liga_r3.yml`, `b8_principal_r3`, conta do Fred). São 100M a partir de M2 com a receita
+da rodada 2, mas sem KL para o PassingMain_v2:
+- **Por quê:** o estilo ficou em 42–43% de ações iguais às do PassingMain_v2 em todas as gerações, mesmo com o KL
+  caindo de 0,2 para 0,05.
+- **Como o estilo continua medido:** o PassingMain_v2 segue de professor só para isso. A opção nova `medir_prof` do
+  `treino/ppo.py` calcula o `acerto_prof` e o `kl_prof` sem entrar na loss (miniatura: `beta_prof` 0 e
+  `acerto_prof` 52%).
+- **Vigias:** os reservados e o GRF MARL. Se o estilo se soltar e o time desandar, o KL segurava a qualidade.
+
+**Cada job do lab termina com o resultado completo** (pergunta do Fred: por que esperar o Mac para decidir o
+próximo passo?):
+- **Portão automático:** o torneio no cuju ganhou `--campeao`. Cada candidato recebe um veredito em `portao.md`:
+  - PASSA se vencer o campeão no confronto direto (IC 95% acima de zero) sem piorar, com significância, contra o GRF
+    MARL (os 9 juntos), o Omega, o template e os reservados (os 3 juntos);
+  - "piorar" é a diferença candidato − campeão com o IC 95% inteiro abaixo de zero.
+
+  Aplicado ao torneio da rodada 2, ele reproduz a decisão tomada à mão: o principal da rodada 2 PASSA, e a geração 2
+  e o `my_team` de 09/11 não passam (`relatorio/dados/torneio_cuju/portao_1211.md`).
+- **No mesmo job, na CPU:** a exportação do candidato (`treino.exportar` confere o `agent.py` contra a rede no
+  probe) e o confronto dos exploiters do Daniel contra M2 e M1 (lidos da pasta dele).
+- **No Mac, só o `arena.check`** de quem virar `my_team` (~1 min), obrigatório para a submissão. As 20 partidas de
+  confirmação na arena saem do caminho: para um ganho de +0,25 seriam ~120 partidas, e o cuju é o mesmo motor, com
+  256.

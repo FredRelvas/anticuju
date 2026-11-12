@@ -71,6 +71,7 @@ PADRAO = dict(
     kl_ref=0.0, kl_passos=0, aquecer_critico=0,
     # professor do GRF MARL (pasta teams/grf_<nome>): destilação e KL para ele (DIARIO, 07/11)
     professor=None, destilar_passos=0, dagger_ini=0.5, kl_prof=0.0, kl_prof_passos=0,
+    medir_prof=False,  # True: com kl_prof 0, ainda mede o acerto e o KL para o professor (estilo), fora da loss
     # self-play: snapshots próprios + redes fixas de outros runs
     pool_cada=20, pool_max=20, pool_p_ultimo=0.5,
     pool_fixos=[], pool_p_fixos=0.0,   # .pt de outros runs; prob. de, a cada update, jogar contra um deles
@@ -345,7 +346,7 @@ def main():
                        if destilando else 0.0)
         beta_prof = (cfg["kl_prof"] * max(0.0, 1.0 - passos / cfg["kl_prof_passos"])
                      if prof is not None and not destilando and cfg["kl_prof_passos"] > 0 else 0.0)
-        usa_prof = destilando or beta_prof > 0
+        usa_prof = destilando or beta_prof > 0 or (prof is not None and bool(cfg["medir_prof"]))
 
         # adversário do self-play: uma rede fixa de outro run (prob. pool_p_fixos) ou um snapshot
         # próprio (o mais recente com prob. pool_p_ultimo, senão um antigo)
