@@ -85,6 +85,8 @@ procure pela data ou pelo título.
 | 12/11 | Rodada 2: o principal novo é melhor em tudo, sem vício; o estilo não se move | No cuju: +0,25 [+0,06, +0,43] contra M1, +1,64 contra os 9 do GRF MARL (pior dos 9: +0,56, era +0,06), +0,91 contra o Omega e +7,68 contra os reservados (M1 +6,92). Na arena: 10-6-4 contra M1 (+0,25, IC cruza o zero) e 11-4-5 contra o Omega (+0,80). As ações iguais às do PassingMain_v2 ficam em 42–43% em todas as gerações, do `my_team` de 09/11 até agora. |
 | 12/11 | `my_team` passa a ser o principal da rodada 2; rodada 3 sem KL; cada job do lab termina com o veredito | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,12 ms). Rodada 3: KL 0 para o PassingMain_v2 (medido, fora da loss), para soltar o estilo. O torneio ganha o portão automático (`--campeao`, `portao.md`), e o job do lab exporta e mede os exploiters; o Mac fica só com o `arena.check`. |
 | 12/11 | Fechamento automático: toda fila do lab termina avaliando tudo | `experimentos/scripts/fechamento.py`: acha o campeão (o checkpoint do `my_team/`) e os runs novos desta conta e das outras, e faz o torneio com o portão, a exportação de quem passa e o confronto dos exploiters. Teste no Mac ok. |
+| 12/11 | Rodada 3: sem KL o estilo se solta e o time piora em tudo; nenhum exploiter acha buraco em M2 | Sem o KL para o PassingMain_v2, as ações iguais às dele caem de 42% para 16%, mas o principal da rodada 3 perde de M2 por −1,43 [−1,65, −1,20] e piora contra o GRF MARL (+0,11, M2 +1,64), o Omega e os reservados; só melhora contra o template. NÃO PASSA: M2 continua no `my_team`. Exploiters do Daniel contra M2: a âncora segura a entropia mas perde (−2,66); o currículo (`b8c_cur3`) empata (−0,14 [−0,34, +0,05]), o primeiro exploiter no nível do campeão. |
+| 12/11 | Rodada 4: o meio-termo do KL (0,02), com o exploiter do currículo no pool | Decisão do Fred. Mesma receita da rodada 2, com KL 0,02 para o PassingMain_v2 (rodada 2: 0,05; rodada 3: 0) e o `b8c_cur3`, que empata com M2, no pool com peso 2 e nas avaliações. Job 320 na fila do lab; a fila termina com o `fechamento.py`. |
 <!-- /indice -->
 
 <details>
@@ -2898,3 +2900,84 @@ e gravou o portão, o confronto e o registro.
 
 **Uso a partir do job seguinte ao 280.** O job 280 tem as linhas da avaliação escritas à mão. Depois dele, um
 `--so-marcar` registra o que já foi avaliado, para não repetir.
+
+## 2026-11-12 — Rodada 3: sem KL o estilo se solta e o time piora em tudo; nenhum exploiter acha buraco em M2
+
+**O que rodou.**
+- **Job 280** (conta do Fred, PC c3, 14h45 → 17h49 BRT, 3h03):
+  - `b8_principal_r3` (`baterias/b8d_liga_r3.yml`): 100M a partir de M2 com a receita da rodada 2, mas KL 0 para o
+    PassingMain_v2 (o `acerto_prof` só medido, `medir_prof`). 135 min, sendo 80 de treino e 45 de avaliação.
+  - o torneio no cuju com o portão contra M2: 180 tarefas em 38 min (`relatorio/dados/torneio_cuju/resumo_1211_r3.md`,
+    `portao_1211_r3.md`);
+  - a exportação em `teams/b8_principal_r3` (o `agent.py` reproduz 800/800 do probe);
+  - o confronto dos exploiters do Daniel contra M2 e M1: 256 partidas cada, 5 min no total.
+- **Job 278** (conta do Daniel, PC c4, 14h14 → 17h34 BRT, 3h21), `b8c_exploiters_r2`:
+  - `b8c_exp_ancora`: 75M a partir da liga s1, KL 0,05 para o próprio início, alvo M1;
+  - o currículo `b8c_cur1` → `cur2` → `cur3`: 25M cada a partir do aluno do PassingMain_v2 (`dest_passe_s1`), KL
+    0,05 para o ponto de partida de cada etapa, alvos o `my_team` de 09/11 → a geração 2 → M1.
+
+**Rodada 3 no torneio** (128 partidas contra cada externo; 256 entre candidatos e contra os reservados):
+
+| | × 9 GRF MARL | pior dos 9 | × Omega | × template | × M2 | × reservados | × liga s1 | ações iguais a PassingMain_v2 / GKBug_v0 / Omega |
+|---|---|---|---|---|---|---|---|---|
+| M2 (`my_team`) | +1,64 | +0,56 | +0,91 | +5,98 | — | +7,68 | +3,61 | 42% / 19% / 9% |
+| `b8_principal_r3` | +0,11 [−0,02, +0,24] | −0,95 (defense_v3) | +0,30 [−0,14, +0,73] | +8,98 | −1,43 [−1,65, −1,20] | +6,12 | +0,94 | 16% / 8% / 10% |
+
+**Portão:** NÃO PASSA. Não vence M2 e piora, com significância, contra o GRF MARL (−1,53), o Omega (−0,62) e os
+reservados (−1,56). M1 também não passa contra M2, como no torneio da rodada 2.
+
+**A curva do treino** (`relatorio/dados/b8d_liga_r3/curva_principal_r3.csv`, 64 partidas por avaliação):
+- o `acerto_prof` cai de 0,36 para 0,19 nos primeiros 30M e estaciona em ~0,15;
+- o saldo contra M2 já é negativo aos 10M (−0,77), chega a −2,39 aos 31M e só volta até ~−1,2;
+- contra o template, ele sobe o tempo todo: de +6,1 para +9,2.
+
+**Exploiters do Daniel contra o campeão** (confronto direto, 256 partidas, os dois lados, determinísticos com o
+anticongelamento do `agent.py`):
+
+| exploiter | alvo no treino | entropia no fim | × M2 | × M1 | veredito |
+|---|---|---|---|---|---|
+| `b8c_exp_ancora` | M1 | 1,30 | −2,66 [−2,86, −2,46] (5-15-236) | −2,24 [−2,45, −2,03] (10-31-215) | não acha buraco |
+| `b8c_cur3` | M1, depois do `my_team` de 09/11 e da geração 2 | 1,93 | −0,14 [−0,34, +0,05] (87-59-110) | −0,00 [−0,20, +0,19] (89-76-91) | empata |
+
+**O que os números mostram.**
+- **O KL segurava a qualidade, não só o estilo.** Sem ele o time se afasta do PassingMain_v2 (42% → 16%) e piora
+  contra tudo, inclusive contra o GRF MARL e o Omega, que são 40% do lote. A única melhora é contra o template (+3,00).
+  Os reservados, que nunca entram no treino, confirmam que a perda é geral (−1,56).
+- **O estilo novo não vem de nenhuma referência.** O time se afasta também do GKBug_v0 (19% → 8%) e não se aproxima
+  do Omega (9% → 10%).
+- **A âncora segura a entropia, mas a liga s1 começa longe demais.** Na rodada 1 a entropia dos exploiters subiu a
+  2,3–2,4; aqui fica em 1,30. Mesmo assim o `exp_ancora` perde de M2 por −2,66: a linhagem da liga s1 está muito
+  abaixo (M2 vence a liga s1 por +3,61).
+- **O currículo chega ao nível do campeão.** Partindo do aluno do PassingMain_v2 e com os alvos subindo, o `cur3`
+  empata com M1 e com M2 em 75M, sem nunca ter jogado contra o GRF MARL. Mas também não acha buraco: o IC cruza o
+  zero nos dois confrontos.
+
+**Registro do fechamento.** Rodado o `fechamento.py --so-marcar` no lab, com a pasta do Daniel: 64 runs terminados
+ficam registrados como avaliados. O primeiro fechamento automático só pega o que terminar depois disto.
+
+**Decisão.** M2 continua no `my_team`: o principal da rodada 3 não passa no portão. A receita da rodada 4 fica com o
+Fred.
+
+## 2026-11-12 — Rodada 4: o meio-termo do KL (0,02), com o exploiter do currículo no pool
+
+**Decisão do Fred.** Entre o KL 0,05 da rodada 2 (estilo em 42%, a melhor qualidade) e o 0 da rodada 3 (estilo em 16%,
+o time pior em tudo), a rodada 4 testa o meio: dá para mover o estilo um pouco sem pagar em qualidade? Com as três
+rodadas, o relatório ganha uma curva de dose e resposta (KL × estilo × qualidade).
+
+**`baterias/b8e_liga_r4.yml`** (`b8_principal_r4`): 100M a partir de M2 com a receita da rodada 2. Muda o seguinte:
+- **o KL** para o PassingMain_v2 fica em 0,02, fixo;
+- **o `b8c_cur3` entra no pool com peso 2.** É o exploiter do currículo do Daniel, que empata com M2; o arquivo é
+  `relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt`, aberto antes com `weights_only=True`. Com o peso 2, ele joga
+  ~7% das partidas, contra ~3% de cada outra rede fixa;
+- **ele também entra nas avaliações do treino**, como `vs_b8c_exploiters_r2`.
+
+**Miniatura** (CPU, `wandb=false`, 24.576 passos): `beta_prof` 0,02, o `cur3` apareceu como adversário e na
+avaliação.
+
+**No lab** (job 320, na fila desde as 20h BRT de 12/11): a bateria e o exploiter foram para `~/fila`, fora do git, até o commit.
+O `cur3` tem o mesmo sha256 do `final.pt` do Daniel. A fila tem duas linhas:
+1. o treino (~2h15);
+2. o `fechamento.py`, que faz o torneio com o portão contra M2, exporta se passar, e confronta com o campeão os
+   exploiters que o Daniel terminar até lá.
+
+Quase todo o lab estava em `drain` (PCs em uso na sala). O b1, livre, continua excluído, porque matou o job 249.

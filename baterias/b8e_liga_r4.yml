@@ -1,0 +1,57 @@
+bateria: b8e_liga_r4
+descricao: >
+  Liga, rodada 4: o meio-termo do KL (12/11, decisão do Fred). M2 (o b8_principal_r2, o my_team) treinou com KL 0,05
+  para o PassingMain_v2 e joga 42% das ações iguais às dele. Na rodada 3, sem KL, o estilo caiu para 16%, mas o time
+  piorou contra tudo: −1,43 [−1,65, −1,20] contra M2, +0,11 contra os 9 do GRF MARL (M2 +1,64), −1,56 contra os
+  reservados; só melhorou contra o template. O KL segurava a qualidade, não só o estilo.
+  Aqui o KL fica em 0,02, entre os dois: a pergunta é se dá para mover o estilo um pouco sem pagar em qualidade. Com a
+  rodada 2 (0,05) e a rodada 3 (0) é uma curva de dose e resposta: KL × estilo × qualidade.
+  O resto é a receita da rodada 2, com uma mudança no pool: o exploiter do currículo do Daniel (b8c_cur3) entra com
+  peso 2. Ele empata com M2 (−0,14 [−0,34, +0,05]) e com M1 em 256 partidas; é o adversário fixo mais forte que temos
+  fora das nossas gerações. Ele também entra nas avaliações do treino.
+  Portão (o fechamento.py na última linha da fila): o principal novo só substitui M2 se vencer M2 no torneio (IC acima de
+  zero) sem piorar, com significância, contra o GRF MARL, o Omega, o template e os reservados.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b8_principal_r4
+    hipotese: >
+      100M a partir de M2 com KL 0,02 para o PassingMain_v2 (rodada 2: 0,05; rodada 3: 0) e o exploiter do currículo
+      no pool. O estilo sai dos 42% de ações iguais às do PassingMain_v2 sem perder contra os reservados e o GRF MARL,
+      e o time vence M2?
+    requer: [relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt, relatorio/dados/b8_liga/campeao_principal_r1.pt,
+             relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+             relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt,
+             relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.02
+      kl_prof_passos: 1000000000000000
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt, relatorio/dados/b8_liga/campeao_principal_r1.pt,
+                   relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+                   relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt, relatorio/dados/b8_liga/campeao_principal_r1.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf

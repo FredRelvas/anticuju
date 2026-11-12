@@ -102,6 +102,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
+| `torneio_cuju/resumo_1211_r3.md`, `portao_1211_r3.md`, `tabela_1211_r3.csv`, `config_1211_r3.json` | o torneio da rodada 3 (job 280): M2, o principal da rodada 3 (sem KL) e M1. O principal da rodada 3 joga só 16% das ações iguais às do PassingMain_v2 (M2: 42%), mas NÃO PASSA: perde de M2 por −1,43 e piora contra o GRF MARL, o Omega e os reservados (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1211.md`, `portao_1211.md`, `tabela_1211.csv`, `config_1211.json` | o torneio da rodada 2 (job 270): M1, o principal da rodada 2, a geração 2 e o `my_team` de 09/11, com os reservados (vício) e as ações iguais às do GRF MARL e do Omega (estilo). O principal da rodada 2 PASSA no portão contra M1 (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1111.md`, `tabela_1111.csv`, `config_1111.json` | o torneio no cuju que escolheu o sucessor do `my_team` (`experimentos/scripts/torneio_cuju.py`, job 260): 5 candidatos contra os 9 do GRF MARL, o Omega e o template (128 partidas por par) e entre si (256). O principal da liga, rodada 1 (`b8_principal_r1`), é o 1º em tudo (DIARIO, 12/11) |
 
@@ -116,3 +117,15 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `b8b_liga_r2/campeao_principal_r2.pt` | **o campeão** (desde a tarde de 12/11, no `my_team/`): o principal da liga, rodada 2 (`b8_principal_r2`). PASSA no portão contra M1 (`torneio_cuju/portao_1211.md`). É o M2 da `b8d_liga_r3` |
+
+## `b8c_exploiters_r2/` (LAB150, conta do Daniel, 12/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b8c_exploiters_r2/exploiter_cur3.pt` | o exploiter do currículo do Daniel (`b8c_cur3`): 75M a partir do aluno do PassingMain_v2, com os alvos subindo (o `my_team` de 09/11, a geração 2, M1). Empata com M2 (−0,14 [−0,34, +0,05]) e com M1 em 256 partidas (DIARIO, 12/11). Está aqui porque entra no pool e nas avaliações da `b8e_liga_r4`. É o `final.pt` do Daniel, conferido com `weights_only=True` (sha256 `e0cffcef…`) |
+
+## `b8d_liga_r3/` (LAB150, conta do Fred, 12/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b8d_liga_r3/curva_principal_r3.csv` | a rodada 3 sem KL (`b8_principal_r3`), a cada avaliação (10M): o estilo (`acerto_prof`, ações iguais às do PassingMain_v2 no treino; `kl_prof`) e o saldo contra o template, M2, M1, a liga s1, três do GRF MARL e o Omega (64 partidas cada). O estilo cai de 0,36 para 0,15 e o saldo contra M2 fica negativo desde os 10M (DIARIO, 12/11) |

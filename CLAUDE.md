@@ -461,7 +461,8 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
 - **Em 11–12/11:** o LAB150 não tem Docker: a escolha do `my_team` passou a ser por um torneio no cuju no lab
   (`experimentos/scripts/torneio_cuju.py`, com reservados e estilo), e a arena no Mac só confirma o vencedor. O
   `my_team` virou o principal da liga, rodada 1, e depois o da rodada 2 (DIARIO, 12/11). Rodada 3 (`b8d_liga_r3`, sem
-  KL, para soltar o estilo) na conta do Fred; exploiters da rodada 2 na do Daniel. O lab permite 1 job por pessoa.
+  KL): o estilo se solta (42% → 16% de ações iguais às do PassingMain_v2), mas o time piora em tudo e não passa;
+  nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo. O lab permite 1 job por pessoa.
   Toda fila termina com `experimentos/scripts/fechamento.py` (torneio + portão, exportação, exploiters, na CPU); no Mac, só o
   `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
