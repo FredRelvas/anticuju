@@ -1,4 +1,4 @@
-"""Agente exportado de relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt. Gerado por treino/exportar.py — não editar à mão."""
+"""Agente exportado de relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt. Gerado por treino/exportar.py — não editar à mão."""
 import os
 
 import numpy as np

@@ -102,6 +102,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
+| `torneio_cuju/resumo_1211_r4.md`, `portao_1211_r4.md`, `tabela_1211_r4.csv`, `config_1211_r4.json` | o torneio da rodada 4 (job 320, feito pelo `fechamento.py`): M2 e o principal da rodada 4 (KL 0,02). O principal da rodada 4 PASSA: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), 39% das ações iguais às do PassingMain_v2 (DIARIO, 13/11) |
 | `torneio_cuju/resumo_1211_r3.md`, `portao_1211_r3.md`, `tabela_1211_r3.csv`, `config_1211_r3.json` | o torneio da rodada 3 (job 280): M2, o principal da rodada 3 (sem KL) e M1. O principal da rodada 3 joga só 16% das ações iguais às do PassingMain_v2 (M2: 42%), mas NÃO PASSA: perde de M2 por −1,43 e piora contra o GRF MARL, o Omega e os reservados (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1211.md`, `portao_1211.md`, `tabela_1211.csv`, `config_1211.json` | o torneio da rodada 2 (job 270): M1, o principal da rodada 2, a geração 2 e o `my_team` de 09/11, com os reservados (vício) e as ações iguais às do GRF MARL e do Omega (estilo). O principal da rodada 2 PASSA no portão contra M1 (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1111.md`, `tabela_1111.csv`, `config_1111.json` | o torneio no cuju que escolheu o sucessor do `my_team` (`experimentos/scripts/torneio_cuju.py`, job 260): 5 candidatos contra os 9 do GRF MARL, o Omega e o template (128 partidas por par) e entre si (256). O principal da liga, rodada 1 (`b8_principal_r1`), é o 1º em tudo (DIARIO, 12/11) |
@@ -116,7 +117,13 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `b8b_liga_r2/campeao_principal_r2.pt` | **o campeão** (desde a tarde de 12/11, no `my_team/`): o principal da liga, rodada 2 (`b8_principal_r2`). PASSA no portão contra M1 (`torneio_cuju/portao_1211.md`). É o M2 da `b8d_liga_r3` |
+| `b8b_liga_r2/campeao_principal_r2.pt` | o campeão de 12/11 à tarde a 13/11 (M2): o principal da liga, rodada 2 (`b8_principal_r2`). PASSA no portão contra M1 (`torneio_cuju/portao_1211.md`). É o M2 da `b8d_liga_r3` |
+
+## `b8e_liga_r4/` (LAB150, conta do Fred, 12/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b8e_liga_r4/campeao_principal_r4.pt` | **o campeão** (desde 13/11, no `my_team/`): o principal da liga, rodada 4 (`b8_principal_r4`, KL 0,02). PASSA no portão contra M2 (`torneio_cuju/portao_1211_r4.md`) |
 
 ## `b8c_exploiters_r2/` (LAB150, conta do Daniel, 12/11/2026)
 

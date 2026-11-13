@@ -87,6 +87,8 @@ procure pela data ou pelo título.
 | 12/11 | Fechamento automático: toda fila do lab termina avaliando tudo | `experimentos/scripts/fechamento.py`: acha o campeão (o checkpoint do `my_team/`) e os runs novos desta conta e das outras, e faz o torneio com o portão, a exportação de quem passa e o confronto dos exploiters. Teste no Mac ok. |
 | 12/11 | Rodada 3: sem KL o estilo se solta e o time piora em tudo; nenhum exploiter acha buraco em M2 | Sem o KL para o PassingMain_v2, as ações iguais às dele caem de 42% para 16%, mas o principal da rodada 3 perde de M2 por −1,43 [−1,65, −1,20] e piora contra o GRF MARL (+0,11, M2 +1,64), o Omega e os reservados; só melhora contra o template. NÃO PASSA: M2 continua no `my_team`. Exploiters do Daniel contra M2: a âncora segura a entropia mas perde (−2,66); o currículo (`b8c_cur3`) empata (−0,14 [−0,34, +0,05]), o primeiro exploiter no nível do campeão. |
 | 12/11 | Rodada 4: o meio-termo do KL (0,02), com o exploiter do currículo no pool | Decisão do Fred. Mesma receita da rodada 2, com KL 0,02 para o PassingMain_v2 (rodada 2: 0,05; rodada 3: 0) e o `b8c_cur3`, que empata com M2, no pool com peso 2 e nas avaliações. Job 320 na fila do lab; a fila termina com o `fechamento.py`. |
+| 13/11 | Rodada 4 (KL 0,02) passa no portão: vence M2 e o Omega, o estilo mexe pouco | No cuju: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), +7,95 contra o template, e empata com M2 contra o GRF MARL (+1,55 contra +1,64) e os reservados (+8,06 contra +7,68). Ações iguais às do PassingMain_v2: 39% (M2 42%, rodada 3 16%). `arena.check` PASS. Candidato a `my_team`. |
+| 13/11 | `my_team` passa a ser o principal da rodada 4 | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,14 ms). Checkpoint em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt`. |
 <!-- /indice -->
 
 <details>
@@ -2981,3 +2983,48 @@ O `cur3` tem o mesmo sha256 do `final.pt` do Daniel. A fila tem duas linhas:
    exploiters que o Daniel terminar até lá.
 
 Quase todo o lab estava em `drain` (PCs em uso na sala). O b1, livre, continua excluído, porque matou o job 249.
+
+## 2026-11-13 — Rodada 4 (KL 0,02) passa no portão: vence M2 e o Omega, o estilo mexe pouco
+
+**O que rodou.** O job 320 (conta do Fred, PC e6) ficou na fila das 20h01 às 20h16 BRT de 12/11 e terminou às 23h01
+BRT:
+- **`b8_principal_r4`** (`baterias/b8e_liga_r4.yml`): 127 min, sendo 78 de treino e 49 de avaliação;
+- **o `fechamento.py`**, o primeiro automático: 24 min. Achou sozinho o campeão (M2, pelo `my_team/agent.py`) e um
+  candidato, sem exploiters novos. Fez o torneio (116 tarefas em 23,5 min), o portão e a exportação conferida
+  (`runs/fechamento/20261112_2237/LEIA.md`; cópia do torneio em `relatorio/dados/torneio_cuju/*_1211_r4`).
+
+**Torneio no cuju** (128 partidas contra cada externo; 256 contra M2 e os reservados):
+
+| KL para o PassingMain_v2 | × M2 | × 9 GRF MARL | pior dos 9 | × Omega | × template | × reservados | ações iguais a PassingMain_v2 / GKBug_v0 / Omega |
+|---|---|---|---|---|---|---|---|
+| 0,05: M2 (`my_team`) | — | +1,64 | +0,56 | +0,91 | +5,98 | +7,68 | 42% / 19% / 9% |
+| **0,02: `b8_principal_r4`** | **+0,40 [+0,19, +0,60]** | +1,55 | +0,34 | **+1,50** | +7,95 | +8,06 | 39% / 19% / 9% |
+| 0: `b8_principal_r3` | −1,43 | +0,11 | −0,95 | +0,30 | +8,98 | +6,12 | 16% / 8% / 10% |
+
+**Portão: PASSA.** Vence M2 com o IC acima de zero e não piora com significância contra nada:
+- **GRF MARL:** −0,09 [−0,25, +0,07] em relação a M2. Cai um pouco contra o GKBug_v2/v3 (+2,23 → +1,88) e o
+  defense_v3 (+0,56 → +0,34), e sobe contra o PassingMain_v1/v2;
+- **Omega:** +0,59 [+0,12, +1,06], a maior melhora;
+- **reservados:** +0,38 [−0,03, +0,79].
+
+**`arena.check`** (Mac) de `teams/b8_principal_r4`: PASS (probe 800/800, `act()` 0,13 ms; 10-0 contra o random e 2-1
+contra o builtin).
+
+**A curva do treino** (64 partidas por avaliação): contra M2, o saldo oscila em volta do zero (−0,50 a +0,16); contra
+o `cur3`, sobe de −0,22 aos 10M para +0,48 no fim. O `acerto_prof` do treino fica em 0,39 o tempo todo (0,36 no
+início).
+
+**O que os números mostram.**
+- **O meio-termo funcionou como esperado na qualidade, não no estilo.** Com KL 0,02 o time ficou melhor que com 0,05,
+  sobretudo contra o Omega. O estilo quase não se moveu: 39% contra 42%. Entre 0,02 e 0, o estilo cai de 39% para 16%
+  e a qualidade desaba. Pelos três pontos, o que segura a qualidade é ter algum KL, mais do que o valor exato dele.
+- **Sem sinal de vício:** o ganho contra o Omega e o template não veio com perda contra os reservados nem contra o
+  GRF MARL.
+
+**Decisão:** trocar o `my_team` fica com o Fred.
+
+## 2026-11-13 — `my_team` passa a ser o principal da rodada 4
+
+**Decisão do Fred.** O `b8_principal_r4` está versionado em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt` e
+foi exportado para `my_team/` (`team: anticuju`). `arena.check` PASS: probe 800/800, `act()` 0,14 ms em média, 11-0
+contra o random e 3-0 contra o builtin. Daqui em diante, o `fechamento.py` do lab usa este checkpoint como campeão.

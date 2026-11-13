@@ -35,16 +35,15 @@ nele. A medida que vale é sempre a arena com o GRF real.
 
 **Estado em 12/11/2026** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
 
-- **Submissão:** desde a tarde de 12/11, o `my_team/` é o **principal da liga, rodada 2** (`b8_principal_r2`). No
-  torneio no cuju (`relatorio/dados/torneio_cuju/`), ele vence o anterior (+0,25 [+0,06, +0,43]) e melhora contra todos:
-  +1,64 contra os 9 do GRF MARL (o pior dos 9 é +0,56), +0,91 contra o Omega, +5,98 contra o template e +7,68 contra os
-  reservados. Na arena, vence o Omega (11-4-5).
+- **Submissão:** desde 13/11, o `my_team/` é o **principal da liga, rodada 4** (`b8_principal_r4`, KL 0,02). No
+  torneio no cuju (`relatorio/dados/torneio_cuju/`), ele vence o anterior (+0,40 [+0,19, +0,60]), faz +1,50 contra o
+  Omega (o anterior fazia +0,91), +1,55 contra os 9 do GRF MARL, +7,95 contra o template e +8,06 contra os reservados.
 - **Rodada 3 da liga** ([`baterias/b8d_liga_r3.yml`](baterias/b8d_liga_r3.yml)): sem KL para o PassingMain_v2, as
   ações iguais às dele caem de 42% para 16%, mas o time piora contra tudo (−1,43 contra M2). Não passa no portão.
 - **Exploiters da rodada 2** (conta do Daniel, [`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)):
   nenhum acha buraco em M2; o do currículo (`b8c_cur3`) empata com ele.
-- **Rodada 4, na conta do Fred** ([`baterias/b8e_liga_r4.yml`](baterias/b8e_liga_r4.yml)): o meio-termo, KL 0,02, com o
-  `b8c_cur3` no pool. Com as rodadas 2 e 3, fecha uma curva de KL × estilo × qualidade.
+- **Rodada 4** ([`baterias/b8e_liga_r4.yml`](baterias/b8e_liga_r4.yml)): o meio-termo, KL 0,02, com o `b8c_cur3` no
+  pool. Passa no portão e vira o `my_team`, mas o estilo quase não mexe (39% contra 42%).
 - **Cada job do lab termina com o resultado completo:** primeiro o treino na GPU. Depois, na CPU:
   - o torneio no cuju, com o veredito do portão (`portao.md`);
   - a exportação conferida;

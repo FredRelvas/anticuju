@@ -87,7 +87,7 @@ os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.m
 | `README.md` | porta de entrada para o grupo (estado, instalação, comandos, regras) |
 | `CLAUDE.md` | este arquivo — contexto completo para o Claude Code |
 | `referencia/` | **local, fora do git**: cópias datadas dos documentos do professor — leitura, não edição (originais: seção 1) |
-| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); na noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL); de 09/11 a 12/11, esse aluno (seed 2) com mais 100M de PPO e KL fixo para o professor (`b4b_kl_fixo_s2`); na manhã de 12/11, o principal da liga, rodada 1 (`b8_principal_r1`); desde a tarde de 12/11, o da rodada 2 (`b8_principal_r2`: KL 0,05, peso 3 para o defense_v3 e o Omega), que passa no portão do torneio no cuju |
+| `my_team/` | a pasta de submissão. Desde 05/11, o campeão exportado: o 1→4 (imitar o template com `obs_v2` + 100M de PPO com 1 jogador + 100M com os 4); de 07/11 a 08/11, a seed 3 dele; na tarde de 08/11, a liga `b3_liga_s1` (a receita v2 + 100M de liga com os 4); na noite de 08/11, o aluno do PassingMain_v2 (`b4_dest_passe`: destilação de uma política pública do GRF MARL); de 09/11 a 12/11, esse aluno (seed 2) com mais 100M de PPO e KL fixo para o professor (`b4b_kl_fixo_s2`); na manhã de 12/11, o principal da liga, rodada 1 (`b8_principal_r1`); na tarde de 12/11, o da rodada 2 (`b8_principal_r2`: KL 0,05, peso 3 para o defense_v3 e o Omega); desde 13/11, o da rodada 4 (`b8_principal_r4`: KL 0,02, o exploiter do currículo no pool), que passa no portão do torneio no cuju |
 | `experimentos/adversarios/` | adversários de teste para a arena: o `template/` do professor (a submissão até 04/11, hoje o adversário de referência) e a `estatua/` |
 | `treino/` | o nosso código de treino sobre o cuju: `ppo.py`, `ambiente.py`, `imitacao.py`, `mundo.py`, `exportar.py`… (`treino/LEIAME.md`) |
 | `configs/cuju/` | configs YAML do treino (CPU e GPU) |
@@ -462,7 +462,7 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   (`experimentos/scripts/torneio_cuju.py`, com reservados e estilo), e a arena no Mac só confirma o vencedor. O
   `my_team` virou o principal da liga, rodada 1, e depois o da rodada 2 (DIARIO, 12/11). Rodada 3 (`b8d_liga_r3`, sem
   KL): o estilo se solta (42% → 16% de ações iguais às do PassingMain_v2), mas o time piora em tudo e não passa;
-  nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo. O lab permite 1 job por pessoa.
+  nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo; passa no portão e vira o `my_team` em 13/11. O lab permite 1 job por pessoa.
   Toda fila termina com `experimentos/scripts/fechamento.py` (torneio + portão, exportação, exploiters, na CPU); no Mac, só o
   `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo

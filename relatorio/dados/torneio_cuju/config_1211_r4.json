@@ -1,0 +1,25 @@
+{
+ "candidatos": {
+  "campeao": "relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt",
+  "b8_principal_r4": "/home/user_fredericorelvas/anticuju/runs/b8e_liga_r4/b8_principal_r4/final.pt"
+ },
+ "reservados": {
+  "liga_s1": "relatorio/dados/b3_selfplay/campeao_liga_s1.pt",
+  "1para4_s3": "relatorio/dados/b2b_imitacao/campeao_1para4_s3.pt",
+  "v2_s1": "relatorio/dados/b2_imitacao/campeao_v2_s1.pt"
+ },
+ "faltam": [],
+ "seeds": 4,
+ "partidas": 32,
+ "kw": {
+  "agentes": 4,
+  "deterministico": true,
+  "parado_max": 30,
+  "parado_modo": "template"
+ },
+ "referencias_estilo": {
+  "PassingMain_v2": "teams/grf_PassingMain_v2",
+  "GKBug_v0": "teams/grf_GKBug_v0",
+  "omega": "teams/omega_aluno"
+ }
+}
