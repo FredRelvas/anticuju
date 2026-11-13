@@ -72,3 +72,21 @@ runs:
     set:
       <<: *receita_livre
       kl_prof: 0.02
+  - nome: b9_livre_organizado
+    hipotese: >
+      O b9_livre sem o template e sem a IA no lote: metade contra os 9 do GRF MARL e o Omega, metade contra o pool (as
+      nossas gerações da família 2-2 e snapshots próprios). Na rodada 3 (sem KL) o time voltou para o enxame e só
+      melhorou contra o template; o perfil de estilo (13/11) mostra que o enxame massacra o template e a IA e perde dos
+      organizados. Sem os adversários que pagam o enxame, o time solto mantém o 2-2 (enxame abaixo de 25%) e acha um
+      estilo próprio sem cair contra o GRF MARL, o Omega e os reservados? O template continua só na avaliação e no portão.
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+             relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+             relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+             relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *receita_livre
+      frac_grf: 0.5
+      frac_selfplay: 0.5
+      frac_template: 0.0

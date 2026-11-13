@@ -3130,7 +3130,9 @@ template, o Omega e o PassingMain_v2, determinístico e com o anticongelamento d
 **O que os números mostram.**
 - **O "estilo próprio" que o PPO acha é o enxame.** Todos vão na bola e chutam de qualquer lugar. Contra o template e
   a IA, que também correm para a bola, funciona muito bem: a liga s1 faz +9,7 contra o template. Contra times
-  organizados, perde feio: −4,5 contra o Omega, com 5,6 gols sofridos por partida.
+  organizados, perde feio: −4,5 contra o Omega, com 5,6 gols sofridos por partida. Ressalva: a nossa linhagem própria
+  começou imitando o template, que corre para a bola, então parte do enxame dela é herança. A evidência limpa é a
+  rodada 3: partindo do 2-2 de M2, sem KL, o time foi para o enxame em 100M.
 - **A destilação trouxe uma estrutura que o PPO sozinho nunca achou.** É um 2-2 espaçado: dois na frente, dois atrás,
   26 m entre companheiros, 30–40 passes por partida e 20% de sprint. O sprint é uma assinatura do PassingMain_v2. Do
   aluno do passe até M2, o formato quase não muda. O que melhora é o resultado: contra o Omega, de −1,6 para +0,8, com
