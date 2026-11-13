@@ -98,6 +98,12 @@ relatório.
 | `b4c_kl_fixo/campeao_geracao2.pt` | a geração 2 (`b4c_geracao2`): 100M a partir do `my_team`, com o exploiter dele e os nossos melhores como adversários fixos. Vence o `my_team` por +0,75 em 20 partidas na arena (DIARIO, 10/11). É o principal de partida da liga (`baterias/b8_liga.yml`), e por isso está aqui: a bateria roda em qualquer conta só com o git |
 
 
+## `perfil_estilo/` (Mac, 13/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
+
 ## `torneio_cuju/` (LAB150, 11–12/11/2026)
 
 | Arquivo | O que é |

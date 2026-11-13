@@ -90,6 +90,8 @@ procure pela data ou pelo título.
 | 13/11 | Rodada 4 (KL 0,02) passa no portão: vence M2 e o Omega, o estilo mexe pouco | No cuju: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), +7,95 contra o template, e empata com M2 contra o GRF MARL (+1,55 contra +1,64) e os reservados (+8,06 contra +7,68). Ações iguais às do PassingMain_v2: 39% (M2 42%, rodada 3 16%). `arena.check` PASS. Candidato a `my_team`. |
 | 13/11 | `my_team` passa a ser o principal da rodada 4 | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,14 ms). Checkpoint em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt`. |
 | 13/11 | Treino longo sem âncora: 2,5B passos a partir do `my_team` (`b9_livre`) | Ideia do Fred: deixar o time sem KL desenvolver o próprio estilo pelo máximo que um job do lab permite (~37 h, 25 vezes o maior treino até aqui). A rodada 3 prevê platô abaixo do `my_team`; a pergunta é se o tempo muda isso. Controle na conta do Daniel: o mesmo treino com KL 0,02 (`b9_livre_kl002`). |
+| 13/11 | Análise do Daniel dos exploiters da rodada 2: o currículo não está isolado do ponto de partida | Âncora e currículo melhoraram quase o mesmo contra M1 em 75M (+0,74 e +0,75); o que separa os dois é de onde partiram (−3,05 e −0,59). O `avaliar_cada` conta updates (10 = 2,6M passos), e o `melhor.pt` dos exploiters é o melhor contra a IA. Etapa extra e controle do currículo adiados; o Daniel roda o `b9_livre_kl002`. |
+| 13/11 | Perfil de estilo dos campeões: três famílias, e o KL escolhe entre elas | Nossa linhagem própria joga em enxame (todos na bola, chuta muito, quase não passa) e massacra o template, mas perde feio do Omega. A destilação trouxe um 2-2 espaçado (26 m entre companheiros, 30–40 passes, 20% de sprint) que ganha dos times organizados. Sem KL, o time volta para o enxame (rodada 3); com KL 0,02, chega um pouco mais perto da bola e chuta mais, e é o melhor. A conversão fica em ~9–11 gols a cada 100 chutes em todos. |
 <!-- /indice -->
 
 <details>
@@ -3069,3 +3071,83 @@ relativas, a bola. A versão em lote agora faz o mesmo (`ativo % 5` nos papéis,
 
 **A submissão já tratava isso.** O nosso `agent.py` zera as features egocêntricas quando `active` é −1, e o
 anticongelamento usa o índice −1 do numpy sem quebrar.
+## 2026-11-13 — Análise do Daniel dos exploiters da rodada 2
+
+O Daniel analisou a `b8c_exploiters_r2` (job 278, PC c4, 14h14 → 17h34 de 12/11; W&B `o9bhjw87`, `iiwohb4o`,
+`7opfrzvk`, `4jpstre9`) e rodou o confronto do `b8c_cur3` contra M1 por conta própria (job 336, PC f2, 256 partidas):
+−0,004 [−0,20, +0,19], igual ao do nosso job 280. O +0,50 da última avaliação do treino era ruído de 64 partidas.
+
+**O que a análise acrescenta:**
+- **O tempo:** 3h14 de treino, não 2h35. O `avaliar_cada` conta updates, e no `gpu_base` 10 updates são 2,6M passos
+  (10 × 262.144). As etapas do currículo avaliaram 10 vezes cada e gastaram quase tanto tempo avaliando quanto
+  treinando. Para avaliar a cada 10M, o valor é 40 (as baterias das rodadas 2 a 4 já usam 40; a `b9_livre` usa 200,
+  ~52M).
+
+| run | passos | treino | avaliação | passos/s |
+|---|---|---|---|---|
+| `b8c_exp_ancora` | 75,0M | 52,5 min | 16,7 min | 23,8 mil |
+| `b8c_cur1` / `cur2` / `cur3` | 24,9M cada | 17,0 min cada | 15,1 / 15,0 / 11,1 min | 24,3 mil |
+
+- **O currículo não está isolado do ponto de partida.** Em 75M, a âncora (a partir da liga s1) e o currículo (a
+  partir do aluno do passe) melhoraram quase o mesmo contra M1: +0,74 (de −3,05 para −2,31, média das 5 últimas) e
+  +0,75 (de −0,59 para +0,16). O que separa o resultado final é de onde cada um saiu. Cada etapa terminou no zero contra
+  o próprio alvo, dentro do ruído (+0,18, +0,06 e +0,16), e passou ao alvo seguinte sem tê-lo vencido com confiança.
+- **A âncora contra um alvo muito mais forte:** a recompensa por passo do `b8c_exp_ancora` ficou negativa quase o
+  treino todo (−0,0027 no início, −0,0007 no fim), o mesmo sintoma da rodada 1: quase não há gol a favor para reforçar.
+- **O `melhor.pt` dos exploiters é o melhor contra a IA** (`criterio_melhor` padrão "ia"), não contra o alvo. No
+  `cur3`, o `melhor.pt` (18,4M) faz −0,09 contra M1; o que vale é o `final.pt`.
+
+**Sugestões do Daniel e o que foi decidido:**
+1. O `cur3` não entra no pool como exploiter, só como adversário do nível de M1. Foi o que a rodada 4 fez (peso 2).
+2. Mais 25M do `cur3` contra M1: adiado (ele não espera que baste).
+3. Controle do currículo (o aluno do passe com a mesma âncora, 75M direto contra M1, ~78 min): adiado. A vaga dele vai
+   para o controle do treino longo (`b9_livre_kl002`).
+4. A liga s1 sai como ponto de partida de exploiter.
+5. Nas etapas de currículo, `avaliar_cada: 20` (5M).
+## 2026-11-13 — Perfil de estilo dos campeões: três famílias, e o KL escolhe entre elas
+
+**Pedido do Fred:** ver como joga cada um dos nossos melhores times, não só se ele vence, e por que parece que não
+conseguimos evoluir além do time atual.
+
+**O que rodou.** `experimentos/scripts/perfil_estilo.py` (Mac, 25 min com 4 processos): os campeões de cada fase,
+do `v2_s1` de 04/11 ao `my_team` (rodada 4), mais a rodada 3 sem KL. Cada um fez 64 partidas no cuju contra o
+template, o Omega e o PassingMain_v2, determinístico e com o anticongelamento do `agent.py`. A tabela completa está em
+`relatorio/dados/perfil_estilo/perfil_1311.md`. Na arena, 4 vídeos (fora do git, em `relatorio/video/`):
+- r4 × Omega, 3–0;
+- r4 × defense_v3, 2–0;
+- rodada 3 × r4, 0–0;
+- liga s1 × r4, 0–2.
+
+**Três famílias de estilo** (médias contra os 3 adversários):
+
+| família | times | jogadores perto da bola (de 4) | enxame (3+ na bola) | distância entre companheiros | formato (x médio dos 4) | passes pedidos | chutes | sprint nas ações | × template | × Omega |
+|---|---|---|---|---|---|---|---|---|---|---|
+| enxame (a nossa linhagem própria) | 1→4 s3, liga s1 | 1,9–2,7 | 40–64% | 7–9 m | todos na mesma linha | 0–6 | 23–38 | 0–7% | +4,8 a +9,7 | −5,6 a −4,5 |
+| 2-2 espaçado (da destilação) | aluno do passe → M2 | 1,4–1,5 | 13–17% | 26 m | 2 na frente, 2 atrás | 31–40 | 21–34 | 20–22% | +2,6 a +6,0 | −1,6 a +0,8 |
+| r4 (KL 0,02) | `my_team` | 1,6 | 19% | 24 m | 2 na frente, 2 atrás | 27 | 46 | 20% | +8,2 | +1,1 |
+| sem KL (rodada 3) | r3 | 2,1 | 44% | 16 m | o 2-2 se desfaz | 8 | 54 | 10% | +9,3 | +0,3 |
+
+**O que os números mostram.**
+- **O "estilo próprio" que o PPO acha é o enxame.** Todos vão na bola e chutam de qualquer lugar. Contra o template e
+  a IA, que também correm para a bola, funciona muito bem: a liga s1 faz +9,7 contra o template. Contra times
+  organizados, perde feio: −4,5 contra o Omega, com 5,6 gols sofridos por partida.
+- **A destilação trouxe uma estrutura que o PPO sozinho nunca achou.** É um 2-2 espaçado: dois na frente, dois atrás,
+  26 m entre companheiros, 30–40 passes por partida e 20% de sprint. O sprint é uma assinatura do PassingMain_v2. Do
+  aluno do passe até M2, o formato quase não muda. O que melhora é o resultado: contra o Omega, de −1,6 para +0,8, com
+  os gols sofridos caindo de 2,8 para 1,2 e os chutes subindo de 21 para 34.
+- **O KL escolhe o ponto entre as duas famílias.** Sem ele (rodada 3), o time volta para o enxame: 44% de enxame, 16 m
+  entre companheiros, 8 passes e 54 chutes. Ele ganha do template e perde dos organizados. Com KL 0,02 (r4), o time
+  chega um pouco mais perto da bola (1,6 jogador, 19% de enxame), passa menos (27), chuta mais (46) e é o melhor contra
+  os três.
+- **A conversão quase não muda:** 8 a 11 gols a cada 100 chutes em todos os times. Os ganhos vieram de criar mais
+  chances e sofrer menos gols, não de chutar melhor.
+- **Os passes certos estão parados em ~66%** em toda a família da destilação: um passe em cada três é perdido.
+- **Contra os organizados, as chances são poucas:** ~20–27 chutes por partida contra o Omega e o PassingMain_v2,
+  contra 50–90 contra o template.
+- **O 1→4 s3 usa carrinho em 4,4% das ações.** Foi com ele que apareceu o cartão vermelho da entrada anterior.
+
+**O que isso sugere** (para a seção 4 do relatório e para as próximas rodadas):
+- O platô não é falta de treino: o PPO, sozinho, puxa o time para o enxame. A âncora segura a estrutura.
+- Uma direção mais dirigida do que mexer no KL: atacar os pontos fracos medidos aqui, como a precisão dos passes (66%),
+  a criação de chances contra defesas organizadas e os gols sofridos contra o Omega. Isso pode vir de cenários
+  próprios (currículo: `baterias/adiadas/b7_defesa.md`) ou de shaping dirigido a eles.
