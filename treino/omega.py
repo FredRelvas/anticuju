@@ -100,12 +100,15 @@ def visoes(raw, ordem):
     m = torch.tensor(METROS, device=dev)
     n = ordem.shape[0]
     ativo = torch.gather(raw["active"][:, :CAMISAS].long(), 1, ordem)
+    # Jogador expulso (cartão vermelho): o slot fica com active -1. O numpy do André indexa com -1, que pega o último
+    # elemento: o papel do 5º jogador e, nas posições relativas, a bola (a última linha de `everyone`). O `%` do torch
+    # tem o sinal do divisor (-1 % 5 = 4); para os índices válidos (0 a 4) nada muda.
     papeis = raw["left_team_roles"][:, 0].long().reshape(n, 5)
-    papel = torch.gather(papeis, 1, ativo)
+    papel = torch.gather(papeis, 1, ativo % 5)
     sticky = torch.gather(raw["sticky_actions"][:, :CAMISAS].float(), 1, ordem[..., None].expand(-1, -1, 10))
     todos = torch.cat([raw["left_team"][:, 0].float().reshape(n, 5, 2), raw["right_team"][:, 0].float().reshape(n, 5, 2),
                        raw["ball"][:, 0, None, :2].float()], 1)                      # [n, 11, 2]
-    eu = torch.gather(todos[:, :5], 1, ativo[..., None].expand(-1, -1, 2))           # [n, 4, 2]
+    eu = torch.gather(todos, 1, (ativo % 11)[..., None].expand(-1, -1, 2))            # [n, 4, 2]; -1 -> a bola
     rel = ((todos[:, None] - eu[:, :, None]) * m / ESCALA).reshape(n, CAMISAS, 22)
     camisa = torch.eye(CAMISAS, device=dev).expand(n, -1, -1)
     return torch.cat([camisa, torch.nn.functional.one_hot(papel, PAPEIS).float(), sticky, rel], -1)

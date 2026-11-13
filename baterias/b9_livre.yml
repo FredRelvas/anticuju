@@ -1,0 +1,74 @@
+bateria: b9_livre
+descricao: >
+  Treino longo sem âncora (13/11, ideia do Fred). Partindo do my_team (o principal da rodada 4), sem KL para o
+  PassingMain_v2, pelo máximo que o lab permite num job (2 dias): 2,5 bilhões de passos, 25 vezes o maior treino que
+  fizemos.
+  O que já sabemos: na rodada 3 (KL 0, 100M a partir de M2) o estilo se soltou (42% → 16% de ações iguais às do
+  PassingMain_v2), mas o time piorou contra tudo e estacionou: contra M2, de −0,9 a −1,3 entre 50M e 100M. Com KL 0,02
+  (rodada 4) o estilo mal se mexe (39%) e o time melhora.
+  A pergunta: com 25 vezes mais treino, o time sem âncora sai do platô e acha um jeito próprio de jogar que seja
+  melhor, ou continua abaixo? Vigias: o portão do fechamento contra o my_team, os reservados e o GRF MARL, e a curva de
+  estilo (medir_prof) a cada ~52M, com um checkpoint em cada ponto da curva (para o torneio entre as fases do treino).
+  Controle (b9_livre_kl002, conta do Daniel): o mesmo treino com o KL 0,02 da rodada 4. Se o livre ficar para trás e o
+  controle subir, o gargalo é a âncora; se os dois estacionarem, é a receita, não o tempo de treino.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b9_livre
+    hipotese: >
+      2,5B passos a partir do my_team (rodada 4) sem KL para o PassingMain_v2, com a receita da liga (GRF MARL, Omega,
+      gerações anteriores, o exploiter do currículo, template). Com tempo suficiente, o time sem âncora supera o my_team
+      com um estilo próprio (ações iguais às do PassingMain_v2 bem abaixo de 39%), sem piorar contra os reservados?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+             relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+             relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+             relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_livre
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 2500000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.0
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                   relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 200
+      ckpt_cada: 200
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+  - nome: b9_livre_kl002
+    hipotese: >
+      O controle do b9_livre: os mesmos 2,5B passos a partir do my_team, com o KL 0,02 para o PassingMain_v2 da rodada 4.
+      Com âncora, o treino longo continua subindo?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+             relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+             relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+             relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *receita_livre
+      kl_prof: 0.02

@@ -89,6 +89,7 @@ procure pela data ou pelo título.
 | 12/11 | Rodada 4: o meio-termo do KL (0,02), com o exploiter do currículo no pool | Decisão do Fred. Mesma receita da rodada 2, com KL 0,02 para o PassingMain_v2 (rodada 2: 0,05; rodada 3: 0) e o `b8c_cur3`, que empata com M2, no pool com peso 2 e nas avaliações. Job 320 na fila do lab; a fila termina com o `fechamento.py`. |
 | 13/11 | Rodada 4 (KL 0,02) passa no portão: vence M2 e o Omega, o estilo mexe pouco | No cuju: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), +7,95 contra o template, e empata com M2 contra o GRF MARL (+1,55 contra +1,64) e os reservados (+8,06 contra +7,68). Ações iguais às do PassingMain_v2: 39% (M2 42%, rodada 3 16%). `arena.check` PASS. Candidato a `my_team`. |
 | 13/11 | `my_team` passa a ser o principal da rodada 4 | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,14 ms). Checkpoint em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt`. |
+| 13/11 | Treino longo sem âncora: 2,5B passos a partir do `my_team` (`b9_livre`) | Ideia do Fred: deixar o time sem KL desenvolver o próprio estilo pelo máximo que um job do lab permite (~37 h, 25 vezes o maior treino até aqui). A rodada 3 prevê platô abaixo do `my_team`; a pergunta é se o tempo muda isso. Controle na conta do Daniel: o mesmo treino com KL 0,02 (`b9_livre_kl002`). |
 <!-- /indice -->
 
 <details>
@@ -3028,3 +3029,43 @@ início).
 **Decisão do Fred.** O `b8_principal_r4` está versionado em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt` e
 foi exportado para `my_team/` (`team: anticuju`). `arena.check` PASS: probe 800/800, `act()` 0,14 ms em média, 11-0
 contra o random e 3-0 contra o builtin. Daqui em diante, o `fechamento.py` do lab usa este checkpoint como campeão.
+
+## 2026-11-13 — Treino longo sem âncora: 2,5B passos a partir do `my_team` (`b9_livre`)
+
+**Ideia do Fred.** Sem uma ideia direcionada para a próxima rodada, deixar o time sem âncora de KL treinando o máximo
+possível, livre para desenvolver o próprio estilo.
+
+**O que já se sabe.** Na rodada 3, sem KL e com 100M a partir de M2, o estilo se soltou (42% → 16%), mas o time piorou
+contra tudo e estacionou: contra M2, de −0,9 a −1,3 entre 50M e 100M. Então o esperado é um platô abaixo do
+`my_team`. A pergunta é se 25 vezes mais treino muda isso.
+
+**`baterias/b9_livre.yml`** (run `b9_livre`): 2,5B passos a partir do `my_team` (rodada 4), sem KL para o
+PassingMain_v2 (`medir_prof`, para seguir o estilo), com a receita da liga. O pool inclui o `my_team`, as gerações
+anteriores e o `cur3` com peso 2.
+- **Avaliação e checkpoint a cada 200 updates (~52M):** 48 pontos na curva, e cada ponto pode entrar depois num
+  torneio entre as fases do treino.
+- **Tempo previsto:** ~33 h de treino (21 mil passos/s) e ~4 h de avaliação, dentro das 48 h de um job do lab. A
+  última linha da fila é o `fechamento.py`, com o portão contra o `my_team`.
+
+**Controle** (`b9_livre_kl002`, conta do Daniel): o mesmo treino com o KL 0,02 da rodada 4. Se o livre ficar para
+trás e o controle subir, o gargalo é a âncora. Se os dois estacionarem, o gargalo é a receita, não o tempo de treino.
+
+**No lab.** O job 337 (conta do Fred, PC b4) começou às 10h12 BRT de 13/11 e foi cancelado aos 11 min, com o treino
+recém-começado, para reenviar com a correção do Omega da entrada seguinte: em 2,5B passos, um cartão vermelho do lado do
+Omega derrubaria o job. Se o PC cair, reenviar o job: o `lancar` retoma do `retomada.pt`.
+
+## 2026-11-13 — Cartão vermelho derrubava o Omega em lote (`treino/omega.py`)
+
+**O que aconteceu.** O perfil de estilo (`experimentos/scripts/perfil_estilo.py`, entrada a seguir) caiu com
+`index -1 is out of bounds` no `treino/omega.py`. Num jogo do 1→4 s3 contra o template, no passo 2169, um dos nossos
+foi expulso: o time ficou com 3 de linha para 4 slots de controle, e o slot sem jogador recebe `active = -1`. O Omega
+(medindo o estilo) indexava os papéis e as posições com esse −1 via `torch.gather` e quebrava. O torneio nunca tinha
+passado por isso, e o treino também não, mas o mesmo caminho vale quando o Omega é o adversário e um jogador dele é
+expulso.
+
+**Correção.** O código do André (numpy) indexa com −1, que pega o último elemento: o papel do 5º jogador e, nas posições
+relativas, a bola. A versão em lote agora faz o mesmo (`ativo % 5` nos papéis, `ativo % 11` nas posições); para os
+índices válidos nada muda (`treino.testes`: omega bit a bit em 300 passos, ok).
+
+**A submissão já tratava isso.** O nosso `agent.py` zera as features egocêntricas quando `active` é −1, e o
+anticongelamento usa o índice −1 do numpy sem quebrar.
