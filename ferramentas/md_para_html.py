@@ -2,7 +2,13 @@ import re, sys, html
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent   # raiz do repo
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else 'relatorio.md'
+# uso: python3 ferramentas/md_para_html.py relatorio/RELATORIO.md [--colunas 2]
+# Com --colunas 2, tudo depois do primeiro '## ' vai em coluna dupla (o título e o resumo ficam na largura toda), e
+# as tabelas com 6 colunas ou mais ocupam a largura toda.
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+SRC = ARGS[0] if ARGS else 'relatorio.md'
+COLUNAS = int(sys.argv[sys.argv.index('--colunas') + 1]) if '--colunas' in sys.argv else 1
+ARGS = [a for a in ARGS if a != str(COLUNAS)] if COLUNAS > 1 else ARGS
 md = open(ROOT/SRC, encoding="utf-8").read()
 # um titulo colado no paragrafo anterior sairia como '## ...' literal;
 # garante a linha em branco antes de qualquer '#' em inicio de linha
@@ -17,10 +23,33 @@ def inline(t):
     t = re.sub(r'(https?://[^\s<]+)', r'<a href="\1">\1</a>', t)
     return t
 
+LISTA = re.compile(r'^(- |\d+\. )')
+
+def lista(b):
+    """Um bloco com itens de lista ('- ' ou '1. '), talvez depois de uma frase de abertura; as linhas recuadas
+    continuam o item de cima."""
+    antes, itens = [], []
+    for l in b.split(chr(10)):
+        if LISTA.match(l):
+            itens.append([LISTA.sub('', l, count=1)])
+        elif itens and l.startswith(' '):
+            itens[-1].append(l.strip())
+        elif itens:
+            itens[-1].append(l.strip())
+        else:
+            antes.append(l.strip())
+    tag = 'ol' if re.match(r'^\d+\. ', next(l for l in b.split(chr(10)) if LISTA.match(l))) else 'ul'
+    html_ = f'<p>{inline(" ".join(antes))}</p>' if antes else ''
+    return html_ + f'<{tag}>' + ''.join(f'<li>{inline(" ".join(i))}</li>' for i in itens) + f'</{tag}>'
+
 out = []
 for b in blocks:
     b = b.strip()
-    if b.startswith('# '):
+    if b.startswith('> '):
+        out.append(f'<p class="nota">{inline(" ".join(l.lstrip("> ").strip() for l in b.split(chr(10))))}</p>')
+    elif any(LISTA.match(l) for l in b.split(chr(10))) and not b.startswith('|') and not b.startswith('#'):
+        out.append(lista(b))
+    elif b.startswith('# '):
         out.append(f'<h1>{inline(b[2:])}</h1>')
     elif b.startswith('### '):
         out.append(f'<h3>{inline(b[4:])}</h3>')
@@ -36,7 +65,8 @@ for b in blocks:
             nw = ' class="nw"' if len(c) <= 18 and any(d.isdigit() for d in c) else ''
             return f'<td{nw}>{inline(c)}</td>'
         tr = ''.join('<tr>' + ''.join(cel(c) for c in linha) + '</tr>' for linha in corpo)
-        out.append(f'<table><thead><tr>{cab}</tr></thead><tbody>{tr}</tbody></table>')
+        larga = ' class="larga"' if len(celulas[0]) >= 6 else ''
+        out.append(f'<table{larga}><thead><tr>{cab}</tr></thead><tbody>{tr}</tbody></table>')
     elif b.startswith('!['):
         imgs = re.findall(r'!\[([^\]]*)\]\(([^)]+)\)', b)
         n = len(imgs)
@@ -78,8 +108,19 @@ td code, th code { font-size: 8.2pt; }
    duas linhas. Marcado por conteudo (ver `cel` acima), e nao por posicao: uma
    coluna de texto longo na mesma posicao estouraria a largura da pagina. */
 td.nw { white-space: nowrap; }
+ul, ol { margin: 0 0 6pt; padding-left: 13pt; }
+li { margin: 0 0 2pt; text-align: justify; hyphens: auto; }
+p.nota { font-size: 8.8pt; color:#555; border-left: 2px solid #d8d7d3; padding-left: 6pt; }
+.duas { column-count: 2; column-gap: 6mm; }
+.duas table { font-size: 7.6pt; }
+.duas th, .duas td { padding: 1.6pt 2.6pt; }
+.duas table.larga, .duas .figs.cols1 { column-span: all; }
+.duas h2 { break-after: avoid; }
 """
 titulo = next((b[2:].strip() for b in blocks if b.startswith('# ')), SRC)
+if COLUNAS > 1:                       # o título e o resumo na largura toda; o resto em colunas
+    i = next((k for k, o in enumerate(out) if o.startswith('<h2>')), len(out))
+    out = out[:i] + ['<div class="duas">'] + out[i:] + ['</div>']
 doc = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
        f'<title>{html.escape(titulo)}</title><style>{CSS}</style></head><body>'
        + '\n'.join(out) + '</body></html>')
