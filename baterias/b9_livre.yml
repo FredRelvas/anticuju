@@ -9,8 +9,9 @@ descricao: >
   A pergunta: com 25 vezes mais treino, o time sem âncora sai do platô e acha um jeito próprio de jogar que seja
   melhor, ou continua abaixo? Vigias: o portão do fechamento contra o my_team, os reservados e o GRF MARL, e a curva de
   estilo (medir_prof) a cada ~52M, com um checkpoint em cada ponto da curva (para o torneio entre as fases do treino).
-  Controle (b9_livre_kl002, conta do Daniel): o mesmo treino com o KL 0,02 da rodada 4. Se o livre ficar para trás e o
-  controle subir, o gargalo é a âncora; se os dois estacionarem, é a receita, não o tempo de treino.
+  Comparação (b9_livre_organizado, conta do Daniel): o mesmo treino sem o template e sem a IA no lote. Se o livre cair
+  no enxame e o organizado mantiver o 2-2, eram eles que puxavam. O controle com KL 0,02 (b9_livre_kl002) ficou definido
+  aqui, mas foi trocado por este depois do perfil de estilo (13/11).
 base: configs/cuju/gpu_base.yml
 runs:
   - nome: b9_livre

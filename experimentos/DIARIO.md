@@ -89,9 +89,10 @@ procure pela data ou pelo título.
 | 12/11 | Rodada 4: o meio-termo do KL (0,02), com o exploiter do currículo no pool | Decisão do Fred. Mesma receita da rodada 2, com KL 0,02 para o PassingMain_v2 (rodada 2: 0,05; rodada 3: 0) e o `b8c_cur3`, que empata com M2, no pool com peso 2 e nas avaliações. Job 320 na fila do lab; a fila termina com o `fechamento.py`. |
 | 13/11 | Rodada 4 (KL 0,02) passa no portão: vence M2 e o Omega, o estilo mexe pouco | No cuju: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), +7,95 contra o template, e empata com M2 contra o GRF MARL (+1,55 contra +1,64) e os reservados (+8,06 contra +7,68). Ações iguais às do PassingMain_v2: 39% (M2 42%, rodada 3 16%). `arena.check` PASS. Candidato a `my_team`. |
 | 13/11 | `my_team` passa a ser o principal da rodada 4 | Decisão do Fred. `arena.check` PASS (probe 800/800, `act()` 0,14 ms). Checkpoint em `relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt`. |
-| 13/11 | Treino longo sem âncora: 2,5B passos a partir do `my_team` (`b9_livre`) | Ideia do Fred: deixar o time sem KL desenvolver o próprio estilo pelo máximo que um job do lab permite (~37 h, 25 vezes o maior treino até aqui). A rodada 3 prevê platô abaixo do `my_team`; a pergunta é se o tempo muda isso. Controle na conta do Daniel: o mesmo treino com KL 0,02 (`b9_livre_kl002`). |
+| 13/11 | Treino longo sem âncora: 2,5B passos a partir do `my_team` (`b9_livre`) | Ideia do Fred: deixar o time sem KL desenvolver o próprio estilo pelo máximo que um job do lab permite (~37 h, 25 vezes o maior treino até aqui). A rodada 3 prevê platô abaixo do `my_team`; a pergunta é se o tempo muda isso. Na conta do Daniel, o mesmo treino sem o template e sem a IA no lote (`b9_livre_organizado`, job 340). |
 | 13/11 | Análise do Daniel dos exploiters da rodada 2: o currículo não está isolado do ponto de partida | Âncora e currículo melhoraram quase o mesmo contra M1 em 75M (+0,74 e +0,75); o que separa os dois é de onde partiram (−3,05 e −0,59). O `avaliar_cada` conta updates (10 = 2,6M passos), e o `melhor.pt` dos exploiters é o melhor contra a IA. Etapa extra e controle do currículo adiados; o Daniel roda o `b9_livre_kl002`. |
 | 13/11 | Perfil de estilo dos campeões: três famílias, e o KL escolhe entre elas | Nossa linhagem própria joga em enxame (todos na bola, chuta muito, quase não passa) e massacra o template, mas perde feio do Omega. A destilação trouxe um 2-2 espaçado (26 m entre companheiros, 30–40 passes, 20% de sprint) que ganha dos times organizados. Sem KL, o time volta para o enxame (rodada 3); com KL 0,02, chega um pouco mais perto da bola e chuta mais, e é o melhor. A conversão fica em ~9–11 gols a cada 100 chutes em todos. |
+| 15/11 | Treinos longos sem KL (2,5B passos): nenhum passa do `my_team`; os dois largam o 2-2 em 0,3B e acham estilos novos, mais fracos | Com o template e a IA: −0,79 contra o r4, +14,3 contra o template (um atacante fixo na frente e três atrás). Sem eles: −0,69 contra o r4, +3,5 contra o template e +3,0 contra os reservados (bloco baixo, 18% de posse). Os dois em 9% de ações iguais às do PassingMain_v2. Tirar o template não segura o 2-2; 25 vezes mais treino sem âncora não alcança os 100M com âncora. |
 <!-- /indice -->
 
 <details>
@@ -3049,8 +3050,12 @@ anteriores e o `cur3` com peso 2.
 - **Tempo previsto:** ~33 h de treino (21 mil passos/s) e ~4 h de avaliação, dentro das 48 h de um job do lab. A
   última linha da fila é o `fechamento.py`, com o portão contra o `my_team`.
 
-**Controle** (`b9_livre_kl002`, conta do Daniel): o mesmo treino com o KL 0,02 da rodada 4. Se o livre ficar para
-trás e o controle subir, o gargalo é a âncora. Se os dois estacionarem, o gargalo é a receita, não o tempo de treino.
+**O braço da conta do Daniel** (`b9_livre_organizado`, job 340, PC e5, desde 11h17 BRT de 13/11): o mesmo treino
+sem KL, mas sem o template e sem a IA no lote (metade contra o GRF MARL e o Omega, metade contra o pool). O perfil de
+estilo (entrada mais abaixo) mostrou que o time solto volta para o enxame, o estilo que massacra o template e a IA. Se
+o `b9_livre` cair no enxame e o `b9_livre_organizado` mantiver o 2-2, eram eles que puxavam; se os dois caírem, o puxão
+vem do self-play e da recompensa. O primeiro plano era um controle com KL 0,02 (`b9_livre_kl002`): ele chegou a rodar
+(job 339) e foi cancelado aos 27M para dar lugar a este.
 
 **No lab.** O job 337 (conta do Fred, PC b4) começou às 10h12 BRT de 13/11 e foi cancelado aos 11 min, com o treino
 recém-começado, para reenviar com a correção do Omega da entrada seguinte: em 2,5B passos, um cartão vermelho do lado do
@@ -3153,3 +3158,54 @@ template, o Omega e o PassingMain_v2, determinístico e com o anticongelamento d
 - Uma direção mais dirigida do que mexer no KL: atacar os pontos fracos medidos aqui, como a precisão dos passes (66%),
   a criação de chances contra defesas organizadas e os gols sofridos contra o Omega. Isso pode vir de cenários
   próprios (currículo: `baterias/adiadas/b7_defesa.md`) ou de shaping dirigido a eles.
+## 2026-11-15 — Treinos longos sem KL (2,5B passos): nenhum passa do `my_team`
+
+**O que rodou** (`baterias/b9_livre.yml`): dois treinos de 2,5B passos a partir do `my_team` (r4), sem KL para o
+PassingMain_v2, com avaliação e checkpoint a cada ~52M. Cada um levou ~38 h: 33,9 h de treino e 3,9 h de avaliação.
+- **`b9_livre`** (job 338, conta do Fred, PC f2, 13/11 10h24 → 15/11 0h55 BRT): a receita da liga, com 10% de
+  template e 5% de IA no lote;
+- **`b9_livre_organizado`** (job 340, conta do Daniel, PC e5, 13/11 11h17 → 15/11 1h39 BRT): sem template e sem IA,
+  com metade do lote contra o GRF MARL e o Omega e metade contra o pool.
+
+**Portão contra o r4** (`fechamento.py` de cada conta; `relatorio/dados/b9_livre/portao_*.md`): **nenhum passa**.
+
+| | × r4 | × 9 GRF MARL | × Omega | × template | × reservados | ações iguais a PassingMain_v2 |
+|---|---|---|---|---|---|---|
+| r4 (`my_team`) | — | +1,55 | +1,50 | +7,95 | +8,06 | 39% |
+| `b9_livre` | −0,79 [−1,02, −0,55] | +0,34 | +0,94 | **+14,28** | +6,95 | 9% |
+| `b9_livre_organizado` | −0,69 [−0,90, −0,47] | −0,02 | +0,30 | +3,45 | **+3,00** | 9% |
+
+**A curva** (`relatorio/dados/b9_livre/curvas.csv`):
+- **o estilo vai embora rápido e não volta.** O `acerto_prof` cai de 0,17 e 0,14 (aos 52M) para ~0,09 até 0,5B, e
+  fica nisso até o fim, nos dois;
+- **contra o r4, os dois pioram até ~0,5–0,9B** (−1,9 e −2,3), sobem devagar depois de 1,5B e terminam ainda abaixo
+  (−0,8 e −0,2 na avaliação de 64 partidas). A tendência no fim é de subida, mas 1B passos de subida lenta custam ~15 h;
+- **a entropia do `organizado` sobe no último bilhão** (1,8 → 2,0), na direção dos ~2,2 em que a rodada 1 se
+  desfez;
+- **contra o template,** o `b9_livre` vai de +9 a +14. O `organizado`, que nunca o vê, cai de +5 para +3.
+
+**Perfil de estilo dos dois finais** (`relatorio/dados/perfil_estilo/perfil_1511.md`, 64 partidas contra o template,
+o Omega e o PassingMain_v2):
+
+| | enxame | distância entre companheiros | formato (x médio dos 4) | posse | território | passes (certos) | chutes | × template / Omega / PassingMain_v2 |
+|---|---|---|---|---|---|---|---|---|
+| r4 | 19% | 24 m | 2 na frente, 2 atrás | 35% | +0,10 | 27 (66%) | 46 | +8,2 / +1,1 / +1,6 |
+| `b9_livre` | 33% | 16 m | 1 atacante fixo (+0,17), 3 atrás (−0,12) | 26% | +0,06 | 11 (54%) | 48 | +15,5 / +0,7 / +0,6 |
+| `b9_livre_organizado` | 33% | 16 m | 1 na frente, 3 recuados (−0,2) | 18% | −0,05 | 12 (42%) | 45 | +3,4 / +0,4 / +0,4 |
+
+**O que os números mostram.**
+- **Tirar o template e a IA não segura o 2-2.** Os dois largam o estilo da destilação no mesmo ritmo e terminam com o
+  mesmo 9%. Então o que puxa o time para fora do 2-2 não é só o template: é o próprio PPO, com o self-play e o GRF
+  MARL. A hipótese da troca do braço (13/11) fica refutada como causa única. O que segura o 2-2 é o KL.
+- **Mas o template decide o que entra no lugar.** Com ele, o time vira um caçador do template: um atacante fixo na
+  frente, enxame de 33% e +15,5 contra o template. Sem ele, vira um bloco baixo que entrega a bola (18% de posse, bola
+  no nosso campo) e sai no contra-ataque. É o único estilo realmente novo que apareceu, mas perde a capacidade de
+  massacrar os times de enxame (+3,0 contra os reservados, que são todos enxame; o r4 faz +8,1).
+- **25 vezes mais treino sem âncora não alcança 100M com âncora.** Partindo do mesmo time, 2,5B passos sem KL ficam
+  abaixo do r4, que teve 100M com KL 0,02. O gargalo não é o tempo de treino: é a estrutura que veio da destilação e
+  que o PPO, sem a âncora, desmonta mais rápido do que melhora.
+- **A conversão continua igual** (~9–11 gols a cada 100 chutes), e os passes certos caem (54% e 42%).
+
+**Decisão.** O `my_team` continua o r4. Os dois treinos longos ficam como resultado negativo para o relatório (seção
+3: o que acontece com um PPO "solto" a partir de um bom time). Os dois finais têm estilos que nenhum dos nossos tem
+(atacante fixo; bloco baixo): servem de adversários novos no pool ou de reservados, que hoje são todos de enxame.

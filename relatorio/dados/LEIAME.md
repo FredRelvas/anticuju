@@ -98,10 +98,18 @@ relatório.
 | `b4c_kl_fixo/campeao_geracao2.pt` | a geração 2 (`b4c_geracao2`): 100M a partir do `my_team`, com o exploiter dele e os nossos melhores como adversários fixos. Vence o `my_team` por +0,75 em 20 partidas na arena (DIARIO, 10/11). É o principal de partida da liga (`baterias/b8_liga.yml`), e por isso está aqui: a bateria roda em qualquer conta só com o git |
 
 
+## `b9_livre/` (LAB150, contas do Fred e do Daniel, 13–15/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b9_livre/curvas.csv` | os dois treinos longos sem KL (2,5B passos a partir do `my_team`), a cada avaliação (~52M): o estilo (`acerto_prof`, ações iguais às do PassingMain_v2), a entropia e o saldo contra o template, r4, M2, a liga s1, o `cur3`, três do GRF MARL e o Omega (64 partidas cada). `b9_livre` com o template e a IA no lote; `b9_livre_organizado` sem eles (DIARIO, 15/11) |
+| `b9_livre/portao_b9_livre.md`, `portao_b9_livre_organizado.md` | o portão de cada um contra o `my_team` (r4), do `fechamento.py`: nenhum passa |
+
 ## `perfil_estilo/` (Mac, 13/11/2026)
 
 | Arquivo | O que é |
 |---|---|
+| `perfil_estilo/perfil_1511.md`, `perfil_1511.csv` | o mesmo perfil com os dois treinos longos sem KL (`b9_livre`, `b9_livre_organizado`) ao lado da liga s1, do aluno do passe, de M2, da rodada 3 e do r4 (DIARIO, 15/11) |
 | `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
 
 ## `torneio_cuju/` (LAB150, 11–12/11/2026)

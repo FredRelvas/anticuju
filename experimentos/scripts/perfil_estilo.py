@@ -13,6 +13,11 @@ fixo de adversários (o template, o Omega e o PassingMain_v2, por padrão). Da m
 Cada tarefa grava um JSON em <saida>/tarefas/ (rodar de novo retoma). No fim: <saida>/perfil.csv e <saida>/perfil.md.
 
     python experimentos/scripts/perfil_estilo.py --saida runs/perfil_estilo/1311 --processos 4 --threads 2
+    python experimentos/scripts/perfil_estilo.py --saida runs/perfil_estilo/1511 \
+        --time r4 --time "b9_livre=runs/b9_livre/b9_livre/final.pt=sem KL, 2,5B"     # só estes (os da lista pelo nome)
+
+Com a mesma seed e o mesmo número de partidas, a tarefa de um time é a mesma em qualquer saída: dá para copiar os JSON
+de uma saída anterior para <saida>/tarefas/ em vez de jogar de novo.
 """
 import argparse
 import csv
@@ -140,10 +145,24 @@ def main():
     p.add_argument("--processos", type=int, default=4)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--so-resumo", action="store_true")
+    p.add_argument("--time", action="append", default=[], metavar="NOME[=CKPT[=DESCRIÇÃO]]",
+                   help="só estes times; um nome da lista padrão dispensa o caminho")
     a = p.parse_args()
     os.chdir(RAIZ)
-    times = [t for t in TIMES if os.path.exists(t[1])]
-    for n, ck, _ in TIMES:
+    lista = TIMES
+    if a.time:
+        padrao = {n: (n, ck, d) for n, ck, d in TIMES}
+        lista = []
+        for t in a.time:
+            partes = t.split("=", 2)
+            if len(partes) == 1:
+                if partes[0] not in padrao:
+                    raise SystemExit(f"--time {partes[0]}: não está na lista padrão; passe NOME=CKPT")
+                lista.append(padrao[partes[0]])
+            else:
+                lista.append((partes[0], partes[1], partes[2] if len(partes) > 2 else ""))
+    times = [t for t in lista if os.path.exists(t[1])]
+    for n, ck, _ in lista:
         if not os.path.exists(ck):
             print(f"[perfil] fora: {n} ({ck} não existe)", flush=True)
     pasta = os.path.join(a.saida, "tarefas")
