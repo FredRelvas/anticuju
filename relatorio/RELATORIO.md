@@ -2,8 +2,8 @@
 
 **Equipe:** (nomes a definir) · **Disciplina:** Aprendizado por Reforço, prof. Bruno BSM · novembro de 2026
 
-> RASCUNHO (15/11). Os números vêm do `experimentos/DIARIO.md` e de `relatorio/dados/`; cada figura marcada como
-> "a fazer" diz de onde sai. Saldo = gols pró − gols contra, por partida. "cuju" é o simulador em lote em que
+> RASCUNHO (15/11). Os números vêm do `experimentos/DIARIO.md` e de `relatorio/dados/`; as figuras, de
+> `ferramentas/figuras_relatorio.py`. Falta a tabela 6 (arena). Saldo = gols pró − gols contra, por partida. "cuju" é o simulador em lote em que
 > treinamos (o motor do GRF, bit a bit); "arena" é o GRF original com o verificador do professor, o motor do torneio.
 
 **Resumo.** Treinamos os 4 jogadores de linha com PPO num simulador em lote (cuju), a ~22 mil passos/s numa RTX 4090.
@@ -90,8 +90,11 @@ probe e passa no `arena.check` (0,14 ms por `act()`).
 
 A pergunta-guia: por que não simplesmente um PPO padrão?
 
-**Figura 1 (a fazer).** O saldo de cada campeão contra o template, o Omega e o PassingMain_v2, no mesmo protocolo
-(64 partidas no cuju; `relatorio/dados/perfil_estilo/perfil_1311.csv`). Eixo x: os campeões em ordem de data.
+![Saldo de cada campeão contra três adversários](figuras/rel_fig1_saldo.png)
+
+**Figura 1.** Os times que imitam o template ganham dele e perdem do Omega e do PassingMain_v2; da destilação em
+diante, o saldo contra os três sobe junto até o r4. Saldo por partida em 64 partidas no cuju (determinísticas), com IC
+95%; vazada, a rodada 3 (sem KL), que não passou no portão (`relatorio/dados/perfil_estilo/perfil_1311.csv`).
 
 ### 3.1 O PPO padrão
 
@@ -119,13 +122,17 @@ Destilar o PassingMain_v2 (DAgger, 50M) leva o time ao 1º lugar entre 27 no tor
 só melhora com o KL para o professor fixo (0,2): com o KL caindo a zero, os dois alunos caem no torneio (1150 e 1053,
 contra 1344).
 
-**Figura 2 (a fazer).** O perfil de estilo dos campeões (`perfil_1311.csv`, `perfil_1511.csv`): jogadores perto da
-bola contra distância entre companheiros, com o saldo contra o Omega na cor. Mostra três famílias.
-
-O perfil de estilo explica o salto (tabela 3). A nossa linhagem própria joga em **enxame**: 2 a 3 dos 4 jogadores
+O perfil de estilo explica o salto (figura 2 e tabela 3). A nossa linhagem própria joga em **enxame**: 2 a 3 dos 4 jogadores
 perto da bola, 7–9 m entre companheiros, quase nenhum passe; massacra o template e a IA, que também correm para a
 bola, e toma 5–6 gols por partida do Omega. O professor trouxe um **2-2 espaçado**: dois na frente, dois atrás, 26 m
 entre companheiros, 30–40 passes por partida.
+
+![Espaçamento do time e saldo contra o Omega](figuras/rel_fig2_estilo.png)
+
+**Figura 2.** O enxame (companheiros a 7–9 m) perde do Omega por 4 a 6 gols; todos os times com companheiros a 15 m
+ou mais ficam perto do empate ou acima. Sem KL, os times saem do 2-2 (26 m) para o meio do caminho (15–17 m). Eixo x:
+média nos jogos contra os três adversários da figura 1; o v2 controla 1 jogador, e os outros 3 são da IA. 64 partidas
+por ponto, IC 95% (`perfil_1311.csv`, `perfil_1511.csv`).
 
 **Tabela 3.** Três famílias de estilo (64 partidas contra o template, o Omega e o PassingMain_v2).
 
@@ -137,12 +144,19 @@ entre companheiros, 30–40 passes por partida.
 
 ### 3.4 A âncora: quanto KL
 
-**Figura 3 (a fazer).** KL para o professor (0,05; 0,02; 0) contra o estilo (ações iguais às do PassingMain_v2) e o
-saldo contra o campeão anterior e o Omega; com os dois treinos longos (2,5B, KL 0) como pontos à parte
-(`relatorio/dados/torneio_cuju/resumo_1211*.md`, `b9_livre/curvas.csv`).
+Na liga, cada rodada parte do campeão e reduz o KL (tabela 4). Até 0,02, o time melhora a cada rodada e o estilo fica
+onde estava (figura 3a); com 0, larga o estilo (42% → 16% de ações iguais às do professor), se aproxima do enxame
+(figura 2) e piora contra tudo, menos o template.
 
-Na liga, cada rodada parte do campeão e reduz o KL (tabela 4). Até 0,02, o time melhora a cada rodada; com 0, larga o
-estilo (42% → 16% de ações iguais às do professor), volta ao enxame e piora contra tudo, menos o template.
+![Ações iguais às do PassingMain_v2 por rodada](figuras/rel_fig3a_kl_estilo.png)
+
+![Saldo dos treinos longos contra o r4](figuras/rel_fig3b_longos.png)
+
+**Figura 3.** (a) Com KL, as ações iguais às do PassingMain_v2 ficam onde a rodada começou (39–44%); sem KL, caem de
+38% para 15% em 100M passos (média móvel de 15 updates do `acerto_prof`, nas amostras do treino;
+`perfil_estilo/acerto_prof_rodadas.csv`). (b) Nos treinos longos sem KL, o saldo contra o r4 cai para perto de −2 no
+primeiro bilhão de passos e volta a subir devagar, sem passar de zero em 2,5B. Pontos: 64 partidas; linha: média
+móvel de 7 pontos (`b9_livre/curvas.csv`). O portão, com 256 partidas, mede −0,79 e −0,69 no fim (tabela 4).
 
 **Tabela 4.** As rodadas da liga (torneio no cuju; 128–256 partidas por par, IC 95%). O estilo aqui é medido nos jogos contra os reservados; no perfil da tabela 3, contra o template, o Omega e o PassingMain_v2, dá 2 a 4 pontos a mais.
 
@@ -151,12 +165,13 @@ estilo (42% → 16% de ações iguais às do professor), volta ao enxame e piora
 | r2 | 0,05 | +0,25 [+0,06, +0,43] | +1,64 | +0,91 | +7,68 | 42% |
 | r3 | 0 | −1,43 [−1,65, −1,20] | +0,11 | +0,30 | +6,12 | 16% |
 | r4 | 0,02 | +0,40 [+0,19, +0,60] | +1,55 | +1,50 | +8,06 | 39% |
-| 2,5B sem KL, com template | 0 | −0,79 [−1,02, −0,55] | +0,34 | +0,94 | +6,95 | 9% |
-| 2,5B sem KL, sem template | 0 | −0,69 [−0,90, −0,47] | −0,02 | +0,30 | +3,00 | 9% |
+| 2,5B sem KL, com template e IA | 0 | −0,79 [−1,02, −0,55] | +0,34 | +0,94 | +6,95 | 9% |
+| 2,5B sem KL, sem template e IA | 0 | −0,69 [−0,90, −0,47] | −0,02 | +0,30 | +3,00 | 9% |
 
 Os dois treinos longos (25 vezes o maior treino anterior) respondem à pergunta-guia diretamente: sem a âncora, o PPO
-desmonta o 2-2 nos primeiros 0,3–0,5B passos e não alcança, em 2,5B, o que 100M com âncora fizeram. Tirar o template
-do lote não segura a estrutura; só muda o que entra no lugar (com ele, um atacante fixo que faz +15 contra o template;
+desmonta o 2-2 nos primeiros 0,3–0,5B passos e não alcança, em 2,5B, o que 100M com âncora fizeram. A curva ainda
+sobe no fim (figura 3b): com mais tempo, o time solto talvez alcance o r4, mas a um custo 25 vezes maior. Tirar o template
+e a IA do lote não segura a estrutura; só muda o que entra no lugar (com ele, um atacante fixo que faz +15 contra o template;
 sem ele, um bloco baixo com 18% de posse).
 
 ### 3.5 O que não entrou no agente final
@@ -187,8 +202,9 @@ destilar uma política pública. O PPO entra como refinamento, com uma âncora d
 Medir bem também foi decisivo: torneios com centenas de partidas, IC 95%, um portão que exige vencer sem piorar contra
 nada, e redes reservadas para detectar vício.
 
-**O que não funcionou, e por quê.** O PPO solto (padrão, liga ou 2,5B passos) sempre converge para o enxame, que paga
-contra adversários que também correm para a bola (o template, a IA, o próprio self-play) e perde dos organizados.
+**O que não funcionou, e por quê.** O PPO solto nunca achou a estrutura espaçada. Do zero ou da imitação, vira
+enxame, que paga contra adversários que também correm para a bola (o template, a IA, o próprio self-play) e perde dos
+organizados. A partir do 2-2 e sem KL, junta os jogadores (15–17 m) e piora contra o campeão, mesmo com 2,5B passos.
 Ideias que melhoram no cuju podem não sobreviver à arena (o sorteio a T = 0,3).
 
 **Limitações do agente final.** Ele depende de um professor externo: o estilo é 39% o do PassingMain_v2. A conversão é

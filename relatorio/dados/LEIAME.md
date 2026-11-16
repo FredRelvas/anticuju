@@ -110,6 +110,7 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `perfil_estilo/perfil_1511.md`, `perfil_1511.csv` | o mesmo perfil com os dois treinos longos sem KL (`b9_livre`, `b9_livre_organizado`) ao lado da liga s1, do aluno do passe, de M2, da rodada 3 e do r4 (DIARIO, 15/11) |
+| `perfil_estilo/acerto_prof_rodadas.csv` | as ações iguais às do PassingMain_v2 a cada update das rodadas 1 a 4 da liga (KL 0,1, 0,05, 0, 0,02), tiradas dos `progresso.csv` (figura 3 do relatório) |
 | `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
 
 ## `torneio_cuju/` (LAB150, 11–12/11/2026)

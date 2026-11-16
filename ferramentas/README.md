@@ -12,7 +12,8 @@ os CSVs com `rsync` (ver `baterias/README.md`) e aponte o script de figuras para
 |---|---|
 | `grafico.py` | motor de gráficos em SVG puro; grava em `relatorio/figuras/` |
 | `figuras_preparacao.py` | as figuras do `relatorio/RELATORIO_PREPARACAO.md`. **Modelo para figuras novas:** copie e troque as séries |
-| `svg_para_png.py` | SVG → PNG via `qlmanage` (macOS), e apaga os SVGs |
+| `figuras_relatorio.py` | as figuras do `relatorio/RELATORIO.md`, na largura de uma coluna do PDF (440 px ≈ 87 mm): pontos com IC, dispersão com rótulos e linhas. Tem a própria tela SVG (`Fig`), porque o `grafico.py` só desenha linhas em 660 px |
+| `svg_para_png.py` | SVG → PNG via `qlmanage` (macOS), e apaga os SVGs; o corte segue o tamanho de cada SVG |
 | `md_para_html.py` | Markdown → HTML com o CSS de impressão A4 (para virar PDF no Chrome) |
 
 ## 1. Gerar os gráficos
@@ -20,6 +21,7 @@ os CSVs com `rsync` (ver `baterias/README.md`) e aponte o script de figuras para
 ```bash
 python3 ferramentas/figuras_preparacao.py          # SVGs em relatorio/figuras/
 python3 ferramentas/svg_para_png.py prep_          # PNGs (só os de um prefixo), apaga os SVGs
+python3 ferramentas/figuras_relatorio.py && python3 ferramentas/svg_para_png.py rel_   # as do relatório final
 ```
 
 `chart(path, título, subtítulo, chave, séries, rótulo_y, ...)`: cada série é

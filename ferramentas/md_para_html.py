@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent   # raiz do repo
 
 # uso: python3 ferramentas/md_para_html.py relatorio/RELATORIO.md [--colunas 2]
 # Com --colunas 2, tudo depois do primeiro '## ' vai em coluna dupla (o título e o resumo ficam na largura toda), e
-# as tabelas com 6 colunas ou mais ocupam a largura toda.
+# as tabelas com 6 colunas ou mais e as linhas com 2+ figuras ocupam a largura toda; uma figura sozinha fica na coluna.
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else 'relatorio.md'
 COLUNAS = int(sys.argv[sys.argv.index('--colunas') + 1]) if '--colunas' in sys.argv else 1
@@ -114,7 +114,9 @@ p.nota { font-size: 8.8pt; color:#555; border-left: 2px solid #d8d7d3; padding-l
 .duas { column-count: 2; column-gap: 6mm; }
 .duas table { font-size: 7.6pt; }
 .duas th, .duas td { padding: 1.6pt 2.6pt; }
-.duas table.larga, .duas .figs.cols1 { column-span: all; }
+.duas table.larga, .duas .figs:not(.cols1) { column-span: all; }
+/* em coluna dupla, uma figura sozinha fica na coluna, na largura dela (as do figuras_relatorio.py tem 87 mm) */
+.duas .figs.cols1 figure { flex-basis: 100%; }
 .duas h2 { break-after: avoid; }
 """
 titulo = next((b[2:].strip() for b in blocks if b.startswith('# ')), SRC)
