@@ -1,0 +1,74 @@
+bateria: b10_origem_enxame
+descricao: >
+  O que puxa o time sem KL para fora do 2-2 (16/11, sugestão do Daniel, ajustada para dois braços). Os três runs sem KL
+  (rodada 3, b9_livre e b9_livre_organizado) largaram o 2-2 nos primeiros 52M: as ações iguais às do PassingMain_v2 caem
+  de 39% para 14-17% e a distância entre companheiros de 23 para 14-20 m. O b9_livre_organizado mostrou que não são o
+  template e a IA. Sobram o self-play, os adversários fixos (os 9 do GRF MARL e o Omega) e o próprio PPO com a recompensa
+  de gol (o lote não tem shaping: os checkpoints só pagam no primeiro ataque). Cada braço tira um dos dois primeiros.
+  Leitura: se só o b10_so_fixos segurar o 2-2, quem puxa é o self-play; se só o b10_so_selfplay segurar, são os
+  adversários fixos; se os dois caírem, o PPO com a recompensa de gol desmonta o 2-2 contra qualquer adversário, e o KL é
+  o que o segura. Comparação: os mesmos pontos do b9_livre (17%, 13,9 m aos 52M) e do b9_livre_organizado (14%, 19,7 m).
+  Vigias: medir_prof (acerto_prof no progresso.csv) e, nas avaliações a cada 10M, enxame, dist_companheiros_m e o saldo
+  contra o my_team. 1 seed por braço basta para um efeito desse tamanho (3 de 3 runs, em 52M). Sem fechamento: não é
+  candidato a my_team. No lab, um braço por vez (--por-gpu 1): ~80 min de treino e ~50 min de avaliação cada.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b10_so_fixos
+    hipotese: >
+      Sem KL e sem self-play: o lote inteiro contra os 9 do GRF MARL e o Omega (os mesmos pesos do b9_livre), a partir
+      do my_team (rodada 4). Sem as nossas redes como adversário, o time mantém o 2-2 (ações iguais às do PassingMain_v2
+      perto das do primeiro update, ~34% nos b9, e mais de 20 m entre companheiros em 100M)?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+             relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_origem
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.0
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 1.0
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.0
+      frac_template: 0.0
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      ckpt_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+  - nome: b10_so_selfplay
+    hipotese: >
+      Sem KL e só self-play: o lote inteiro contra o pool do b9_livre (as gerações da família 2-2, o exploiter do
+      currículo e snapshots próprios), sem GRF MARL, Omega, template nem IA, a partir do my_team (rodada 4). Sem
+      adversários fixos, o time mantém o 2-2 (ações iguais às do PassingMain_v2 perto das do primeiro update, ~34%
+      nos b9, e mais de 20 m entre companheiros em 100M)?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+             relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+             relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+             runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+             relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+             teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *receita_origem
+      frac_grf: 0.0
+      frac_selfplay: 1.0
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                   relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true

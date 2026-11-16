@@ -93,6 +93,7 @@ procure pela data ou pelo título.
 | 13/11 | Análise do Daniel dos exploiters da rodada 2: o currículo não está isolado do ponto de partida | Âncora e currículo melhoraram quase o mesmo contra M1 em 75M (+0,74 e +0,75); o que separa os dois é de onde partiram (−3,05 e −0,59). O `avaliar_cada` conta updates (10 = 2,6M passos), e o `melhor.pt` dos exploiters é o melhor contra a IA. Etapa extra e controle do currículo adiados; o Daniel roda o braço longo sem template (`b9_livre_organizado`). |
 | 13/11 | Perfil de estilo dos campeões: três famílias, e o KL escolhe entre elas | Nossa linhagem própria joga em enxame (todos na bola, chuta muito, quase não passa) e massacra o template, mas perde feio do Omega. A destilação trouxe um 2-2 espaçado (26 m entre companheiros, 30–40 passes, 20% de sprint) que ganha dos times organizados. Sem KL, o time volta para o enxame (rodada 3); com KL 0,02, chega um pouco mais perto da bola e chuta mais, e é o melhor. A conversão fica em ~9–11 gols a cada 100 chutes em todos. |
 | 15/11 | Treinos longos sem KL (2,5B passos): nenhum passa do `my_team`; os dois largam o 2-2 em 0,3B e acham estilos novos, mais fracos | Com o template e a IA: −0,79 contra o r4, +14,3 contra o template (um atacante fixo na frente e três atrás). Sem eles: −0,69 contra o r4, +3,5 contra o template e +3,0 contra os reservados (bloco baixo, 18% de posse). Os dois em 9% de ações iguais às do PassingMain_v2. Tirar o template não segura o 2-2; 25 vezes mais treino sem âncora não alcança os 100M com âncora. |
+| 16/11 | Análise do Daniel dos treinos longos; a `b10_origem_enxame` separa o que tira o time do 2-2 | Os números dele batem com os nossos. O novo: sem template e sem IA, o time ainda tinha 19,7 m entre companheiros aos 52M (13,9 m com eles), então o template acelera a saída do 2-2, mas não a causa. Sobram o self-play, os adversários fixos (GRF MARL e Omega) e o PPO com a recompensa de gol (o lote não tem shaping). Dois braços sem KL, 100M a partir do r4, na conta do Daniel: só adversários fixos e só self-play. |
 <!-- /indice -->
 
 <details>
@@ -3209,3 +3210,59 @@ o Omega e o PassingMain_v2):
 **Decisão.** O `my_team` continua o r4. Os dois treinos longos ficam como resultado negativo para o relatório (seção
 3: o que acontece com um PPO "solto" a partir de um bom time). Os dois finais têm estilos que nenhum dos nossos tem
 (atacante fixo; bloco baixo): servem de adversários novos no pool ou de reservados, que hoje são todos de enxame.
+## 2026-11-16 — Análise do Daniel dos treinos longos, e a `b10_origem_enxame`
+
+O Daniel analisou o `b9_livre_organizado` (job 340; fechamento em `~/anticuju/runs/fechamento/20261115_0115/` na
+conta dele; W&B `yvx75xob`) ao lado do `b9_livre`. Os números dele batem com os nossos: o portão, as avaliações de 64
+partidas (−0,77 e −0,20 contra o r4 no fim; o pior ponto em −1,94 aos 891M e −2,34 aos 472M) e o perfil contra o
+template (`perfil_1511.csv`: 43% de enxame, 15,0 m entre companheiros e 4,2 passes por partida no `organizado`).
+
+**O que a análise acrescenta: o estilo ao longo do treino** (avaliações de 64 partidas do `avaliacao.csv`; distância e
+passes nas partidas contra o template; o `acerto_prof` é a média das 20 atualizações até o ponto):
+
+| time | passos | enxame × IA | enxame × template | distância (m) | passes × template | ações iguais às do PassingMain_v2 |
+|---|---|---|---|---|---|---|
+| `my_team` (r4, KL 0,02) | 100M | 18% | 33% | 23,1 | 1,8 | 39% |
+| rodada 3 (sem KL) | 100M | 35% | 63% | 14,3 | 0,5 | 15% |
+| `b9_livre` | 52M / 1,1B / 2,5B | 34 / 31 / 30% | 61 / 50 / 45% | 13,9 / 12,8 / 14,1 | 0,3 / 0,7 / 0,6 | 17 / 9 / 9% |
+| `b9_livre_organizado` | 52M / 1,1B / 2,5B | 26 / 31 / 33% | 41 / 43 / 43% | 19,7 / 13,1 / 15,1 | 1,5 / 3,9 / 4,0 | 14 / 9 / 9% |
+
+- **O template acelera a saída do 2-2, mas não a causa.** Aos 52M, sem template e sem IA, o time ainda tinha 19,7 m
+  entre companheiros (13,9 m com eles); em 1,1B, os dois estão em ~13 m. O `acerto_prof` cai igual nos dois (14% e 17%
+  aos 52M).
+- **O `organizado` passa mais** (4 passes por partida contra o template, o `my_team` faz 1,8), mas acerta só 38%
+  (`perfil_1511`), e isso não vira resultado.
+- **Ressalvas do Daniel:** 1 seed por braço, e os braços também diferem no peso do GRF MARL (40% contra 50% do lote) e
+  do self-play (45% contra 50%).
+
+**Dois ajustes na leitura dele:**
+- **O time sem KL não volta ao enxame completo.** Contra o template, os dois finais ficam com 14–15 m e 43–44% de
+  enxame: no meio do caminho entre o `my_team` (23,5 m, 32%) e a nossa linhagem de enxame (1→4 s3 e liga s1: 6–10 m,
+  51–76%). No relatório: "junta os jogadores".
+- **Sobram três candidatos, não dois.** Além do self-play e da recompensa, o GRF MARL e o Omega (metade do lote do
+  `organizado`). E a recompensa não tem shaping: é o gol mais os checkpoints (`gpu_base`: `r_gol` 1, `r_checkpoints`
+  1), que só pagam no primeiro ataque. "A recompensa" quer dizer o próprio placar.
+
+**Sugestões do Daniel e o que foi decidido:**
+1. Manter o KL na receita do principal: já era a decisão (15/11).
+2. Um teste curto sem KL e sem self-play, para separar o self-play da recompensa: **entra, em dois braços**
+   (`baterias/b10_origem_enxame.yml`). Os dois partem do `my_team` (r4), sem KL, com 100M passos e avaliação e
+   checkpoint a cada 10M (`avaliar_cada: 40`):
+   - `b10_so_fixos`: o lote inteiro contra os 9 do GRF MARL e o Omega (os mesmos pesos do `b9_livre`);
+   - `b10_so_selfplay`: o lote inteiro contra o pool do `b9_livre`, sem GRF MARL, Omega, template nem IA.
+
+   Leitura: se só o `so_fixos` segurar o 2-2 (`acerto_prof` perto do primeiro update, que nos b9 foi ~34%, e mais de 20 m
+   entre companheiros contra o template), quem puxa é
+   o self-play; se só o `so_selfplay` segurar, são os adversários fixos; se os dois caírem, o PPO com a recompensa de gol
+   desmonta o 2-2 contra qualquer adversário, e o KL é o que o segura. A queda apareceu nos primeiros 52M nos três runs
+   sem KL, então 100M e 1 seed bastam para um efeito desse tamanho. Sem fechamento: não é candidato a `my_team`. Na
+   conta do Daniel, um braço por vez (`--por-gpu 1`: dois processos na 4090 somam 23,4 mil passos/s contra 25,1 mil de
+   um, DIARIO 03/11): ~80 min de treino e ~50 min de avaliação por braço, ~4h30 no total.
+3. Shaping contra o enxame (punir 3 ou mais perto da bola): só se o resultado da `b10` apontar para ele.
+4. Torneio entre as fases dos treinos longos (checkpoints a cada ~52M): não entra. A figura 3b do relatório já mostra o
+   saldo contra o r4 ao longo dos 2,5B, e as versões anteriores que o enunciado pede são as do `my_team` (tabela 6).
+
+   **Miniatura** (Mac, CPU, sem W&B, 4 updates de 512 passos): os dois braços rodam até o fim. O `so_fixos` não tem
+   partida contra a IA no lote (`gols(IA)` vazio), o `so_selfplay` joga só contra o pool, e as avaliações saem com o
+   enxame, a distância e o saldo contra o r4. Na fila do Daniel, sem o fechamento:
+   `python -m baterias.lancar baterias/b10_origem_enxame.yml --gpus 0 --por-gpu 1`.
