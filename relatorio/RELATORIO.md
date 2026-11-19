@@ -4,7 +4,7 @@
 **Disciplina:** Aprendizado por Reforço, profs. Bruno Brandão e Telma Woerle · novembro de 2026
 
 > RASCUNHO de 17/11. Os números vêm do `experimentos/DIARIO.md` e de `relatorio/dados/`; as figuras, de
-> `ferramentas/figuras_relatorio.py`. Falta a tabela 8, da arena, e o nome do time. Saldo = gols pró − gols contra, por
+> `ferramentas/figuras_relatorio.py`. Falta o nome do time. Saldo = gols pró − gols contra, por
 > partida. Os nomes em `código` são os runs.
 
 ## 1. Modelagem do MDP
@@ -260,9 +260,29 @@ determinístico e com o anticongelamento da submissão. Os dados estão em `agen
 | 0,95 | 39–22–3 | +0,98 [+0,68, +1,29] | 1,30–0,31 |
 | 1,0 | 30–24–10 | +0,55 [+0,27, +0,83] | 0,92–0,38 |
 
-**Tabela 8, a fazer na arena.** O `my_team` num torneio contra `random`, `builtin` e as versões anteriores, que são a
-receita v2, o 1→4 s3, a liga, o aluno do passe, o KL fixo s2, a geração 2 e as rodadas 1 e 2. Rating, taxa de vitória
-e saldo.
+Na arena, num torneio com 20 partidas por par contra o `random`, o `builtin` e as 8 versões anteriores, o agente final
+fica em 1º, com rating 1600 [1526, 1695], e não perde de nenhum, como mostra a tabela 8. Ele vence as 20 partidas
+contra o `random`, o `builtin` e as versões que imitam o template. Contra a linhagem da destilação, a margem cai para
++0,3 a +1,5 gol por partida, e contra a rodada 1 o IC cruza o zero. Nas 1.100 partidas do torneio não houve derrota
+por WO, e o agente levou 0,38 ms por chamada de `act`, em média.
+
+**Tabela 8.** O agente final, `b8_principal_r4`, num torneio na arena com 20 partidas por par e os lados alternados.
+Rating Bradley–Terry na escala Elo de cada time, e o resultado e o saldo por partida do agente final contra ele, com
+IC 95%. Os runs estão na tabela 1 e na seção 3.2, e os dados em `relatorio/arena/final/torneio/`.
+
+| time | rating | V–E–D | saldo |
+|---|---|---|---|
+| agente final, r4 | 1600 [1526, 1695] | — | — |
+| rodada 2 | 1529 [1461, 1620] | 14–2–4 | +0,80 [+0,05, +1,55] |
+| rodada 1 | 1488 [1420, 1577] | 9–5–6 | +0,30 [−0,43, +1,03] |
+| KL fixo s2 | 1430 [1355, 1513] | 12–6–2 | +0,80 [+0,26, +1,34] |
+| geração 2 | 1389 [1317, 1475] | 11–6–3 | +0,70 [+0,02, +1,38] |
+| aluno do passe | 1335 [1260, 1436] | 13–5–2 | +1,45 [+0,73, +2,17] |
+| liga s1 | 1022 [971, 1081] | 20–0–0 | +3,70 [+2,85, +4,55] |
+| 1→4 s3 | 684 [611, 735] | 20–0–0 | +9,20 [+8,10, +10,30] |
+| receita v2 | 517 [410, 619] | 20–0–0 | +8,20 [+7,16, +9,24] |
+| `builtin` | 158 [−30, 317] | 20–0–0 | +3,60 [+2,96, +4,24] |
+| `random` | −151 [−398, −22] | 20–0–0 | +9,60 [+8,55, +10,65] |
 
 ## 4. Discussão
 

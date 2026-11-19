@@ -103,6 +103,8 @@ procure pela data ou pelo título.
 | 19/11 | `b10_origem_enxame`: o estilo do professor cai igual com só adversários fixos e com só self-play | Sem KL, as ações iguais às do PassingMain_v2 caem de 33–34% para 13–14% em 100M nos dois braços: quem tira o time do 2-2 é o PPO sem âncora, não o self-play nem os adversários fixos. O que entra no lugar depende do lote: só fixos junta os jogadores, 21 → 14 m, e segura o Omega; só self-play mantém ~23 m e segura o r4. |
 | 19/11 | As checagens do começo, refeitas no r4, e vídeos dos dois estilos novos | Contra estátuas, 64V e +12,5 por partida; contra o aleatório, 64V e +13,1; com o campo espelhado, +3,94 contra a IA 0,05 e +0,66 contra a 1,0, iguais ao campo normal. Vídeos do atacante fixo e do bloco baixo contra o r4, que venceu por 4-0 e 5-0. |
 | 19/11 | O portão ganha 3 reservados de estilo, e o fechamento ganha as checagens do começo | Os 3 reservados antigos são de enxame. Entram o r3 sem KL e os dois braços do b10, fora do pool de todos os treinos, como um segundo grupo do portão. Quem passa no portão passa também por estátuas, aleatório, IA em 5 dificuldades e campo espelhado, ao lado do campeão. |
+| 19/11 | O enxame dos adversários, todos contra o r4 | O professor e o Omega têm 13% dos passos com 3 ou mais jogadores perto da bola; o r4, 19%; o atacante fixo e o bloco baixo, 34–39%; o defense_v3 do GRF MARL e a liga s1, ~68%. Os momentos de enxame do r4 estão no nível dos times organizados. |
+| 19/11 | Tabela 8: o `my_team` contra o `random`, o `builtin` e as 8 versões anteriores, na arena | 1º com 1600 [1526, 1695] em 1.100 partidas, 20 por par. Vence as 20 contra o `random`, o `builtin` e as versões que imitam o template, e não perde de nenhuma da destilação, de +0,30 a +1,45 por partida. Nenhuma derrota por WO e 0,38 ms por `act`. |
 <!-- /indice -->
 
 <details>
@@ -3539,3 +3541,75 @@ checagens, com 4 partidas, rodaram no r4 e no M2. As linhas novas valem já para
 
 **A tabela 8 na arena ficou para depois.** O torneio no Mac, com o `my_team`, 8 versões anteriores, o `random` e o
 `builtin`, foi bloqueado pela permissão do Claude Code. Fica para rodar à mão no Mac.
+
+## 2026-11-19 — O enxame dos adversários, medido contra o mesmo time
+
+**Motivo.** Nos vídeos, o Fred achou o r4, o atacante fixo e o bloco baixo parecidos, com momentos de enxame. O perfil
+só media o enxame do nosso time, e ele pediu o dos adversários, incluindo o Omega.
+
+**O que rodou.** O `treino/avaliacao.py` ganhou o `enxame_deles`, a mesma régua do `enxame` para o time da direita,
+no commit `36d4e37`. Cada adversário jogou 64 partidas contra o r4 no cuju, determinístico e com o anticongelamento.
+Os números estão em `relatorio/dados/perfil_estilo/enxame_adversarios_1911.csv`.
+
+| adversário do r4 | enxame dele: 3+ a < 10 m da bola | jogadores dele perto da bola | distância entre eles | enxame do r4 nesse jogo |
+|---|---|---|---|---|
+| IA 0,05 | 5% | 1,36 | 21,3 m | 18% |
+| template, 1 jogador + IA | 8% | 1,52 | 19,8 m | 33% |
+| GKBug_v0 | 6% | 0,96 | 38,3 m | 4% |
+| 3-1_formation | 8% | 1,01 | 27,8 m | 11% |
+| **PassingMain_v2, o professor** | **13%** | 1,39 | 24,2 m | 12% |
+| **Omega** | **13%** | 1,44 | 21,9 m | 16% |
+| KL fixo s2 | 14% | 1,46 | 25,0 m | 15% |
+| M2 | 17% | 1,54 | 24,2 m | 16% |
+| **r4 contra ele mesmo** | **19%** | 1,61 | 23,5 m | 18% |
+| bloco baixo, `b9_livre_organizado` | 34% | 1,82 | 15,8 m | 19% |
+| atacante fixo, `b9_livre` | 39% | 1,94 | 16,1 m | 25% |
+| r3 sem KL | 44% | 2,10 | 15,6 m | 28% |
+| 1→4 s3 | 45% | 2,04 | 8,2 m | 40% |
+| liga s1 | 67% | 2,84 | 7,2 m | 32% |
+| defense_v3, do GRF MARL | 68% | 2,79 | 10,2 m | 32% |
+
+**O que mostra.**
+- **Todo time organizado tem momentos de enxame.** O professor e o Omega passam 13% do tempo com 3 ou mais jogadores
+  perto da bola. O r4 passa 19%, um pouco acima. Os momentos que o Fred viu são normais para o nível.
+- **Os dois estilos dos treinos longos têm o dobro**, 34–39%, sem chegar ao enxame de verdade, 45–68%. Confirma a
+  leitura de 19/11: são variações do r4, mais juntas, e não estilos novos.
+- **Um dos 9 do GRF MARL é um enxame.** O defense_v3 tem 68%, como a liga s1. O pool do treino já tinha um enxame de fora.
+- **O r4 muda com o adversário.** O enxame dele vai de 4% contra o GKBug_v0, que se espalha, a 33% contra o template e
+  ~32% contra os times de enxame.
+- O r4 contra ele mesmo dá +0,25 e o mesmo enxame dos dois lados, 18% e 19%, o que confere a métrica nova.
+
+## 2026-11-19 — Tabela 8: o agente final contra o `random`, o `builtin` e as versões anteriores, na arena
+
+**O que rodou.** No Mac, com o Docker, a arena oficial:
+`docker compose run --rm arena python -m arena.tournament my_team teams/campeao_b2_tpl_ppo1_v2_s1
+teams/b2b_b2b_v2_1para4_s3 teams/b2b_b3_liga_s1 teams/b4_b4_dest_passe teams/b4b_b4b_kl_fixo_s2 teams/b4c_geracao2
+teams/b8_principal_r1 teams/b8_principal_r2 --anchors random,builtin --out relatorio/arena/final/torneio -n 20
+--workers 6`. São 11 times e 1.100 partidas, 20 por par com os lados alternados. Rodou com o `caffeinate`, ao mesmo
+tempo que a medição do enxame dos adversários.
+
+| time | rating [IC 95%] | V–E–D do `my_team` | saldo do `my_team` [IC 95%] |
+|---|---|---|---|
+| **`my_team`, r4** | **1600 [1526, 1695]** | — | — |
+| rodada 2 | 1529 [1461, 1620] | 14–2–4 | +0,80 [+0,05, +1,55] |
+| rodada 1 | 1488 [1420, 1577] | 9–5–6 | +0,30 [−0,43, +1,03] |
+| KL fixo s2 | 1430 [1355, 1513] | 12–6–2 | +0,80 [+0,26, +1,34] |
+| geração 2 | 1389 [1317, 1475] | 11–6–3 | +0,70 [+0,02, +1,38] |
+| aluno do passe | 1335 [1260, 1436] | 13–5–2 | +1,45 [+0,73, +2,17] |
+| liga s1 | 1022 [971, 1081] | 20–0–0 | +3,70 [+2,85, +4,55] |
+| 1→4 s3 | 684 [611, 735] | 20–0–0 | +9,20 [+8,10, +10,30] |
+| receita v2 | 517 [410, 619] | 20–0–0 | +8,20 [+7,16, +9,24] |
+| `builtin` | 158 [−30, 317] | 20–0–0 | +3,60 [+2,96, +4,24] |
+| `random` | −151 [−398, −22] | 20–0–0 | +9,60 [+8,55, +10,65] |
+
+**O que mostra.**
+- **A ordem do rating é a ordem cronológica da linhagem da destilação**, do aluno do passe à rodada 2, com o r4 em 1º.
+  A arena confirma o que os portões do cuju decidiram.
+- **O `my_team` não perde de nenhuma versão anterior.** Contra a rodada 1, o IC cruza o zero, com +0,30 [−0,43, +1,03] em
+  20 partidas. Contra a rodada 2, o campeão que ele substituiu, faz +0,80, perto dos +0,40 do portão no cuju.
+- **As versões que imitam o template ficam muito abaixo**, com 20 vitórias do `my_team` em 20 e +8 a +9 por partida.
+  A liga s1, o enxame, resiste mais, com +3,70.
+- **Nenhuma derrota por WO** nas 1.100 partidas. O `act` do `my_team` levou 0,38 ms em média, e no pior caso 51 ms,
+  muito abaixo de 1 s.
+
+**Relatório.** A tabela 8 entrou na seção 3.6, com um parágrafo. O PDF continua com 6 páginas.
