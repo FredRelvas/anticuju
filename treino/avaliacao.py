@@ -26,6 +26,7 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   nossos_perto_bola / deles_    quantos jogadores de linha de cada time estão a < 10 m da bola, em média
                                 (o "deles" contra a IA é a referência de um time que se espalha)
   enxame                        fração dos passos com 3 ou mais dos nossos a < 10 m da bola
+  enxame_deles                  idem para o adversário (19/11: para comparar com o GRF MARL e o Omega)
   dist_companheiros_m           distância média entre os nossos jogadores de linha (metros);
   dist_adversarios_m            idem para o adversário (referência)
   x_j1 .. x_j4                  posição média de cada jogador nosso no comprimento do campo, de -1 (nosso
@@ -148,6 +149,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     passes = torch.zeros((), device=dev)
     n_perto = torch.zeros(2, device=dev)            # [nós, eles]: soma de jogadores de linha perto da bola
     enxame = torch.zeros((), device=dev)
+    enxame_deles = torch.zeros((), device=dev)      # o mesmo para o adversário (19/11)
     dist_time = torch.zeros(2, device=dev)          # [nós, eles]: soma da distância média entre companheiros
     x_jog = None                                    # soma do x de cada jogador de linha nosso
     pend = torch.full((E,), -1, dtype=torch.long, device=dev)   # passador com passe pendente (-1 nenhum)
@@ -261,8 +263,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         bola_m = (bola * escala)[:, None]
         perto_nos = ((nos - bola_m).norm(dim=-1) < ENXAME_M).sum(-1)
         n_perto[0] += perto_nos.sum()
-        n_perto[1] += ((eles - bola_m).norm(dim=-1) < ENXAME_M).sum()
+        perto_eles = ((eles - bola_m).norm(dim=-1) < ENXAME_M).sum(-1)
+        n_perto[1] += perto_eles.sum()
         enxame += (perto_nos >= 3).sum()
+        enxame_deles += (perto_eles >= 3).sum()
         pares = max(nos.shape[1] * (nos.shape[1] - 1), 1)
         dist_time[0] += torch.cdist(nos, nos).sum() / pares
         dist_time[1] += torch.cdist(eles, eles).sum() / pares
@@ -333,7 +337,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "territorio": float(territorio.cpu()) / max(passos * E, 1),
         "chutes": float(chutes.cpu()) / E, "passes": float(passes.cpu()) / E,
         "nossos_perto_bola": float(n_perto[0].cpu() / total), "deles_perto_bola": float(n_perto[1].cpu() / total),
-        "enxame": float(enxame.cpu() / total),
+        "enxame": float(enxame.cpu() / total), "enxame_deles": float(enxame_deles.cpu() / total),
         "dist_companheiros_m": float(dist_time[0].cpu() / total), "dist_adversarios_m": float(dist_time[1].cpu() / total),
         **{f"x_j{i + 1}": v for i, v in enumerate(xj)},
         "amplitude_papeis": (max(xj) - min(xj)) if xj else float("nan"),
