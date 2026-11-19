@@ -9,6 +9,8 @@
    dois lados; os sinais não mudam no espelho de cima para baixo; a rede ampliada com memória joga igual à original.
 4. Omega Student em lote (treino/omega.py) == as entradas do numpy do André, bit a bit (só se teams/omega_aluno
    existir: o modelo dele fica fora do git).
+5. Penalidade de enxame do ambiente (b12) == uma contagem à parte em numpy, com o último time com a bola seguido
+   partida a partida, nas fases "sempre" e "ataque".
 """
 import numpy as np
 import torch
@@ -179,6 +181,43 @@ def testa_omega(pasta: str = "teams/omega_aluno", passos: int = 300, E: int = 2)
     print(f"omega ok: entradas em lote == numpy do André bit a bit em {passos} passos, {E} envs x 2 lados")
 
 
+def testa_enxame(passos: int = 400, E: int = 6):
+    from treino.ambiente import Ambiente, ConfigAmbiente, ConfigRecompensa
+    from treino.avaliacao import ESCALA_M, ENXAME_M
+    esc = np.array(ESCALA_M)
+    for fase in ("sempre", "ataque"):
+        amb = [Ambiente(ConfigAmbiente(agentes=4, n_envs=E, threads=1, seed=7, frac_aleatorio=0.5,
+                                       recompensa=ConfigRecompensa(checkpoints=0.0, enxame=w, enxame_fase=fase)))
+               for w in (0.0, 0.5)]
+        for x in amb:
+            x.reset()
+        g = torch.Generator().manual_seed(1)
+        ultimo, total = [-1] * E, 0.0
+        for t in range(passos):
+            acao = torch.randint(0, 19, (E, 4), generator=g)
+            (_, r0, _, _), (_, r1, d, _) = (x.step(acao) for x in amb)
+            raw = {k: v.cpu().numpy() for k, v in amb[1]._raw.items()}
+            esperado = np.zeros(E)
+            for e in range(E):
+                if d[e]:
+                    ultimo[e] = -1
+                dono = int(raw["ball_owned_team"][e, 0])
+                if dono >= 0:
+                    ultimo[e] = dono
+                if d[e]:
+                    continue
+                nos = raw["left_team"][e, 0, 1:] * esc
+                perto = int((np.linalg.norm(nos - raw["ball"][e, 0, :2] * esc, axis=-1) < ENXAME_M).sum())
+                if fase == "sempre" or ultimo[e] == 0:
+                    esperado[e] = 0.5 * max(perto - 2, 0)
+            assert np.allclose((r0 - r1).cpu().numpy(), esperado[:, None], atol=1e-6), (fase, t)
+            total += esperado.sum()
+        assert total > 0, f"enxame {fase}: nenhum passo penalizado, o teste não testou nada"
+        for x in amb:
+            x.close()
+    print(f"enxame ok: penalidade do ambiente == contagem em numpy em {passos} passos, {E} envs, fases sempre e ataque")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
@@ -188,3 +227,4 @@ if __name__ == "__main__":
     testa_memoria()
     testa_rede_ampliada()
     testa_omega()
+    testa_enxame()

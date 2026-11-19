@@ -105,6 +105,7 @@ procure pela data ou pelo título.
 | 19/11 | O portão ganha 3 reservados de estilo, e o fechamento ganha as checagens do começo | Os 3 reservados antigos são de enxame. Entram o r3 sem KL e os dois braços do b10, fora do pool de todos os treinos, como um segundo grupo do portão. Quem passa no portão passa também por estátuas, aleatório, IA em 5 dificuldades e campo espelhado, ao lado do campeão. |
 | 19/11 | O enxame dos adversários, todos contra o r4 | O professor e o Omega têm 13% dos passos com 3 ou mais jogadores perto da bola; o r4, 19%; o atacante fixo e o bloco baixo, 34–39%; o defense_v3 do GRF MARL e a liga s1, ~68%. Os momentos de enxame do r4 estão no nível dos times organizados. |
 | 19/11 | Tabela 8: o `my_team` contra o `random`, o `builtin` e as 8 versões anteriores, na arena | 1º com 1600 [1526, 1695] em 1.100 partidas, 20 por par. Vence as 20 contra o `random`, o `builtin` e as versões que imitam o template, e não perde de nenhuma da destilação, de +0,30 a +1,45 por partida. Nenhuma derrota por WO e 0,38 ms por `act`. |
+| 20/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Código, teste e miniatura prontos; espera vaga no lab. |
 <!-- /indice -->
 
 <details>
@@ -3613,3 +3614,65 @@ tempo que a medição do enxame dos adversários.
   muito abaixo de 1 s.
 
 **Relatório.** A tabela 8 entrou na seção 3.6, com um parágrafo. O PDF continua com 6 páginas.
+
+## 2026-11-20 — `b12_penalidade_enxame`: uma penalidade de enxame no lugar da âncora
+
+**Motivo.** Ideia do Fred. O enxame é a resposta mais fácil contra o enxame, e os times organizados e fortes vencem os
+de enxame. O r4 faz 20-0 contra a liga s1 e o 1→4 na tabela 8. Quatro vezes, tirar o KL desfez o 2-2 e piorou o time,
+e o que entrou no lugar ficou mais junto da bola, com 34–44% dos passos com 3 ou mais na bola, contra 19% do r4. A
+pergunta é se uma penalidade segura a forma sem o professor. O Fred levantou o risco da defesa: com a penalidade em todo
+passo, o 3º jogador pode deixar de ajudar a defender. Ele sugeriu compensar com um peso maior no gol sofrido.
+
+**O que mudou no código.**
+- `treino/ambiente.py`: `recompensa.enxame`, `-w` por passo para cada jogador de linha nosso além do 2º a menos de
+  10 m da bola, a mesma régua do `enxame` da avaliação. Com `enxame_fase: ataque`, só paga quando o último time com a
+  bola foi o nosso. No `ppo.py`, as chaves são `r_enxame` e `r_enxame_fase`, com o padrão 0, e o b11 não muda.
+- `treino/testes.py`: o teste 5 compara a penalidade do ambiente com uma contagem à parte em numpy, nas duas fases.
+- `treino/avaliacao.py`: o enxame separado por fase, `enxame_com_bola` e `enxame_sem_bola`, dos dois times. As
+  avaliações do treino passam a gravar o enxame e a distância entre companheiros contra cada adversário.
+
+**A bateria.** `baterias/b12_penalidade_enxame.yml`, 4 braços, todos do r4, 100M, sem KL, com o lote do `b9_livre` e a
+seed 1. O peso é 0,001 por jogador a mais por passo. Com ele, o r4 pagaria ~0,6 gol por partida e a liga s1 ~2,5.
+
+| braço | penalidade | gol sofrido |
+|---|---|---|
+| `b12_controle` | nenhuma | 1 |
+| `b12_enxame_sempre` | todo passo | 1 |
+| `b12_enxame_ataque` | só com a bola nossa | 1 |
+| `b12_enxame_gol_contra` | todo passo | 2 |
+
+O `sempre` contra o controle mede se a penalidade segura a forma. Os outros dois são os dois remédios para a defesa,
+cada um contra o `sempre`. O peso no gol sofrido nunca rodou, só estava nas baterias adiadas.
+
+**Onde o enxame acontece, antes de rodar.** Para escolher a fase, refiz a medição de 19/11 com o enxame separado pelo
+último time com a bola. Cada adversário jogou contra o r4 no cuju, determinístico e com o anticongelamento. Contra as
+nossas redes, foram 128 partidas com os lados trocados, e contra os outros, 64. As porcentagens são dos passos de cada
+fase.
+
+| adversário do r4 | enxame do r4, com a bola / sem | enxame do adversário, com a bola / sem |
+|---|---|---|
+| PassingMain_v2 | 12% / 12% | 11% / 14% |
+| Omega | 17% / 15% | 10% / 16% |
+| r4 contra ele mesmo | 19% / 21% | 19% / 21% |
+| bloco baixo | 18% / 25% | 42% / 30% |
+| atacante fixo | 23% / 30% | 44% / 35% |
+| r3 sem KL | 25% / 31% | 49% / 38% |
+| 1→4 s3 | 36% / 50% | 63% / 37% |
+| liga s1 | 27% / 36% | 78% / 60% |
+| defense_v3 | 30% / 33% | 73% / 63% |
+
+- **Os times de enxame se juntam mais com a bola.** A liga s1 tem 78% com a bola e 60% sem, o 1→4 63% e 37%. Com a bola,
+  ficam de 42 a 78%, e o professor e o Omega de 10 a 11%. É ali que eles mais se afastam dos times organizados.
+- **O r4 faz o contrário.** Junta um pouco mais sem a bola, de 21 a 50% contra os times de enxame, quando eles vêm
+  com todos para cima dele.
+- Por isso, o braço `ataque` mira o que separa o enxame do 2-2 e deixa livre a marcação que o r4 já faz. O `sempre` pega
+  também a defesa, onde os times de enxame ficam de 30 a 63%.
+
+**Conferido no Mac.** O `python -m treino.testes` passa inteiro, com o teste 5. A miniatura dos 4 braços na CPU, com
+`device=cpu wandb=false`, 16 mil passos e 4 partidas por avaliação, terminou em 3–5 min cada. As configs gravam
+`r_enxame`, `r_enxame_fase` e `r_gol_contra`, e o `avaliacao.csv` grava o enxame com e sem a bola contra cada adversário.
+A pasta da miniatura foi apagada.
+
+**Quando rodar.** As duas vagas da nossa conta estão com o b11, jobs 1864 e 1868. Pelo b10, cada braço leva ~80 min de
+treino e ~50 de avaliação com `--por-gpu 1`, então são ~9 h numa vaga ou ~4,5 h em duas. O código precisa estar no git
+para o lab puxar. No fim, o `fechamento.py` com o portão contra o r4 e os dois grupos de reservados.

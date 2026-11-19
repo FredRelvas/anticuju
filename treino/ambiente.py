@@ -22,6 +22,7 @@ import cuju
 from treino.features import obs_torch, VERSAO_POR_DIM
 from treino.espelho import espelhar_obs, ACAO_ESPELHO
 from treino.memoria import MemoriaLote, junta
+from treino.avaliacao import ESCALA_M, ENXAME_M     # a mesma régua do enxame da avaliação
 
 
 @dataclass
@@ -32,6 +33,10 @@ class ConfigRecompensa:
     posse: float = 0.0            # +w por passo com a bola no nosso time, -w no deles
     avanco: float = 0.0           # w * dx da bola (no nosso referencial) com posse nossa
     perda_bola: float = 0.0       # -w quando a posse passa de nós para eles
+    enxame: float = 0.0           # -w por passo para cada jogador de linha nosso além do 2º a < 10 m da bola (b12,
+                                  # 20/11): dois na bola não pagam nada; o 3º e o 4º pagam
+    enxame_fase: str = "sempre"   # "sempre", ou "ataque": só paga quando o último time com a bola foi o nosso, para
+                                  # não tirar ninguém da defesa
 
 
 @dataclass
@@ -158,6 +163,10 @@ class Ambiente:
         self.adv_deterministico = False
         self.adv_parado_max = 0         # anticongelamento do adversário determinístico (como no agent.py exportado)
         self._corrida = torch.zeros(E, dtype=torch.long, device=self.dev)   # passos seguidos com a bola imóvel
+        self._ultimo_dono = torch.full((E,), -1, dtype=torch.long, device=self.dev)   # último time com a bola
+        self._escala = torch.tensor(ESCALA_M, device=self.dev)
+        if rc.enxame_fase not in ("sempre", "ataque"):
+            raise ValueError(f"enxame_fase {rc.enxame_fase!r}: use 'sempre' ou 'ataque'")
         self.gols_pro = torch.zeros(E, device=self.dev)
         self.gols_contra = torch.zeros(E, device=self.dev)
         self.partidas = []              # (gols_pro, gols_contra, selfplay?) das partidas encerradas
@@ -190,6 +199,11 @@ class Ambiente:
         self._simple = simple          # buffers do cuju: valem até o próximo b.step (usados antes dele)
         self._raw_bola = raw["ball"][:, 0, :2].clone()
         self._raw_dono = raw["ball_owned_team"][:, 0].clone()
+        # o último time com a bola, como no treino/avaliacao.py: a bola sem dono não muda a fase
+        if reiniciar is not None:
+            self._ultimo_dono = torch.where(reiniciar, torch.full_like(self._ultimo_dono, -1), self._ultimo_dono)
+        dono = self._raw_dono.long()
+        self._ultimo_dono = torch.where(dono >= 0, dono, self._ultimo_dono)
         return self._obs_esq
 
     def reset(self):
@@ -297,6 +311,13 @@ class Ambiente:
             if rc.perda_bola:
                 perdeu = ((dono_antes == 0) & (dono == 1)).float() * vivo
                 r = r - rc.perda_bola * perdeu[:, None]
+        if rc.enxame:
+            nos = raw["left_team"][:, 0, 1:] * self._escala                 # só os de linha (0 = goleiro), em metros
+            perto = ((nos - (self._raw_bola * self._escala)[:, None]).norm(dim=-1) < ENXAME_M).sum(-1)
+            extra = (perto - 2).clamp(min=0).float() * vivo
+            if rc.enxame_fase == "ataque":
+                extra = extra * (self._ultimo_dono == 0).float()
+            r = r - rc.enxame * extra[:, None]
 
         self.gols_pro += (gol > 0).float()
         self.gols_contra += (gol < 0).float()

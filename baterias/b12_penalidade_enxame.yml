@@ -1,0 +1,96 @@
+bateria: b12_penalidade_enxame
+descricao: >
+  Penalidade de enxame no lugar da âncora (20/11, ideia do Fred). Quatro vezes, tirar o KL para o PassingMain_v2 desfez
+  o 2-2 e piorou o time: rodada 3, os dois b9 e os dois braços do b10. O que entra no lugar é a especialização no lote,
+  em geral mais junto da bola: 34-44% dos passos com 3 ou mais na bola, contra 19% do r4 e 13% do professor e do Omega
+  (enxame_adversarios_1911.csv). E o enxame é a resposta mais fácil contra o enxame, enquanto os times organizados e
+  fortes vencem os de enxame: o r4 faz 20-0 contra a liga s1 e o 1→4 na arena (tabela 8).
+  A pergunta: uma penalidade para o 3º e o 4º jogador perto da bola segura a forma sem o professor, e o time sem KL fica
+  mais forte do que sem ela? Se segurar e não piorar, a âncora vale em boa parte por impedir o enxame, e a penalidade é
+  um jeito de soltar o estilo do professor sem cair no enxame.
+  O medo do Fred, a defesa: com a penalidade sempre, o 3º jogador pode deixar de ajudar a defender. Dois remédios, cada
+  um num braço: pagar a penalidade só com a bola nossa (enxame_fase ataque), ou manter a penalidade sempre e dobrar o peso
+  do gol sofrido.
+  Todos partem do r4, com 100M passos, sem KL e com o lote do b9_livre, com a mesma seed. Peso 0,001 por jogador a mais
+  por passo: com ele, o r4 pagaria ~0,6 gol por partida e a liga s1 ~2,5. Medir nas avaliações a cada 10M o enxame, com
+  e sem a bola, a distância entre companheiros, as ações iguais às do professor, e os gols sofridos contra cada um. No
+  fim, o portão do fechamento contra o r4, os reservados e os reservados de estilo. 1 seed por braço: o efeito que se
+  procura é do tamanho do que separou os braços do b10, que foi grande. No lab, ~80 min de treino e ~50 de avaliação
+  por braço, com --por-gpu 1.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b12_controle
+    hipotese: >
+      O controle, sem penalidade: o lote do b9_livre por 100M a partir do r4, sem KL. Repete a saída do 2-2 dos outros
+      quatro runs sem KL, com o mesmo cronograma de 100M dos braços com penalidade?
+    requer: &requer_b12
+      [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+       relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+       relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+       runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+       relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+       teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_b12
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.0
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                   relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      ckpt_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+  - nome: b12_enxame_sempre
+    hipotese: >
+      Penalidade 0,001 por jogador além do 2º a menos de 10 m da bola, em todo passo. O time fica abaixo de 25% de enxame
+      e acima de 20 m entre companheiros em 100M, e perde menos do r4 que o controle? E sofre mais gols, porque o 3º
+      deixa de defender?
+    requer: *requer_b12
+    set:
+      <<: *receita_b12
+      r_enxame: 0.001
+      r_enxame_fase: sempre
+  - nome: b12_enxame_ataque
+    hipotese: >
+      A mesma penalidade, só quando o último time com a bola foi o nosso: a defesa fica livre. Segura a forma no ataque
+      como o b12_enxame_sempre, sem sofrer mais gols que o controle?
+    requer: *requer_b12
+    set:
+      <<: *receita_b12
+      r_enxame: 0.001
+      r_enxame_fase: ataque
+  - nome: b12_enxame_gol_contra
+    hipotese: >
+      A penalidade em todo passo, com o gol sofrido valendo 2 em vez de 1. O peso do gol sofrido devolve a defesa que a
+      penalidade tira, sem desfazer a forma?
+    requer: *requer_b12
+    set:
+      <<: *receita_b12
+      r_enxame: 0.001
+      r_enxame_fase: sempre
+      r_gol_contra: 2.0
