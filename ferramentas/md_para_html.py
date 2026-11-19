@@ -5,6 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent   # raiz do repo
 # uso: python3 ferramentas/md_para_html.py relatorio/RELATORIO.md [--colunas 2]
 # Com --colunas 2, tudo depois do primeiro '## ' vai em coluna dupla (o título e o resumo ficam na largura toda), e
 # as tabelas com 6 colunas ou mais e as linhas com 2+ figuras ocupam a largura toda; uma figura sozinha fica na coluna.
+# Um parágrafo que começa com '[n] ' é uma referência bibliográfica: sai em letra menor, alinhado à esquerda.
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else 'relatorio.md'
 COLUNAS = int(sys.argv[sys.argv.index('--colunas') + 1]) if '--colunas' in sys.argv else 1
@@ -73,7 +74,8 @@ for b in blocks:
         cells = ''.join(f'<figure><img src="{s}" alt="{html.escape(a)}"></figure>' for a, s in imgs)
         out.append(f'<div class="figs cols{n}">{cells}</div>')
     else:
-        out.append(f'<p>{inline(" ".join(l.strip() for l in b.split(chr(10))))}</p>')
+        ref = ' class="ref"' if re.match(r'^\[\d+\] ', b) else ''
+        out.append(f'<p{ref}>{inline(" ".join(l.strip() for l in b.split(chr(10))))}</p>')
 
 CSS = """
 @page { size: A4; margin: 14mm 15mm 12mm 15mm; }
@@ -84,6 +86,7 @@ h3 { font-size: 10pt; margin: 7pt 0 3pt; break-after: avoid; }
 h2 { font-size: 11.5pt; margin: 10pt 0 4pt; padding-top: 5pt;
      border-top: 1px solid #d8d7d3; break-after: avoid; }
 p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+p.ref { font-size: 8.2pt; line-height: 1.3; margin: 0 0 2.5pt; text-align: left; }
 code { font: 9.3pt/1 "SF Mono", Menlo, Consolas, monospace; background:#f2f1ee;
        padding: .5pt 2.5pt; border-radius: 2px; }
 a { color:#1c5cab; text-decoration: none; word-break: break-all; }

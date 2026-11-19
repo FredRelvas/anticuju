@@ -1,0 +1,54 @@
+bateria: b11_longo
+descricao: >
+  Treino longo com âncora e γ = 0,997 (19/11, pedido do Fred: na reta final, deixar a placa ocupada com o que tem mais
+  chance de dar resultado). Duas pistas da conta do Daniel (DIARIO, 19/11). Primeira: o controle longo com KL 0,02,
+  b9_livre_r5_longo, 1,5B a partir do r4, sobe contra o r4 pelo treino inteiro, de -0,4 nos primeiros 50M para ~+1,0
+  em 1,47B, e sobe também contra o PassingMain_v2 e o Omega. Segunda: na rodada 5, de 100M, a única variação que passou
+  no portão foi γ = 0,997, com +0,21 [+0,02, +0,40] contra o r4. Este braço é o b9_livre_r5_longo, mesma seed, mesmo
+  lote, mesmo pool e mesmo KL, só com γ = 0,997 no lugar de 0,993. Compara direto com ele; se os dois sinais se somam,
+  sai um candidato a my_team. Roda na conta do Fred, com o fechamento no fim da fila.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b11_longo_gamma997
+    hipotese: >
+      1,5B passos a partir do r4 com KL 0,02 para o PassingMain_v2 e γ = 0,997: o horizonte maior soma ao treino longo
+      com âncora e termina acima do b9_livre_r5_longo, que é o mesmo treino com γ = 0,993?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+      relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+      relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+      relatorio/dados/b3_selfplay/campeao_liga_s1.pt, teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz,
+      runs/b9_livre/b9_livre/final.pt, runs/b9_livre/b9_livre_organizado/final.pt]
+    set:
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 1500000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.02
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3, teams/grf_PassingMain_v1,
+        teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_3-1_LongPass,
+        teams/grf_3-1_formation, teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt,
+        relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt, relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+        relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt,
+        relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, runs/b9_livre/b9_livre/final.pt,
+        runs/b9_livre/b9_livre_organizado/final.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 200
+      ckpt_cada: 200
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+        relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+      gamma: 0.997

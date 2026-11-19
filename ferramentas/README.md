@@ -45,6 +45,14 @@ config usam o mesmo matiz, com a linha cheia para a seed 1 e tracejada para a se
 
 ## 2. Markdown → PDF
 
+O relatório final sai com um comando só, em coluna dupla, que também diz quantas páginas deu:
+
+```bash
+bash ferramentas/gerar_relatorio.sh        # relatorio/RELATORIO.md -> relatorio/RELATORIO.pdf
+```
+
+Por baixo, são os dois passos abaixo. Um parágrafo que começa com `[n] ` sai como referência, em letra menor.
+
 ```bash
 python3 ferramentas/md_para_html.py relatorio/relatorio.md
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \

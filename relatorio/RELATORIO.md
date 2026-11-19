@@ -1,164 +1,208 @@
 # anticuju: um time de 5 contra 5 no Google Research Football
 
-**Equipe:** (nomes a definir) · **Disciplina:** Aprendizado por Reforço, prof. Bruno BSM · novembro de 2026
+**Equipe:** Daniel Rios Borges, Davi de Souza Andrade, Frederico Barbosa Relvas e Marcos Vinicius Moreira dos Anjos ·
+**Disciplina:** Aprendizado por Reforço, profs. Bruno Brandão e Telma Woerle · novembro de 2026
 
-> RASCUNHO (15/11). Os números vêm do `experimentos/DIARIO.md` e de `relatorio/dados/`; as figuras, de
-> `ferramentas/figuras_relatorio.py`. Falta a tabela 6 (arena). Saldo = gols pró − gols contra, por partida. "cuju" é o simulador em lote em que
-> treinamos (o motor do GRF, bit a bit); "arena" é o GRF original com o verificador do professor, o motor do torneio.
-
-**Resumo.** Treinamos os 4 jogadores de linha com PPO num simulador em lote (cuju), a ~22 mil passos/s numa RTX 4090.
-O PPO padrão não passou do agente scriptado do professor nem com 200M passos. O que funcionou foi trocar de onde o time
-aprende: imitar o template, depois destilar uma política pública do GRF MARL (PassingMain_v2) e refinar com PPO e uma
-âncora de KL para ela, numa liga com portão estatístico. O agente final vence o anterior por +0,40 [+0,19, +0,60] e o
-time de outra equipe que nos vencia (Omega Student) por +1,50 gols por partida. Um perfil de estilo mostra por quê: sem
-a âncora, o PPO desmonta a estrutura que veio da destilação e volta a um "enxame" que só ganha de times fracos.
+> RASCUNHO de 17/11. Os números vêm do `experimentos/DIARIO.md` e de `relatorio/dados/`; as figuras, de
+> `ferramentas/figuras_relatorio.py`. Falta a tabela 8, da arena, e o nome do time. Saldo = gols pró − gols contra, por
+> partida. Os nomes em `código` são os runs.
 
 ## 1. Modelagem do MDP
 
-**Estado.** A observação de cada jogador (`obs_v2`, 141 floats) é o `simple115v2` (115) mais:
-- **as ações persistentes** (`sticky_actions`, 10): direção, sprint e drible ficam ligados até serem soltos, e `idle`
-  não para o jogador. Sem elas, a política não sabe o que está apertado;
-- **o relógio** (passos restantes / 3001) e **o placar** (tanh(saldo/2)): sem o relógio, o crítico não prevê o fim da
-  partida;
-- **14 features egocêntricas** do jogador controlado: posição, velocidade, bola, gol e adversário mais próximo
-  relativos a ele, e "eu tenho a bola". No `simple115v2`, a própria posição só sai do produto do one-hot do ativo pelas
-  posições, que uma MLP aprende mal. Evidência: imitar o template sobe de 85% para 93% de acerto com elas (seção 3).
+Começamos pelo MDP que o Google Research Football [1] oferece no cenário do torneio. O professor também forneceu o
+template, um agente scripted que corre para a bola e chuta. Ele foi a primeira referência a vencer e o primeiro time
+que imitamos. Cada mudança a partir daí veio de um comportamento que observamos, e as modelagens que comparamos
+aparecem junto de cada item, com o nome do run.
 
-A normalização da observação é uma média corrente guardada como buffer da rede, para ir junto na submissão.
+**Estados.** O GRF oferece a observação `simple115v2`, com 115 floats por jogador controlado. Ela não traz as ações
+persistentes, o relógio nem o placar, e acrescentamos os três. As 10 ações persistentes são as 8 direções, o sprint e
+o drible, que no GRF ficam ligados até serem soltos por uma ação própria. Elas mudam o efeito das outras ações. A ação
+`idle` não para o jogador, que segue na direção ligada, e o passe e o chute saem nessa direção. Sem ver o que estava
+ligado, a rede não tinha como saber se o jogador ia parar nem para onde ia o chute. Os passos restantes, divididos por
+3001 para ficar entre 0 e 1, deixam o crítico prever quanto falta de partida, o que permite tratar o fim como
+terminal. O saldo deixa a política jogar diferente ganhando ou perdendo. Ele entra como a tangente hiperbólica de
+metade do saldo, que fica entre −1 e 1, separa bem 0, 1 e 2 gols de diferença e satura perto de ±1 numa goleada, em
+vez de crescer sem limite.
 
-**Ações.** As 19 ações discretas do GRF, por jogador (0 a 18; a 19, `builtin_ai`, não é aceita pela arena).
+Ainda faltava a posição do próprio jogador. No `simple115v2`, os nossos jogadores recebem a mesma observação do time,
+com as posições dos cinco em ordem fixa, e ela só muda no one-hot que diz qual deles é o controlado. Para saber onde
+está, a rede precisa cruzar esse one-hot com as posições, uma multiplicação que uma MLP aprende mal. Acrescentamos
+então 14 features egocêntricas, medidas a partir do jogador controlado, com a posição e a velocidade dele, a posição
+da bola, do gol adversário e do adversário mais próximo em relação a ele, as distâncias até os três e se ele tem a
+bola. Com elas, uma rede treinada para imitar o template, que só olha para a posição do jogador, a bola e quem tem a
+posse, passou de 85% para 93% de acerto nas ações dele. Essa observação, a `obs_v2`, com 141 floats, é a do agente
+final.
 
-**Quantos jogadores.** Os 4 de linha, com uma rede compartilhada: cada slot de controle recebe a própria observação. O
-goleiro é sempre da IA. Com 1 jogador o PPO aprende a chutar mais cedo, mas os outros 3 ficam com a IA 0,05, que quase
-não faz gol (seção 3.1). Partindo da mesma rede, controlar os 4 (1→4) vence controlar 1 (1→1) por +2,32 no cuju e
-+3,80 na arena.
+**Ações.** Ficamos com as 19 ações discretas do jogo, de 0 a 18, sem mudar o conjunto, e cada jogador controlado
+escolhe uma a cada passo, que dura 100 ms de jogo. São `idle`, 8 direções, três tipos de passe, chute, carrinho,
+sprint, drible e as três ações que soltam a direção, o sprint e o drible.
 
-**Recompensa.** `scoring,checkpoints`: ±1 por gol e +0,1 por zona alcançada com a bola, cada zona uma vez por partida.
-Testamos um shaping de posse (`b1_shaping`): mudou o comportamento, não o saldo, e saiu. A âncora para o professor
-(seção 2) é um termo da loss, não da recompensa.
+**Recompensa.** Ficamos com a recompensa padrão do GRF, `scoring,checkpoints`. Ela dá ±1 por gol e marca 10 faixas de
+distância até o gol adversário, do meio-campo até perto do gol. O jogador que leva a bola além de cada faixa ganha
++0,1 uma única vez na partida, e um gol paga as faixas que faltavam. Os primeiros ataques que chegam perto do gol
+recolhem todas, e no resto dos 3000 passos o sinal é só o placar. Com 4 jogadores, a IA ficava com a bola parada no pé
+32% do tempo sem que nenhum dos nossos fosse buscá-la. Testamos então no `b1_shaping` um shaping denso, que paga a
+posse a cada passo e o avanço da bola com posse e pune a perda da bola. A bola parada caiu para 2% e a nossa posse
+subiu de 23% para 42%, mas o saldo contra a IA e na arena ficou igual ao do `b1_ref`, a mesma configuração sem
+shaping. Controlando 1 jogador, a bola parada já quase não acontecia, 1,4% do tempo, e o shaping saiu.
 
-**Fim do episódio e desconto.** A partida tem 3000 passos e um gol não a encerra. Tratamos o fim como terminal de um
-MDP com o tempo no estado (o relógio está na observação; Pardo et al., 2018). γ = 0,993, um horizonte efetivo de
-~140 passos (14 s de jogo); λ = 0,95.
+**Fim de episódio.** A partida tem 3000 passos, ou 5 minutos de jogo, e um gol não a encerra, então todo episódio
+acaba pelo relógio. Com o relógio na observação, tratamos esse fim como terminal de um MDP com o tempo no estado, como
+em Pardo et al. [2]. O `b1_bootstrap`, que tratou o fim como truncamento, com bootstrap pelo valor da última
+observação, ficou em +0,38 contra a IA, ante +0,98 do `b1_ref`, uma diferença dentro do ruído de uma seed, e o fim
+continuou terminal.
 
-**Adversários.** Cada lote de 4.096 partidas mistura adversários: a IA do jogo, o template, 9 políticas do GRF MARL,
-o Omega Student (outra equipe, com permissão), cópias da própria rede e gerações anteriores (seção 2). Metade das
-partidas é espelhada de cima para baixo (seção 3.2).
+**Fator de desconto.** Começamos com γ = 0,993, um horizonte efetivo de ~140 passos, ou 14 s de jogo, e λ = 0,95. Com
+γ = 0,997, um horizonte de 33 s, o `b1_gamma997` venceu a IA por mais, mas perdeu do template do mesmo jeito, como
+mostra a tabela 3, e o desconto ficou em 0,993.
+
+**Jogadores controlados.** A arena permite controlar de 1 a 4 jogadores de linha, e o goleiro é sempre da IA do jogo.
+Quantos controlar foi a decisão mais demorada. Com 1 jogador, o PPO aprendeu a chutar aos ~20M passos, chegou a 52
+chutes por partida e venceu a IA por mais que com 4, mas os outros 3 ficavam com a IA a 0,05, que quase não faz gol, e
+isso limitava o time. Com 4, o PPO quase não chutava. Uma explicação compatível com os dados é que três em cada quatro
+amostras vêm de jogadores sem a bola, e o crédito de um gol se dilui entre os 4. A saída foi começar com 1 e passar
+para os 4, o que chamamos de 1→4. Partindo da mesma rede, o 1→4 venceu o time que continuou com 1 por +2,32 no cuju e
++2,85 na arena. O agente final controla os 4 de linha com uma rede compartilhada, e cada um recebe a própria
+observação.
 
 ## 2. Pipeline de treino do agente final
 
-O agente final é o fim de uma linhagem de 6 fases, todas na RTX 4090 do LAB150, com o mesmo PPO (tabela 2). Cada fase
-parte do fim da anterior.
+Treinamos no cuju [3], o mesmo motor do Google Research Football rodando em lote, bit a bit igual ao original, a cerca
+de 22 mil passos por segundo numa RTX 4090 do LAB150. As decisões finais passam pela arena, o GRF original com o
+verificador do professor, onde o torneio é jogado. O agente final é o fim de uma linhagem de 6 fases, todas com o
+mesmo PPO [4] e os hiperparâmetros da tabela 2. A fase 1 parte de uma rede nova, e cada fase seguinte parte do fim da
+anterior. A rodada 3 da liga, sem KL, não passou no portão, então a rodada 4 parte da 2, como conta a seção 3.4.
 
-**Tabela 1.** As fases do agente final. Lote: GRF = os 9 do GRF MARL (+ Omega a partir da liga); SP = self-play
-(cópias recentes e o pool fixo de gerações anteriores); T = template; IA = a IA do jogo a 0,05.
+**Tabela 1.** As fases do agente final. No lote, GRF são os 9 do GRF MARL, mais o Omega a partir da liga; SP é
+self-play, contra cópias recentes e o pool fixo de gerações anteriores; T é o template; IA é a IA do jogo a 0,05.
 
-| fase | o que muda | passos | treino (GPU) | lote | o que decidiu a passagem |
+| fase e run | o que muda e por quê | passos | treino na GPU | lote | o que decidiu a passagem |
 |---|---|---|---|---|---|
-| 1. destilação | DAgger do PassingMain_v2: ações do professor misturadas no rollout (50% → 0 na 1ª metade) e loss de imitação | 50M | 36 min | 50% GRF, 50% IA (0,05, 0,6, 1,0) | 1º de 27 no torneio do GRF MARL na arena; vence a liga 19-1-0 |
-| 2. PPO + KL fixo | PPO com KL 0,2 para o professor, fixo | 100M | 73 min | 50% GRF, 30% SP, 10% T, 10% IA | 1º de 37 no GRF MARL, sem derrota contra os 9; com o KL caindo a zero, os alunos caem |
-| 3. geração 2 | pool com 4 redes fixas: o campeão, a outra seed, o aluno do GKBug com KL e o exploiter do campeão | 100M | 75 min | idem | +0,75 contra o campeão na arena |
-| 4. liga, rodada 1 | Omega no lote; KL 0,1 | 100M | 75 min | 40% GRF+Ω, 45% SP, 10% T, 5% IA | torneio no cuju: +0,66 contra o campeão; arena 12-5-3 |
-| 5. liga, rodada 2 | defense_v3 e Omega com peso 3; KL 0,05 | 100M | 79 min | idem | portão: +0,25 [+0,06, +0,43] |
-| 6. liga, rodada 4 | KL 0,02; o melhor exploiter no pool | 100M | 78 min | idem | portão: +0,40 [+0,19, +0,60] |
+| 1. destilação, `b4_dest_passe_s2` | DAgger do PassingMain_v2, porque os 9 do GRF MARL venciam os nossos por 0,5 a 8,5 gols | 50M | 36 min | 50% GRF, 50% IA a 0,05, 0,6 e 1,0 | as duas seeds ficam em 1º e 2º de 31 no torneio do GRF MARL na arena |
+| 2. PPO + KL fixo, `b4b_kl_fixo_s2` | PPO com KL 0,2 para o professor, fixo | 100M | 73 min | 50% GRF, 30% SP, 10% T, 10% IA | 1º de 37 no GRF MARL, sem derrota contra os 9; com o KL caindo a zero, os alunos caem |
+| 3. geração 2, `b4c_geracao2` | pool fixo com o campeão, a outra seed, o aluno do GKBug com KL e o exploiter do campeão | 100M | 75 min | idem | +0,75 contra o campeão na arena |
+| 4. liga, rodada 1, `b8_principal_r1` | Omega no lote, porque vencia o campeão por +0,66; KL 0,1 | 100M | 75 min | 40% GRF+Ω, 45% SP, 10% T, 5% IA | +0,66 contra o campeão no torneio do cuju e 12-5-3 na arena |
+| 5. liga, rodada 2, `b8_principal_r2` | defense_v3 e Omega com peso 3, os dois piores resultados da rodada 1, +0,06 e +0,45; KL 0,05 | 100M | 79 min | idem | +0,25 [+0,06, +0,43] no portão |
+| 6. liga, rodada 4, `b8_principal_r4` | KL 0,02; no pool, o melhor exploiter, que empata com o campeão | 100M | 78 min | idem | +0,40 [+0,19, +0,60] no portão |
 
-No total: 550M passos e 6,9 h de GPU de treino (as avaliações durante o treino somam mais ~5 h, na CPU).
+No total, foram 550M passos e 6,9 h de GPU de treino; as avaliações durante o treino somam mais ~5 h, na CPU.
 
-**O portão** (fases 5 e 6). Um candidato só substitui o campeão se vencê-lo no confronto direto com IC 95% acima de
+**Professor, âncora e adversários.** Os 9 do GRF MARL, com o professor PassingMain_v2 entre eles, são as políticas
+públicas 5 contra 5 do repositório GRF_MARL [5], convertidas para rodar em lote. O Omega Student é o aluno de outra
+equipe da turma, usado com permissão. Na fase 1, de DAgger [6], a loss é KL(π_prof ‖ π) nos estados que o aluno
+visita, mais a do crítico; no começo, metade das partidas joga a ação do professor, e essa fração cai a zero na
+primeira metade da fase. Da fase 2 em diante, a loss do PPO ganha β·KL(π_prof ‖ π), nos mesmos estados do rollout. No
+self-play da liga, a cada update o adversário é, com 60% de chance, uma rede do pool fixo jogando como no torneio;
+senão, é um snapshot próprio, o mais recente com 30% de chance ou um dos 20 últimos, guardados a cada 20 updates.
+
+**O portão.** Nas fases 5 e 6, um candidato só substitui o campeão se vencê-lo no confronto direto com IC 95% acima de
 zero e não piorar com significância contra os 9 do GRF MARL, o Omega, o template e três redes reservadas, que nunca
-entram no treino (para medir vício). São 128 partidas contra cada externo e 256 entre candidatos, no cuju.
+entram no treino e servem para medir vício. São 128 partidas contra cada externo e 256 entre candidatos, no cuju.
 
-**Tabela 2.** Hiperparâmetros (iguais em todas as fases, menos o KL e o lr da destilação, 1e-3).
+**Tabela 2.** Hiperparâmetros, iguais em todas as fases, menos o KL e o lr da destilação, de 1e-3.
 
 | | |
 |---|---|
-| ambientes × passos por rollout | 4.096 × 64 (262.144 amostras por update) |
+| ambientes × passos por rollout | 4.096 × 64, ou 262.144 amostras por update |
 | épocas × minibatches | 4 × 64 |
-| clip (política e valor) | 0,2 |
+| clip da política e do valor | 0,2 |
 | lr | 3e-4 → 3e-5, linear |
 | coeficiente de entropia | 0,005 |
 | γ, λ | 0,993, 0,95 |
 | rede | ator e crítico separados, MLP 2 × 256, tanh |
-| KL para o professor (β) | 0,2 → 0,1 → 0,05 → 0,02 (fases 2 a 6) |
+| observação | normalizada por média e variância correntes, guardadas na rede para ir junto na submissão |
+| KL para o professor, β | 0,2 → 0,1 → 0,05 → 0,02, nas fases 2 a 6 |
 
-**A submissão.** O `agent.py` é a rede em numpy, determinística (a ação mais provável), com a mesma conversão de
-observação do treino (testada bit a bit). Com a bola parada há 3 s, joga como o template, que vai na bola: sem isso,
-a política determinística repetia "pare" até o fim da partida (seção 3.1). Cada exportação reproduz 800/800 ações do
-probe e passa no `arena.check` (0,14 ms por `act()`).
+**A submissão.** O `agent.py` é a rede em numpy, determinística, sempre com a ação mais provável, e com a mesma
+conversão de observação do treino, testada bit a bit. Com a bola parada há 3 s, joga como o template, que vai na bola.
+Sem isso, a política determinística repetia "pare" até o fim da partida, como conta a seção 3.1. Cada exportação
+reproduz 800 de 800 ações do probe e passa no `arena.check`, com 0,14 ms por chamada de `act`.
 
 ## 3. Experimentos e resultados
 
-A pergunta-guia: por que não simplesmente um PPO padrão?
+O enunciado resume esta seção numa pergunta, por que não simplesmente usar um PPO padrão?
 
 ![Saldo de cada campeão contra três adversários](figuras/rel_fig1_saldo.png)
 
 **Figura 1.** Os times que imitam o template ganham dele e perdem do Omega e do PassingMain_v2; da destilação em
-diante, o saldo contra os três sobe junto até o r4. Saldo por partida em 64 partidas no cuju (determinísticas), com IC
-95%; vazada, a rodada 3 (sem KL), que não passou no portão (`relatorio/dados/perfil_estilo/perfil_1311.csv`).
+diante, o saldo contra os três sobe junto até o r4. Saldo por partida em 64 partidas determinísticas no cuju, com IC
+95%. O ponto vazado é a rodada 3, sem KL, que não passou no portão. Os dados estão em `perfil_estilo/perfil_1311.csv`.
 
 ### 3.1 O PPO padrão
 
-Com 4 jogadores e 100M passos, o PPO quase não chuta. Com 1 jogador, faz 52 chutes por partida e +6,8 contra a IA,
-e empata com o template na arena (−0,2 ± 0,5 em 46 partidas). Com 200M passos (`b1c`), nenhuma das três variantes
-(1→1, 1→4, 4→4) passa do template na arena: o 4→4, o melhor, perde dele por −3,25. Outros achados desta fase:
-- **minibatches:** com 4, o KL por update ficava em 0,001 e a política não saía do aleatório; com 64, o PPO aprende;
-- **inicialização:** o PPO do zero estaciona em −0,5 contra a IA; começando de uma imitação, chega a +1,00 no cuju;
-- **congelamento:** a política determinística, com a bola parada no pé do adversário, repetia "pare" até o fim;
-  sortear resolve, mas sofre mais gols contra o template (−0,80 contra −0,12), daí o anticongelamento.
+Com 4 jogadores e 100M passos, o PPO quase não chuta, de 0 a 1,6 vezes por partida, ou 25 com γ = 0,997, e perde do
+template por ~4 gols na arena, como mostra a tabela 3. Com 1 jogador, chuta 52 vezes por partida, faz +5,75 contra a
+IA e quase empata com o template, −0,2 ± 0,5 em 46 partidas. Com 200M passos, na `b1c`, nenhuma variante passa do
+template, e o 4→4, o melhor no rating, perde dele por −3,25.
+
+**Tabela 3.** O PPO padrão na arena, no torneio da `b1c`, com 20 partidas por par. Rating Bradley–Terry na escala Elo,
+com IC 95%; saldo por partida.
+
+| agente e run | passos | rating | × template | × IA 0,05 |
+|---|---|---|---|---|
+| template, a referência | — | 1405 [1345, 1491] | — | +1,95 |
+| 4 jogadores, `b1c_4para4` | 200M | 1194 [1144, 1245] | −3,25 | +1,65 |
+| 1 → 4 jogadores, `b1c_1para4` | 200M | 1102 [1048, 1157] | −2,45 | +12,05 |
+| 1 jogador, `b1_agentes1` | 100M | 1088 [1025, 1143] | −0,55 | +5,75 |
+| 4 jogadores, `b1_ref` | 100M | 1076 [1036, 1134] | −4,20 | +1,15 |
+| γ = 0,997, `b1_gamma997` | 100M | 1050 [997, 1097] | −3,90 | +2,35 |
+| IA 0,05, `builtin` | — | 798 [742, 850] | −1,95 | — |
+
+Três achados desta fase valeram para o resto do projeto. No `A0`, com 4 minibatches por época, o KL por update ficava
+em 0,001 e a política não saía do aleatório; com 64, o PPO aprende. O PPO do zero, `cpu_A_ppo_zero`, estacionou em
+−0,5 contra a IA, e o `cpu_B_ppo_bc`, que começou de uma imitação da IA, chegou a +1,00 no cuju, o que mostrou que a
+inicialização importa. E a política determinística, com a bola parada no pé do adversário, repetia "pare" até o fim da
+partida. Sortear da rede resolvia, mas sofria mais gols contra o template, −0,80 contra −0,12, e daí veio o
+anticongelamento da submissão.
 
 ### 3.2 Imitar o template, e o enxame
 
-Imitar o template (BC) e depois fazer PPO (receita v2) dá o primeiro time melhor que ele: +2,6 a +3,0 por partida na
-arena (3 seeds, 60 partidas cada). O PPO do zero com a mesma observação fica em +0,28: o ganho é da imitação. Controlar
-os 4 a partir daí (1→4) soma +3,80 contra a receita v2. Dois problemas apareceram:
-- **um flanco só:** o 1→4 atacava 97% pelo lado de baixo, onde a IA deixa um defensor; espelhado, cai de +5,39 para
-  −0,59 contra a IA 1,0. Espelhar metade das partidas no treino corrige isso;
-- **a liga vira enxame:** 100M de self-play em liga vence todos os nossos por ~8 gols, mas os 9 do GRF MARL vencem a
-  liga (−1,9 a −2,6 por partida).
+Imitar o template por behavior cloning e depois fazer PPO, a receita v2, dá o primeiro time melhor que ele, com +2,6 a
++3,0 por partida na arena, em 3 seeds com 60 partidas cada, nos runs `b2_tpl_ppo1_v2_s1`, `b2b_ppo_v2_s2` e
+`b2b_ppo_v2_s3`. O PPO do zero com a mesma observação fica em +0,28, então o ganho é da imitação. Controlar os 4 a
+partir daí, no `b2b_v2_1para4`, soma +3,80 contra a receita v2, e as 5 seeds fazem de +2,9 a +5,0 contra o template.
+Dois problemas apareceram. O 1→4 atacava 97% das vezes pelo lado de baixo, onde a IA deixa um só defensor, e com o
+campo espelhado o saldo contra a IA 1,0 caía de +5,39 para −0,59. Espelhar metade das partidas no treino, no
+`b3c_espelho`, corrigiu isso. Depois, 100M de self-play em liga, no `b3_liga_s1`, deram um time que vence todos os
+nossos por ~8 gols, mas perde dos 9 do GRF MARL por 1,9 a 2,6 gols por partida. É o enxame da seção 3.3.
 
-### 3.3 Destilar uma política pública: uma estrutura que o PPO não acha
+### 3.3 Destilar a estrutura que o PPO não acha
 
-Destilar o PassingMain_v2 (DAgger, 50M) leva o time ao 1º lugar entre 27 no torneio do GRF MARL. O PPO depois disso
-só melhora com o KL para o professor fixo (0,2): com o KL caindo a zero, os dois alunos caem no torneio (1150 e 1053,
-contra 1344).
+Diferente da imitação do template, que copia uma ação por estado num dataset gravado antes, a destilação usa a
+distribuição inteira do professor, nos estados que o próprio aluno visita. Destilar o PassingMain_v2 com DAgger por
+50M passos, no espírito da destilação de políticas de Rusu et al. [7], põe as duas seeds em 1º e 2º entre 31 times no
+torneio do GRF MARL na arena. O PPO depois disso só melhora com o KL para o professor fixo em 0,2. Com o KL caindo a
+zero, os dois alunos caem no torneio, para 1150 e 1053, contra 1344.
 
-O perfil de estilo explica o salto (figura 2 e tabela 3). A nossa linhagem própria joga em **enxame**: 2 a 3 dos 4 jogadores
-perto da bola, 7–9 m entre companheiros, quase nenhum passe; massacra o template e a IA, que também correm para a
-bola, e toma 5–6 gols por partida do Omega. O professor trouxe um **2-2 espaçado**: dois na frente, dois atrás, 26 m
-entre companheiros, 30–40 passes por partida.
+O perfil de estilo explica o salto, na figura 2 e na tabela 4. A nossa linhagem própria joga em enxame, com 2 a 3 dos
+4 jogadores perto da bola, 7–9 m entre companheiros e quase nenhum passe. Ela massacra o template e a IA, que também
+correm para a bola, e toma 5–6 gols por partida do Omega. O professor trouxe um 2-2 espaçado, com dois na frente e
+dois atrás, 26 m entre companheiros e 30–40 passes por partida.
 
 ![Espaçamento do time e saldo contra o Omega](figuras/rel_fig2_estilo.png)
 
-**Figura 2.** O enxame (companheiros a 7–9 m) perde do Omega por 4 a 6 gols; todos os times com companheiros a 15 m
-ou mais ficam perto do empate ou acima. Sem KL, os times saem do 2-2 (26 m) para o meio do caminho (15–17 m). Eixo x:
-média nos jogos contra os três adversários da figura 1; o v2 controla 1 jogador, e os outros 3 são da IA. 64 partidas
-por ponto, IC 95% (`perfil_1311.csv`, `perfil_1511.csv`).
+**Figura 2.** O enxame, com companheiros a 7–9 m, perde do Omega por 4 a 6 gols; todos os times com companheiros a 15
+m ou mais ficam perto do empate ou acima. Sem KL, os times saem do 2-2, a 26 m, para o meio do caminho, a 15–17 m. O
+eixo x é a média nos jogos contra os três adversários da figura 1; o v2 controla 1 jogador, e os outros 3 são da IA.
+64 partidas por ponto, IC 95%. Os dados estão em `perfil_1311.csv` e `perfil_1511.csv`.
 
-**Tabela 3.** Três famílias de estilo (64 partidas contra o template, o Omega e o PassingMain_v2).
+**Tabela 4.** Três famílias de estilo, em 64 partidas contra o template, o Omega e o PassingMain_v2.
 
-| família | jogadores perto da bola (de 4) | distância entre companheiros | passes | × template | × Omega |
+| família | jogadores perto da bola, de 4 | distância entre companheiros | passes | × template | × Omega |
 |---|---|---|---|---|---|
-| enxame (1→4, liga) | 1,9–2,7 | 7–9 m | 0–6 | +4,8 a +9,7 | −5,6 a −4,5 |
-| 2-2 (destilação → M2) | 1,4–1,5 | 26 m | 31–40 | +2,6 a +6,0 | −1,6 a +0,8 |
-| agente final (r4) | 1,6 | 24 m | 27 | +8,2 | +1,1 |
+| enxame, do 1→4 e da liga | 1,9–2,7 | 7–9 m | 0–6 | +4,8 a +9,7 | −5,6 a −4,5 |
+| 2-2, da destilação à rodada 2 | 1,4–1,5 | 26 m | 31–40 | +2,6 a +6,0 | −1,6 a +0,8 |
+| agente final, r4 | 1,6 | 24 m | 27 | +8,2 | +1,1 |
 
-### 3.4 A âncora: quanto KL
+### 3.4 Quanto KL na âncora
 
-Na liga, cada rodada parte do campeão e reduz o KL (tabela 4). Até 0,02, o time melhora a cada rodada e o estilo fica
-onde estava (figura 3a); com 0, larga o estilo (42% → 16% de ações iguais às do professor), se aproxima do enxame
-(figura 2) e piora contra tudo, menos o template.
+Na liga, cada rodada parte do campeão e reduz o KL, como mostra a tabela 5. Até 0,02, o time melhora a cada rodada e
+o estilo fica onde estava, como no alto da figura 3; com 0, larga o estilo, de 42% para 16% de ações iguais às do
+professor, se aproxima do enxame da figura 2 e piora contra tudo, menos o template.
 
-![Ações iguais às do PassingMain_v2 por rodada](figuras/rel_fig3a_kl_estilo.png)
-
-![Saldo dos treinos longos contra o r4](figuras/rel_fig3b_longos.png)
-
-**Figura 3.** (a) Com KL, as ações iguais às do PassingMain_v2 ficam onde a rodada começou (39–44%); sem KL, caem de
-38% para 15% em 100M passos (média móvel de 15 updates do `acerto_prof`, nas amostras do treino;
-`perfil_estilo/acerto_prof_rodadas.csv`). (b) Nos treinos longos sem KL, o saldo contra o r4 cai para perto de −2 no
-primeiro bilhão de passos e volta a subir devagar, sem passar de zero em 2,5B. Pontos: 64 partidas; linha: média
-móvel de 7 pontos (`b9_livre/curvas.csv`). O portão, com 256 partidas, mede −0,79 e −0,69 no fim (tabela 4).
-
-**Tabela 4.** As rodadas da liga (torneio no cuju; 128–256 partidas por par, IC 95%). O estilo aqui é medido nos jogos contra os reservados; no perfil da tabela 3, contra o template, o Omega e o PassingMain_v2, dá 2 a 4 pontos a mais.
+**Tabela 5.** As rodadas da liga, em torneio no cuju com 128 a 256 partidas por par e IC 95%. Os runs são
+`b8_principal_r2`, `_r3` e `_r4`, `b9_livre` e `b9_livre_organizado`. O estilo aqui é medido nos jogos contra os
+reservados; no perfil da tabela 4, contra o template, o Omega e o PassingMain_v2, dá 2 a 4 pontos a mais.
 
 | rodada | KL | × campeão anterior | × 9 GRF MARL | × Omega | × reservados | ações iguais ao PassingMain_v2 |
 |---|---|---|---|---|---|---|
@@ -168,50 +212,101 @@ móvel de 7 pontos (`b9_livre/curvas.csv`). O portão, com 256 partidas, mede �
 | 2,5B sem KL, com template e IA | 0 | −0,79 [−1,02, −0,55] | +0,34 | +0,94 | +6,95 | 9% |
 | 2,5B sem KL, sem template e IA | 0 | −0,69 [−0,90, −0,47] | −0,02 | +0,30 | +3,00 | 9% |
 
-Os dois treinos longos (25 vezes o maior treino anterior) respondem à pergunta-guia diretamente: sem a âncora, o PPO
-desmonta o 2-2 nos primeiros 0,3–0,5B passos e não alcança, em 2,5B, o que 100M com âncora fizeram. A curva ainda
-sobe no fim (figura 3b): com mais tempo, o time solto talvez alcance o r4, mas a um custo 25 vezes maior. Tirar o template
-e a IA do lote não segura a estrutura; só muda o que entra no lugar (com ele, um atacante fixo que faz +15 contra o template;
-sem ele, um bloco baixo com 18% de posse).
+![Ações iguais às do PassingMain_v2 por rodada](figuras/rel_fig3a_kl_estilo.png)
+
+![Saldo dos treinos longos contra o r4](figuras/rel_fig3b_longos.png)
+
+**Figura 3.** No alto, com KL, as ações iguais às do PassingMain_v2 ficam onde a rodada começou, em 39–44%; sem KL,
+caem de 38% para 15% em 100M passos. A curva é a média móvel de 15 updates do `acerto_prof`, nas amostras do treino.
+Embaixo, nos treinos longos sem KL, o saldo contra o r4 cai para perto de −2 no primeiro bilhão de passos e volta a
+subir devagar, sem passar de zero em 2,5B. Cada ponto tem 64 partidas, e a linha é a média móvel de 7 pontos. O
+portão, com 256 partidas, mede −0,79 e −0,69 no fim, como na tabela 5. Os dados estão em
+`perfil_estilo/acerto_prof_rodadas.csv` e `b9_livre/curvas.csv`.
+
+Os dois treinos longos, com 25 vezes o maior treino anterior, respondem à pergunta-guia diretamente. Sem a âncora, o
+PPO desmonta o 2-2 nos primeiros 0,3–0,5B passos e não alcança, em 2,5B, o que 100M com âncora fizeram. A curva ainda
+sobe no fim, e com mais tempo o time solto talvez alcance o r4, mas a um custo 25 vezes maior. Tirar o template e a IA
+do lote não segura a estrutura; só muda o que entra no lugar. Com eles, surge um atacante fixo que faz +15 contra o
+template; sem eles, um bloco baixo com 18% de posse.
 
 ### 3.5 O que não entrou no agente final
 
-**Tabela 5.** Experimentos descartados (todos contra o `my_team` da época).
+**Tabela 6.** Experimentos descartados, todos comparados ao `my_team` da época.
 
 | experimento | motivação | resultado |
 |---|---|---|
-| planejador com o simulador (MPC, 16 passos) | o aluno perdia do defense_v3 | −0,63 → +2,38, mas 75–112 ms por decisão (limite: 20 ms); destilar o planejador: 3% de acerto nas jogadas trocadas, empate |
-| modelo de mundo aprendido no lugar do simulador | MPC sem o simulador | piora (+0,56 → −0,59) |
-| seletor de estilo (troca de rede quando o adversário segura a bola) | cada aluno perdia de times diferentes | melhor saldo médio contra os 9 (+1,76), mas perde dos alunos |
-| memória da partida (médias de 22 sinais em 6 escalas) | adaptar ao adversário | +0,16, empate |
-| rede grande (3 × 512, `obs_v3`) | capacidade | empata com a geração 2; +100M não melhoram |
-| sortear (T = 0,3) ou média de 3 redes | sobe no cuju contra o GRF MARL (+0,42) | o ganho some na arena |
-| exploiters (de cada campeão) | achar buracos | nenhum vence o campeão; o melhor empata e vira adversário no pool |
-| shaping de posse | bola parada no pé do adversário | muda o comportamento, não o saldo |
+| planejador com o simulador, um MPC de 16 passos, `mpc_oraculo` e `b4c_plano` | o aluno perdia do defense_v3 | −0,63 → +2,38, mas 75–112 ms por decisão, acima do limite de 20 ms; imitado pela rede, acertou 3% das jogadas trocadas e empatou |
+| modelo de mundo aprendido no lugar do simulador, `treino/mundo.py` | MPC sem o simulador | piora, de +0,56 para −0,59 |
+| seletor de estilo, `seletor_v2`, que troca de rede quando o adversário segura a bola | cada aluno perdia de times diferentes | melhor saldo médio contra os 9, +1,76, mas perde dos alunos |
+| memória da partida, `b4c_memoria`, com médias de 22 sinais em 6 escalas | adaptar ao adversário | +0,16, empate |
+| rede grande, `b5_grande`, 3 × 512 com `obs_v3` | capacidade | empata com a geração 2; +100M não melhoram |
+| sortear a T = 0,3 ou usar a média de 3 redes, sem treino | sobe no cuju contra o GRF MARL, +0,42 | o ganho some na arena |
+| exploiters de cada campeão, em `b4b`, `b4c`, `b8_liga` e `b8c_exploiters_r2` | achar buracos | nenhum vence o campeão; o melhor empata e vira adversário no pool |
+| shaping de posse, avanço e perda de bola, `b1_shaping` | bola parada no pé do adversário | muda o comportamento, não o saldo |
 
 ### 3.6 O agente final contra baselines e versões anteriores
 
-**Tabela 6 (a fazer, arena).** O `my_team` contra `random`, `builtin` (a IA a 0,05) e as versões anteriores (receita v2,
-1→4 s3, liga, aluno do passe, KL fixo s2, M1, M2), com taxa de vitória e saldo; e contra a IA em 0,05, 0,3, 0,6, 0,95
-e 1,0 (cuju, `treino.avaliacao --dificuldade`).
+Contra a IA do jogo, o agente final vence em todas as dificuldades, mas a margem cai de +3,77 a 0,05 para +0,55 a
+1,0, com 24 empates em 64 partidas, como mostra a tabela 7.
+
+**Tabela 7.** O agente final, `b8_principal_r4`, contra a IA do jogo em 5 dificuldades, com 64 partidas cada no cuju,
+determinístico e com o anticongelamento da submissão. Os dados estão em `agente_final/dificuldade_r4.json`.
+
+| IA | V–E–D | saldo [IC 95%] | gols pró–contra |
+|---|---|---|---|
+| 0,05 | 62–2–0 | +3,77 [+3,36, +4,17] | 3,95–0,19 |
+| 0,3 | 63–1–0 | +3,14 [+2,76, +3,52] | 3,28–0,14 |
+| 0,6 | 55–7–2 | +2,02 [+1,67, +2,36] | 2,28–0,27 |
+| 0,95 | 39–22–3 | +0,98 [+0,68, +1,29] | 1,30–0,31 |
+| 1,0 | 30–24–10 | +0,55 [+0,27, +0,83] | 0,92–0,38 |
+
+**Tabela 8, a fazer na arena.** O `my_team` num torneio contra `random`, `builtin` e as versões anteriores, que são a
+receita v2, o 1→4 s3, a liga, o aluno do passe, o KL fixo s2, a geração 2 e as rodadas 1 e 2. Rating, taxa de vitória
+e saldo.
 
 ## 4. Discussão
 
-**O que funcionou.** Trocar de onde o time aprende rendeu mais que qualquer ajuste do PPO: imitar o template, depois
-destilar uma política pública. O PPO entra como refinamento, com uma âncora de KL que segura a estrutura do professor.
-Medir bem também foi decisivo: torneios com centenas de partidas, IC 95%, um portão que exige vencer sem piorar contra
-nada, e redes reservadas para detectar vício.
+**O que funcionou.** Trocar de onde o time aprende, imitando o template e depois destilando uma política pública,
+rendeu mais que qualquer ajuste do PPO. O PPO entra como refinamento, com uma âncora de KL que segura a estrutura do
+professor. Medir bem também foi decisivo, com torneios de centenas de partidas, IC 95%, um portão que exige vencer sem
+piorar contra nada e redes reservadas para detectar vício.
 
 **O que não funcionou, e por quê.** O PPO solto nunca achou a estrutura espaçada. Do zero ou da imitação, vira
-enxame, que paga contra adversários que também correm para a bola (o template, a IA, o próprio self-play) e perde dos
-organizados. A partir do 2-2 e sem KL, junta os jogadores (15–17 m) e piora contra o campeão, mesmo com 2,5B passos.
-Ideias que melhoram no cuju podem não sobreviver à arena (o sorteio a T = 0,3).
+enxame, que paga contra adversários que também correm para a bola, como o template, a IA e o próprio self-play, e
+perde dos organizados. A partir do 2-2 e sem KL, junta os jogadores a 15–17 m e piora contra o campeão, mesmo com
+2,5B passos. Ideias que melhoram no cuju podem não sobreviver à arena, como o sorteio a T = 0,3.
 
-**Limitações do agente final.** Ele depende de um professor externo: o estilo é 39% o do PassingMain_v2. A conversão é
-de ~10 gols a cada 100 chutes em todos os nossos times, os passes certos ficam em ~66%, e contra os times organizados
-ele cria só 20–27 chutes por partida (50–90 contra o template).
+**Limitações do agente final.** Ele depende de um professor externo, e 39% das ações dele são iguais às do
+PassingMain_v2. A conversão é de ~10 gols a cada 100 chutes em todos os nossos times, os passes certos ficam em ~66%,
+e contra os times organizados ele cria só 20–27 chutes por partida, contra 50–90 diante do template. Contra a IA mais
+forte, a 1,0, vence por pouco, +0,55, menos que o enxame do 1→4, que fazia +2,75. E quase todas as comparações da liga
+usam 1 seed. O portão compara times, com centenas de partidas, e não receitas. A variação entre seeds só foi medida no
+começo. Na receita v2, 3 seeds ficaram a até 0,47 gol uma da outra no cuju, e no 1→4, 5 seeds foram de +2,9 a +5,0
+contra o template. Isso fica abaixo das 5 seeds por variante, com IQM e IC por bootstrap, que as boas práticas da
+disciplina pedem, seguindo Agarwal et al. [8].
 
-**O que testaríamos em seguida.** Atacar esses três números diretamente: cenários próprios (contra-ataque, saída de
-bola) e shaping dirigido a passe e criação de chance, medindo se o número se move. E usar os estilos novos que os
-treinos longos acharam (bloco baixo, atacante fixo) como adversários e reservados, para um time menos dependente do
-estilo do professor.
+**O que testaríamos em seguida.** Atacar esses três números diretamente, com cenários próprios de contra-ataque e
+saída de bola e com shaping dirigido a passe e criação de chance, medindo se o número se move. Usar os estilos novos
+que os treinos longos acharam, o bloco baixo e o atacante fixo, como adversários e reservados, para um time menos
+dependente do estilo do professor. E separar o que desmonta o 2-2 sem a âncora, se o self-play ou os adversários
+fixos, com dois braços sem KL, um só com cada, no `b10_origem_enxame`.
+
+## Referências
+
+[1] Kurach, K. et al. Google Research Football: a novel reinforcement learning environment. *AAAI*, 2020.
+
+[2] Pardo, F., Tavakoli, A., Levdik, V., Kormushev, P. Time limits in reinforcement learning. *ICML*, 2018.
+
+[3] Koraleski, A. cuju: o Google Research Football em lote, na CPU ou na GPU. github.com/AndreKoraleski/cuju.
+
+[4] Schulman, J. et al. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.
+
+[5] jidiai. GRF_MARL: políticas pré-treinadas para o 5 contra 5 do Google Research Football.
+github.com/jidiai/GRF_MARL.
+
+[6] Ross, S., Gordon, G., Bagnell, D. A reduction of imitation learning and structured prediction to no-regret online
+learning. *AISTATS*, 2011.
+
+[7] Rusu, A. A. et al. Policy distillation. *ICLR*, 2016.
+
+[8] Agarwal, R. et al. Deep reinforcement learning at the edge of the statistical precipice. *NeurIPS*, 2021.

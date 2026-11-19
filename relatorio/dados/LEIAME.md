@@ -110,6 +110,7 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `perfil_estilo/perfil_1511.md`, `perfil_1511.csv` | o mesmo perfil com os dois treinos longos sem KL (`b9_livre`, `b9_livre_organizado`) ao lado da liga s1, do aluno do passe, de M2, da rodada 3 e do r4 (DIARIO, 15/11) |
+| `perfil_estilo/perfil_seeds_1811.csv` | 5 seeds de cada receita, PPO padrão (`b1_ref`), receita v2, 1→4 e destilação + KL fixo, pelo `final.pt`, com 64 partidas contra o template, o Omega e o PassingMain_v2, no LAB150, job 1783. Base da comparação com IQM e IC 95% por bootstrap (DIARIO, 19/11) |
 | `perfil_estilo/acerto_prof_rodadas.csv` | as ações iguais às do PassingMain_v2 a cada update das rodadas 1 a 4 da liga (KL 0,1, 0,05, 0, 0,02), tiradas dos `progresso.csv` (figura 3 do relatório) |
 | `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
 
@@ -151,3 +152,9 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `b8d_liga_r3/curva_principal_r3.csv` | a rodada 3 sem KL (`b8_principal_r3`), a cada avaliação (10M): o estilo (`acerto_prof`, ações iguais às do PassingMain_v2 no treino; `kl_prof`) e o saldo contra o template, M2, M1, a liga s1, três do GRF MARL e o Omega (64 partidas cada). O estilo cai de 0,36 para 0,15 e o saldo contra M2 fica negativo desde os 10M (DIARIO, 12/11) |
+
+## `agente_final/` (Mac, CPU, 16/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `agente_final/dificuldade_r4.json` | o `my_team` (`b8_principal_r4`) contra a IA do jogo em 0,05, 0,3, 0,6, 0,95 e 1,0, 64 partidas cada no cuju, determinístico e com o anticongelamento da submissão (`python -m treino.avaliacao relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt --partidas 64 --parado-max 30 --parado-modo template --dificuldade 0.05 0.3 0.6 0.95 1.0`). Vence em todas, de +3,77 a +0,55 (tabela 7 do relatório) |

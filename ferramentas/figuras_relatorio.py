@@ -179,7 +179,7 @@ def figura_saldo():
 
 FAMILIAS = {'imitar + PPO': RAMP5[0], 'destilar + KL': RAMP5[1], 'sem KL': RAMP5[2]}
 PONTOS = [  # (time, arquivo, rótulo, família)
-    ('v2_s1', 'perfil_1311.csv', 'v2 (1 jogador)', 'imitar + PPO'),
+    ('v2_s1', 'perfil_1311.csv', 'v2, 1 jogador', 'imitar + PPO'),
     ('1para4_s3', 'perfil_1311.csv', '1→4', 'imitar + PPO'),
     ('liga_s1', 'perfil_1311.csv', 'liga', 'imitar + PPO'),
     ('dest_passe', 'perfil_1311.csv', 'aluno', 'destilar + KL'),
@@ -187,7 +187,7 @@ PONTOS = [  # (time, arquivo, rótulo, família)
     ('geracao2', 'perfil_1311.csv', 'ger. 2', 'destilar + KL'),
     ('M1', 'perfil_1311.csv', 'r1', 'destilar + KL'),
     ('M2', 'perfil_1311.csv', 'r2', 'destilar + KL'),
-    ('r4', 'perfil_1311.csv', 'r4 (my_team)', 'destilar + KL'),
+    ('r4', 'perfil_1311.csv', 'r4, my_team', 'destilar + KL'),
     ('r3_semKL', 'perfil_1311.csv', 'r3', 'sem KL'),
     ('b9_livre', 'perfil_1511.csv', '2,5B com template', 'sem KL'),
     ('b9_livre_organizado', 'perfil_1511.csv', '2,5B sem template', 'sem KL'),
@@ -199,7 +199,7 @@ def figura_estilo():
     f = Fig('rel_fig2_estilo.svg', 300, 'Espaçamento do time e saldo contra o Omega', mb=36)
     f.legenda([(rot, cor, 'ponto') for rot, cor in FAMILIAS.items()])
     f.eixo_y((-6.6, 2), [-6, -4, -2, 0, 2], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida × Omega')
-    f.eixo_x((4, 36), [5, 10, 15, 20, 25, 30, 35], lambda v: f'{v:g}', 'distância média entre companheiros (m)')
+    f.eixo_x((4, 36), [5, 10, 15, 20, 25, 30, 35], lambda v: f'{v:g}', 'distância média entre companheiros, m')
     f.referencia(0, '', x_fim=f.sx(28.5))
     pts = []
     for t, arq, rot, fam in PONTOS:
@@ -226,31 +226,31 @@ def figura_estilo():
 # --------------------------------------------------------------------------------------------------------------
 # Figura 3: a âncora de KL. (a) o estilo durante cada rodada da liga; (b) o saldo contra o my_team nos treinos longos
 
-RODADAS = [('r1', 'KL 0,1 (r1)'), ('r2', 'KL 0,05 (r2)'), ('r4', 'KL 0,02 (r4)'), ('r3', 'KL 0 (r3)')]
+RODADAS = [('r1', 'r1, KL 0,1'), ('r2', 'r2, KL 0,05'), ('r4', 'r4, KL 0,02'), ('r3', 'r3, KL 0')]
 
 
 def figura_kl():
     series = {}
     for r in csv.DictReader(open(DADOS / 'perfil_estilo' / 'acerto_prof_rodadas.csv', encoding='utf-8')):
         series.setdefault(r['rodada'], []).append((int(r['passos']), float(r['acerto_prof'])))
-    f = Fig('rel_fig3a_kl_estilo.svg', 250, 'Ações iguais às do PassingMain_v2 durante o treino', ml=52, mr=86, mt=34)
-    f.eixo_y((0, 0.5), [0, 0.1, 0.2, 0.3, 0.4, 0.5], lambda v: f'{v * 100:.0f}%', 'ações iguais (%)')
+    f = Fig('rel_fig3a_kl_estilo.svg', 250, 'Ações iguais às do PassingMain_v2 durante o treino', ml=52, mr=100, mt=34)
+    f.eixo_y((0, 0.5), [0, 0.1, 0.2, 0.3, 0.4, 0.5], lambda v: f'{v * 100:.0f}%', 'ações iguais, %')
     f.eixo_x((0, 100e6), [0, 25e6, 50e6, 75e6, 100e6], lambda v: f'{v / 1e6:g}M' if v else '0', 'passos de treino')
     fins = []
     for k, (rod, rot) in enumerate(RODADAS):
         pts = media_movel(series[rod], 15)
         f.caminho(pts, RAMP5[k])
         fins.append((f.sx(pts[-1][0]), f.sy(pts[-1][1]), rot, rod == 'r4'))
-    f.rotulos_empilhados(fins, f.x1 + 6, 'start', gap=14, lider=False)
+    f.rotulos_empilhados(fins, f.x1 + 18, 'start', gap=14, lider=True, desloc=-8)
     f.salvar()
 
     longos = {}
     for r in csv.DictReader(open(DADOS / 'b9_livre' / 'curvas.csv', encoding='utf-8')):
         longos.setdefault(r['run'], []).append((int(r['passos']), float(r['x_r4'])))
-    f = Fig('rel_fig3b_longos.svg', 250, 'Treinos longos sem KL: saldo contra o my_team (r4)', mr=86, mt=34)
+    f = Fig('rel_fig3b_longos.svg', 250, 'Treinos longos sem KL: saldo contra o r4, o my_team', mr=86, mt=34)
     f.eixo_y((-2.5, 0.5), [-2, -1, 0], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida × r4')
     f.eixo_x((0, 2.5e9), [0, 0.5e9, 1e9, 1.5e9, 2e9, 2.5e9], lambda v: num(v / 1e9) + 'B' if v else '0',
-             'passos de treino (a partir do r4)')
+             'passos de treino a partir do r4')
     f.referencia(0, 'empate com o r4')
     fins = []
     for k, (run, rot) in enumerate((('b9_livre', 'com template'), ('b9_livre_organizado', 'sem template'))):

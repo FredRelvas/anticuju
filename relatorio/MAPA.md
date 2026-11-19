@@ -82,4 +82,3 @@ nada (torneio no cuju com 128–256 partidas por par).
 ## O que ainda falta medir para o relatório
 
 - o protocolo final na arena: o `my_team` contra `random`, `builtin` e as versões anteriores (taxas de vitória);
-- as dificuldades da IA (0,05 a 1,0) para o agente final.

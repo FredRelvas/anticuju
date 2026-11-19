@@ -94,6 +94,11 @@ procure pela data ou pelo título.
 | 13/11 | Perfil de estilo dos campeões: três famílias, e o KL escolhe entre elas | Nossa linhagem própria joga em enxame (todos na bola, chuta muito, quase não passa) e massacra o template, mas perde feio do Omega. A destilação trouxe um 2-2 espaçado (26 m entre companheiros, 30–40 passes, 20% de sprint) que ganha dos times organizados. Sem KL, o time volta para o enxame (rodada 3); com KL 0,02, chega um pouco mais perto da bola e chuta mais, e é o melhor. A conversão fica em ~9–11 gols a cada 100 chutes em todos. |
 | 15/11 | Treinos longos sem KL (2,5B passos): nenhum passa do `my_team`; os dois largam o 2-2 em 0,3B e acham estilos novos, mais fracos | Com o template e a IA: −0,79 contra o r4, +14,3 contra o template (um atacante fixo na frente e três atrás). Sem eles: −0,69 contra o r4, +3,5 contra o template e +3,0 contra os reservados (bloco baixo, 18% de posse). Os dois em 9% de ações iguais às do PassingMain_v2. Tirar o template não segura o 2-2; 25 vezes mais treino sem âncora não alcança os 100M com âncora. |
 | 16/11 | Análise do Daniel dos treinos longos; a `b10_origem_enxame` separa o que tira o time do 2-2 | Os números dele batem com os nossos. O novo: sem template e sem IA, o time ainda tinha 19,7 m entre companheiros aos 52M (13,9 m com eles), então o template acelera a saída do 2-2, mas não a causa. Sobram o self-play, os adversários fixos (GRF MARL e Omega) e o PPO com a recompensa de gol (o lote não tem shaping). Dois braços sem KL, 100M a partir do r4, na conta do Daniel: só adversários fixos e só self-play. |
+| 16/11 | Varredura de dificuldade do `my_team` (r4) | Vence a IA em todas as dificuldades, de +3,77 (0,05; 62V 2E 0D) a +0,55 (1,0; 30V 24E 10D), 64 partidas cada no cuju. Contra a IA 1,0 vence menos que o enxame do 1→4 (+2,75 em 05/11). Vira a tabela 7 do relatório. |
+| 17/11 | Seeds 3 a 5 da receita inteira (destilação + KL fixo) no LAB150, job 1783 | Com a entrega final em 01/12, há tempo para as 5 seeds dos slides de boas práticas: 6 runs, ~5,5 h de GPU mais as avaliações, no PC c5. O lab estava instável: 4 envios caíram em 1 s com o sinal 53, como os de outros usuários, e o f2 não enxergou a GPU. |
+| 17/11 | Na mesma fila do job 1783: seeds 4 e 5 do PPO padrão e o perfil das 20 redes | Para ter 5 seeds de cada receita, PPO padrão, receita v2, 1→4 e destilação + KL fixo, e compará-las com IQM e IC 95% amanhã. A seed 3 do KL fixo levou 3h20 com as avaliações; a fila deve terminar por volta das 6h de 18/11. |
+| 19/11 | 5 seeds de cada receita: a destilação + KL fixo é a única que não perde de ninguém por muito | IQM do saldo médio contra o template, o Omega e o PassingMain_v2, com IC 95%: PPO padrão −4,66, receita v2 −0,80, 1→4 −2,05, destilação + KL fixo +1,45 [+1,27, +1,57]. As 5 seeds da destilação jogam o mesmo 2-2, a 26 m e com ~31 passes. Na conta do Daniel, uma rodada 5 com variações do r4; só a de γ = 0,997 passou no portão, por pouco. |
+| 19/11 | Treino longo com âncora e γ = 0,997, `b11_longo_gamma997`, no LAB150, job 1864 | O controle longo do Daniel com KL 0,02 sobe contra o r4 pelo treino inteiro, de −0,4 para ~+1,0 em 1,47B, e o γ = 0,997 foi a única variação da rodada 5 que passou no portão. Este braço junta os dois: 1,5B a partir do r4, ~1 dia, com o fechamento no fim. |
 <!-- /indice -->
 
 <details>
@@ -3266,3 +3271,159 @@ passes nas partidas contra o template; o `acerto_prof` é a média das 20 atuali
    partida contra a IA no lote (`gols(IA)` vazio), o `so_selfplay` joga só contra o pool, e as avaliações saem com o
    enxame, a distância e o saldo contra o r4. Na fila do Daniel, sem o fechamento:
    `python -m baterias.lancar baterias/b10_origem_enxame.yml --gpus 0 --por-gpu 1`.
+
+## 2026-11-16 — Varredura de dificuldade do `my_team` (r4)
+
+**O que rodou** (Mac, CPU, ~6 min): `python -m treino.avaliacao relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+--partidas 64 --parado-max 30 --parado-modo template --dificuldade 0.05 0.3 0.6 0.95 1.0`, determinístico e com o
+anticongelamento da submissão. Resultado em `relatorio/dados/agente_final/dificuldade_r4.json`.
+
+| IA | V–E–D | saldo [IC 95%] | gols pró–contra |
+|---|---|---|---|
+| 0,05 | 62–2–0 | +3,77 [+3,36, +4,17] | 3,95–0,19 |
+| 0,3 | 63–1–0 | +3,14 [+2,76, +3,52] | 3,28–0,14 |
+| 0,6 | 55–7–2 | +2,02 [+1,67, +2,36] | 2,28–0,27 |
+| 0,95 | 39–22–3 | +0,98 [+0,68, +1,29] | 1,30–0,31 |
+| 1,0 | 30–24–10 | +0,55 [+0,27, +0,83] | 0,92–0,38 |
+
+**O que mostra.** O agente final vence a IA em todas as dificuldades, mas a margem cai com ela, e a 1,0 há 24 empates
+em 64. Contra a IA 1,0, os times de enxame iam melhor: o 1→4 fazia +2,75 (05/11). Não medimos por quê; entra
+nas limitações do relatório. A parte da arena (o `my_team` contra `random`, `builtin` e as
+versões anteriores, tabela 8) continua pendente: precisa do Mac ligado ~1 h.
+
+## 2026-11-17 — Seeds 3 a 5 da receita inteira no LAB150 (job 1783)
+
+**Motivo.** A afirmação central do relatório, que destilar o PassingMain_v2 e fazer PPO com KL fixo vence o PPO padrão
+e a imitação do template, tinha 2 seeds. Os slides de boas práticas pedem 5, com IQM e IC 95%. As seeds 3 a 5 estavam
+na `b4c_kl_fixo` desde 09/11 e saíram da fila em 10/11, para focar no melhor time. A entrega final ficou para 01/12
+(Fred, 17/11), então há tempo. Pedido do Fred.
+
+**O que roda.** `python -m baterias.lancar baterias/b4c_kl_fixo.yml --somente b4c_dest_passe_s3 b4c_kl_fixo_s3
+b4c_dest_passe_s4 b4c_kl_fixo_s4 b4c_dest_passe_s5 b4c_kl_fixo_s5 --gpus 0 --por-gpu 1`, commit `8c77976`, sem
+fechamento: não são candidatos a `my_team`. Cada seed faz 50M de destilação com DAgger e 100M de PPO com KL 0,2 fixo a
+partir do próprio aluno. A configuração bate com a das seeds 1 e 2 (`b4_dest_passe_s2` e `b4b_kl_fixo_s2`: lote, lr,
+KL, espelho e pool), e o código mudou desde 09/11 só com opções novas, desligadas por padrão. Job 1783 no PC c5,
+começou às 16h06; ~5,5 h de treino mais as avaliações. A fila anterior está em `~/fila/fila.txt.job338`.
+
+**O lab instável.** Antes do 1783, quatro envios caíram em 1 s com o sinal 53 (jobs 1776, 1777, 1778 e 1782, nos PCs
+b5, c2 e f4), sem criar o log, inclusive um teste mínimo com `--wrap hostname`. Com `--export=NONE`, o SLURM segura o
+job com `user_env_retrieval_failed`. Outros usuários tiveram a mesma falha, ~70 jobs em 48 h. O 1781 subiu no f2, mas
+o torch não enxergou a GPU (`CUDA unknown error`) e o `checar.sh` encerrou o job. A saída foi `sbatch -w <PC>` num PC
+que rodou jobs nas últimas 24 h, o c5. Se voltar: `sacct -a -X -S now-1days -o NodeList,ExitCode` mostra os PCs com
+falha.
+
+**Próximo.** Quando terminar, o perfil de estilo das 5 seeds do KL fixo, com 64 partidas contra o template, o Omega e o
+PassingMain_v2, para comparar com as 3 seeds do PPO padrão, as 3 da receita v2 e as 5 do 1→4, com IQM e IC 95% por
+bootstrap (Agarwal et al., 2021).
+
+## 2026-11-17, noite — Seeds 4 e 5 do PPO padrão e o perfil das 20 redes, na fila do job 1783
+
+**Motivo.** O Fred pediu para deixar algo rodando e analisar no dia 18. Com as seeds 3 a 5 do KL fixo, faltavam só 2
+seeds do PPO padrão para ter 5 de cada receita: o `b1_ref` tem 3, a receita v2 tem 5, do `b2_tpl_ppo1_v2_s1` ao
+`b2b_ppo_v2_s5`, e o 1→4 tem 5. A comparação das quatro receitas com 5 seeds e IQM responde à pergunta-guia do
+enunciado do jeito que os slides de boas práticas pedem.
+
+**O que entrou na fila**, `~/fila/fila.txt` no lab, depois das seeds do KL fixo; a anterior está em
+`~/fila/fila.txt.antes_1711noite`:
+- `python -m baterias.lancar ~/fila/b1_ref_seeds45.yml --gpus 0 --por-gpu 2`: as seeds 4 e 5 do `b1_ref`, com a mesma
+  base, `configs/cuju/gpu_base.yml`, que não mudou desde 02/11, e os mesmos valores do `b1_ref_s3`. O YAML fica em
+  `~/fila/`, fora do clone, para não deixar arquivo sem commit no repositório. Gravam em `runs/b1_ppo/`.
+- `experimentos/scripts/perfil_estilo.py --saida runs/perfil_estilo/seeds_1811 --partidas 64`: as 20 redes pelo
+  `final.pt`, contra o template, o Omega e o PassingMain_v2. O `final.pt` e não o `melhor.pt`, porque o melhor é
+  escolhido pela própria avaliação ruidosa e enviesaria a comparação entre seeds. A seed 1 do KL fixo é o
+  `runs/b4b_fase2/b4b_kl_fixo`, que já estava no lab, com o mesmo md5 do Mac.
+
+**Tempo.** A seed 3 do KL fixo levou 3h20 com as avaliações, 69 min de destilação e 2h12 de PPO, então as seeds 4 e 5
+terminam por volta das 2h de 18/11. As duas do PPO padrão rodam juntas na placa, ~2,5–3 h, e o perfil ~1 h na CPU: a
+fila deve acabar por volta das 6h.
+
+**Amanhã.** Saldo contra cada adversário por receita, com IQM e IC 95% por bootstrap sobre as 5 seeds, e o espaçamento
+do time de cada seed, para ver se o 2-2 aparece nas 5 seeds da destilação.
+
+## 2026-11-19 — 5 seeds de cada receita, e a rodada 5 do Daniel
+
+**O que rodou.** Job 1783 no LAB150, de 17/11 às 16h06 a 18/11 às 5h55, 13h49 no total, sem falha. Os runs foram as
+seeds 3 a 5 do KL fixo, com 37 min de destilação e 76 min de PPO cada, mais as avaliações, e as seeds 4 e 5 do
+`b1_ref`, juntas na placa, com 143 min cada. Depois rodou o perfil das 20 redes, em 40 min, gravado em
+`runs/perfil_estilo/seeds_1811` no lab, com cópia em `relatorio/dados/perfil_estilo/perfil_seeds_1811.csv`.
+
+Dois cuidados para a próxima vez:
+- Trocar o `fila.txt` com `mv` no NFS do lab dá "Stale file handle" no `read` do job. A passada termina ali, mas a
+  seguinte relê a fila nova, então nada se perde.
+- O `b1_ref` com 2 processos na placa chegou a 23,36 de 23,52 GiB no pico, rente ao limite. Para não arriscar o
+  estouro de memória, usar 1 processo.
+
+**Os números.** Saldo por partida, 64 partidas por par no cuju, `final.pt` de cada seed. O IQM e o IC 95% são por
+bootstrap sobre as 5 seeds, com 20 mil reamostragens.
+
+| receita | × template | × Omega | × PassingMain_v2 | média dos 3 |
+|---|---|---|---|---|
+| PPO padrão, `b1_ref` s1–s5 | −3,93 [−4,25, −3,81] | −6,50 [−6,86, −6,09] | −3,51 [−3,77, −3,28] | −4,66 [−4,84, −4,47] |
+| receita v2, 1 jogador | +2,51 [+2,26, +3,12] | −2,98 [−3,36, −2,72] | −1,91 [−2,24, −1,72] | −0,80 [−0,95, −0,57] |
+| 1→4 | +4,77 [+3,98, +5,44] | −5,83 [−6,14, −5,48] | −4,97 [−6,24, −4,01] | −2,05 [−2,48, −1,53] |
+| destilação + KL fixo | +3,76 [+3,63, +4,14] | −0,57 [−0,86, −0,44] | +1,04 [+0,94, +1,28] | +1,45 [+1,27, +1,57] |
+
+- **As 5 seeds da destilação jogam o mesmo 2-2.** Todas têm 25,9 a 26,5 m entre companheiros, 30 a 34 passes por
+  partida e 44% a 46% de ações iguais às do PassingMain_v2. O 1→4 junta os jogadores a 6–9 m em todas as seeds, com 0
+  a 4 passes. O estilo não depende da seed, depende da receita.
+- **Os ICs não se cruzam na média dos 3**, e a ordem é a mesma do relatório: destilação, v2, 1→4, PPO padrão. A
+  destilação vence o próprio professor em todas as seeds, de +0,92 a +1,36, e perde do Omega por pouco, de −0,41 a
+  −0,95.
+- **O 1→4 é o melhor contra o template e o pior dos imitadores contra os organizados**, o enxame da seção 3.3 agora
+  com 5 seeds.
+- **As seeds 4 e 5 do PPO padrão repetem as 3 primeiras**, de −3,8 a −4,3 contra o template.
+- **Cuidado ao citar:** os orçamentos não são iguais. O PPO padrão tem 100M, a v2 tem a imitação mais 100M, o 1→4 tem
+  200M e a destilação + KL fixo tem 150M.
+
+**A rodada 5 do Daniel**, na conta dele, job 1221, que ainda roda desde 17/11 às 12h43. São 100M a partir do r4 com KL
+0,02, em variações:
+- controle, com 2 seeds;
+- γ = 0,997;
+- `r_perda_bola` 0,01;
+- `r_posse` 0,0005;
+- `tizero`, com `r_agrupamento` 0,001 e `r_passe` 0,05, chaves que ainda não estão no nosso `treino/ambiente.py` do
+  git.
+
+O fechamento de 18/11 às 1h32 mostra o resultado no portão:
+- só o γ = 0,997 passa, com +0,21 [+0,02, +0,40] no confronto direto e +1,45 contra o template. Ele foi exportado em
+  `teams/` na conta dele;
+- os outros empatam com o r4;
+- o `r_posse` piora contra o GRF MARL, o Omega e o template.
+
+Ainda rodam o controle longo, a 1,48B de 1,5B passos, e um `tizero` longo.
+
+**Decisão.** A comparação das 4 receitas com 5 seeds entra no relatório, se o Fred quiser, e resolve a limitação das
+seeds. Pode entrar como tabela na seção 3 ou nos números da figura 1.
+
+O γ = 0,997 da rodada 5 passou com o limite inferior do IC em +0,02, entre 7 candidatos testados. Com tantos
+candidatos, um passar por sorte não é raro. Antes de virar `my_team`, ele precisa de confirmação: mais partidas no
+confronto direto e a arena no Mac. Isso fica para combinar com o Daniel.
+
+## 2026-11-19 — Treino longo com âncora e γ = 0,997 (`b11_longo_gamma997`, job 1864)
+
+**Motivo.** Na reta final, o Fred quis deixar a placa ocupada com o que tem mais chance de dar resultado. Duas pistas
+da conta do Daniel. A primeira é o controle longo com KL 0,02, o `b9_livre_r5_longo`, com 1,5B a partir do r4 e γ =
+0,993. Ele sobe contra o r4 pelo treino inteiro, na avaliação do treino com 64 partidas: −0,38 em 52M, −0,12 em 524M,
++0,00 em 996M, +0,86 em 1,15B e +1,08 em 1,47B. Contra o PassingMain_v2 vai de +1,20 a +1,97, e contra o Omega de +0,64
+a +1,86. É o contrário do treino longo sem KL, o `b9_livre`, que caiu para −2 e não voltou a zero. A segunda pista é
+que, na rodada 5 de 100M, a única variação que passou no portão foi γ = 0,997, com +0,21 [+0,02, +0,40]. O run de 2,5B
+com KL 0,02 em `runs/b9_livre/b9_livre_kl002` do Daniel parou em 35M e não conta.
+
+**O que roda.** `baterias/b11_longo_gamma997.yml`, ainda sem commit; a cópia que roda está em
+`~/fila/b11_longo_gamma997.yml` no lab. É o `b9_livre_r5_longo` com tudo igual, mesma seed, lote, pool com o r4 em
+dobro e os dois `b9_livre` finais, KL 0,02 e lr de 3e-4 a 3e-5 em 1,5B, só com γ = 0,997. A comparação com ele isola o
+γ no treino longo. O `final.pt` do `b9_livre_organizado` foi copiado da conta do Daniel para `runs/b9_livre/`, com o
+mesmo md5, porque está no pool.
+
+A fila tem três linhas:
+1. `fechamento.py --so-marcar`, para as seeds de 17/11 não entrarem como candidatas;
+2. o treino;
+3. `fechamento.py --contas` com a conta do Daniel, que põe este run, o r5_longo, a rodada 5 e os braços do b10 no mesmo
+   torneio contra o r4. Isso também refaz, com partidas novas, o portão do γ = 0,997 de 100M.
+
+Job 1864 no PC c5, desde 19/11 às 1h50. Ele subiu, enxergou a GPU e entrou nos testes. O r5_longo levou ~22 h para
+1,47B, então este deve terminar o treino por volta da madrugada de 20 para 21/11, e o fechamento umas horas depois.
+
+**O que decide.** Se terminar acima do r5_longo e passar no portão, vira candidato a `my_team`, com o `arena.check` no
+Mac, e entra no relatório como a fase 7. Se empatar com o r5_longo, o ganho é do treino longo com âncora, e o γ não
+importa.

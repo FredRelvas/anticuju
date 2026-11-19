@@ -71,10 +71,12 @@ no protocolo final (`arena.match <time> random`). Os slides de boas práticas do
 (5 ou mais, com IQM e IC 95% por bootstrap, Agarwal et al. 2021) e citam Pardo et al. (2018) para o
 fim de episódio por tempo, que é a nossa modelagem (relógio na observação, seção 7).
 
-Prazo e distribuição de nota **não estão no enunciado** — vêm pelo Classroom.
+Prazo e distribuição de nota **não estão no enunciado** — vêm pelo Classroom. **A entrega final é em 01/12/2026**
+(informado pelo Fred em 17/11).
 
-**Equipe: 4 membros.** Nome do time e nomes dos membros ainda em aberto — o `my_team/manifest.yml`
-usa `team: anticuju` (provisório, o nome do repositório) e `members: []` até a equipe definir. O repositório
+**Equipe: 4 membros:** Daniel Rios Borges, Davi de Souza Andrade, Frederico Barbosa Relvas (o Fred)
+e Marcos Vinicius Moreira dos Anjos (17/11/2026). Professores: Bruno Brandão e Telma Woerle. O nome do time ainda está em aberto — o
+`my_team/manifest.yml` usa `team: anticuju` (provisório, o nome do repositório) e `members: []` até a equipe definir. O repositório
 `github.com/FredRelvas/anticuju` é **privado** (decisão de 01/11/2026); o dono é o Fred, que convida
 os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.md` é a porta de entrada dele.
 
@@ -389,6 +391,13 @@ outras atividades da disciplina.
 4. Cada explicação **abre dizendo o que se observa no gráfico**, e só depois entra no mecanismo.
 5. O limite é de **6 páginas em coluna dupla** (03/11): **renderizar e conferir a contagem antes de
    entregar**. Cada figura e tabela tem de caber numa coluna ou valer a largura toda.
+6. **Texto corrido, contando a evolução** (pedido do Fred, 17/11): parágrafos que dizem o que tentamos, o que vimos e o
+   que mudou, em vez de tópicos separados ou listas. **Negrito só no início do parágrafo**, quando necessário, nunca
+   no meio do texto. O relatório final não tem resumo. **Sem parênteses** no texto, nas legendas e nas tabelas: o que
+   importa vai entre vírgulas, o resto sai; citações numeradas [1] e intervalos de confiança entre colchetes. **Sem dois
+   pontos no meio do texto** (17/11): a frase vira duas, ou a explicação vai entre vírgulas. Na seção 1, cada item
+   que o enunciado pede abre o seu parágrafo em negrito (Estados, Ações, Recompensa, Fim de episódio, Fator de
+   desconto, Jogadores controlados), para o professor achar cada um.
 
 **Pipeline de relatório** em `ferramentas/`: `grafico.py` é o motor de SVG puro (sem matplotlib) e
 `figuras_preparacao.py` é o modelo de script de figuras (lê os CSVs de `relatorio/dados/` e de `runs/`) — **copie e
