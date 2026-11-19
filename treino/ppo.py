@@ -62,7 +62,7 @@ PADRAO = dict(
     memoria=False, aux_adv=0.0,        # memória da partida na observação; peso da cabeça que adivinha o adversário
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
-    r_enxame=0.0, r_enxame_fase="sempre",   # penalidade do 3º e do 4º jogador perto da bola (b12, 20/11)
+    r_enxame=0.0, r_enxame_fase="sempre",   # penalidade do 3º e do 4º jogador perto da bola (b12, 19/11)
     # rede
     ocultas=[256, 256], ativacao="tanh", normalizar=True, init=None,
     # PPO

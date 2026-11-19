@@ -28,7 +28,7 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   enxame                        fração dos passos com 3 ou mais dos nossos a < 10 m da bola
   enxame_deles                  idem para o adversário (19/11: para comparar com o GRF MARL e o Omega)
   enxame_com_bola / _sem_bola   o enxame nosso só nos passos em que o último time com a bola foi o nosso / o
-                                deles, como fração dos passos dessa fase (20/11: onde o enxame acontece, para
+                                deles, como fração dos passos dessa fase (19/11: onde o enxame acontece, para
                                 o shaping da b12)
   enxame_deles_com_bola / ...   idem para o adversário, com a fase vista do lado dele
   dist_companheiros_m           distância média entre os nossos jogadores de linha (metros);
@@ -154,7 +154,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     n_perto = torch.zeros(2, device=dev)            # [nós, eles]: soma de jogadores de linha perto da bola
     enxame = torch.zeros((), device=dev)
     enxame_deles = torch.zeros((), device=dev)      # o mesmo para o adversário (19/11)
-    enxame_fase = torch.zeros(2, 2, device=dev)     # [nós, eles] x [bola nossa, bola deles] (20/11)
+    enxame_fase = torch.zeros(2, 2, device=dev)     # [nós, eles] x [bola nossa, bola deles] (19/11)
     passos_fase = torch.zeros(2, device=dev)        # passos com o último time com a bola = nós / eles
     dist_time = torch.zeros(2, device=dev)          # [nós, eles]: soma da distância média entre companheiros
     x_jog = None                                    # soma do x de cada jogador de linha nosso

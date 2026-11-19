@@ -34,7 +34,7 @@ class ConfigRecompensa:
     avanco: float = 0.0           # w * dx da bola (no nosso referencial) com posse nossa
     perda_bola: float = 0.0       # -w quando a posse passa de nós para eles
     enxame: float = 0.0           # -w por passo para cada jogador de linha nosso além do 2º a < 10 m da bola (b12,
-                                  # 20/11): dois na bola não pagam nada; o 3º e o 4º pagam
+                                  # 19/11): dois na bola não pagam nada; o 3º e o 4º pagam
     enxame_fase: str = "sempre"   # "sempre", ou "ataque": só paga quando o último time com a bola foi o nosso, para
                                   # não tirar ninguém da defesa
 

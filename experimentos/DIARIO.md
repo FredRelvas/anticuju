@@ -105,7 +105,7 @@ procure pela data ou pelo título.
 | 19/11 | O portão ganha 3 reservados de estilo, e o fechamento ganha as checagens do começo | Os 3 reservados antigos são de enxame. Entram o r3 sem KL e os dois braços do b10, fora do pool de todos os treinos, como um segundo grupo do portão. Quem passa no portão passa também por estátuas, aleatório, IA em 5 dificuldades e campo espelhado, ao lado do campeão. |
 | 19/11 | O enxame dos adversários, todos contra o r4 | O professor e o Omega têm 13% dos passos com 3 ou mais jogadores perto da bola; o r4, 19%; o atacante fixo e o bloco baixo, 34–39%; o defense_v3 do GRF MARL e a liga s1, ~68%. Os momentos de enxame do r4 estão no nível dos times organizados. |
 | 19/11 | Tabela 8: o `my_team` contra o `random`, o `builtin` e as 8 versões anteriores, na arena | 1º com 1600 [1526, 1695] em 1.100 partidas, 20 por par. Vence as 20 contra o `random`, o `builtin` e as versões que imitam o template, e não perde de nenhuma da destilação, de +0,30 a +1,45 por partida. Nenhuma derrota por WO e 0,38 ms por `act`. |
-| 20/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Código, teste e miniatura prontos; espera vaga no lab. |
+| 19/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Roda no LAB150, job 1888, na vaga que a seed 2 do b11 deixou: ela morreu às 05:50 e volta depois da b12. |
 <!-- /indice -->
 
 <details>
@@ -3615,7 +3615,7 @@ tempo que a medição do enxame dos adversários.
 
 **Relatório.** A tabela 8 entrou na seção 3.6, com um parágrafo. O PDF continua com 6 páginas.
 
-## 2026-11-20 — `b12_penalidade_enxame`: uma penalidade de enxame no lugar da âncora
+## 2026-11-19 — `b12_penalidade_enxame`: uma penalidade de enxame no lugar da âncora
 
 **Motivo.** Ideia do Fred. O enxame é a resposta mais fácil contra o enxame, e os times organizados e fortes vencem os
 de enxame. O r4 faz 20-0 contra a liga s1 e o 1→4 na tabela 8. Quatro vezes, tirar o KL desfez o 2-2 e piorou o time,
@@ -3673,6 +3673,12 @@ fase.
 `r_enxame`, `r_enxame_fase` e `r_gol_contra`, e o `avaliacao.csv` grava o enxame com e sem a bola contra cada adversário.
 A pasta da miniatura foi apagada.
 
-**Quando rodar.** As duas vagas da nossa conta estão com o b11, jobs 1864 e 1868. Pelo b10, cada braço leva ~80 min de
-treino e ~50 de avaliação com `--por-gpu 1`, então são ~9 h numa vaga ou ~4,5 h em duas. O código precisa estar no git
-para o lab puxar. No fim, o `fechamento.py` com o portão contra o r4 e os dois grupos de reservados.
+**No lab.** Commit `81161cd`. Ao conferir as vagas, a seed 2 do b11 estava morta. Às 05:48, o e4 e o c5 caíram juntos.
+O 1868 voltou para a fila e morreu no b1 com o sinal 53, depois de só 20M passos e sem `retomada.pt`. O 1864 voltou duas
+vezes, a última às 10:38, sempre no c5, e retomou do `retomada.pt`: às 14:40 UTC estava em 575M de 1,5B.
+- **A b12 roda no job 1888, no c4**, pela fila `~/fila/fila2.txt`, sem os PCs a1, a2, b1 e d1, que já falharam. Depois
+  da b12 vem o fechamento, e depois a seed 2 do b11 de novo, do zero, com o fechamento dela. Pelo b10, cada braço leva
+  ~80 min de treino e ~50 de avaliação com `--por-gpu 1`, ~9 h a bateria. A fila do 1868 ficou em `fila2.txt.job1868`.
+- **Saiu o `fechamento.py --so-marcar` do começo da `fila.txt`.** Ele já tinha marcado as seeds de 17/11, e o job roda a
+  fila de novo a cada volta. Uma volta depois do fim da b12 marcaria os braços dela como avaliados sem avaliar. A fila
+  anterior ficou em `fila.txt.antes_b12`.
