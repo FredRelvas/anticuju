@@ -473,7 +473,7 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   KL): o estilo se solta (42% → 16% de ações iguais às do PassingMain_v2), mas o time piora em tudo e não passa;
   nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo; passa no portão e vira o `my_team` em 13/11. O lab permitia 1 job por pessoa; desde 19/11, 2.
   Toda fila termina com `experimentos/scripts/fechamento.py` (torneio + portão, exportação, exploiters, na CPU); no Mac, só o
-  `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
+  `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred). Desde 19/11, o portão tem dois grupos de reservados, o antigo, de enxame, e o de estilos diferentes, e quem passa roda as checagens do começo: estátuas, aleatório, IA em 5 dificuldades e campo espelhado.
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.
 - Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (**privado**).

@@ -13,7 +13,8 @@ fora (e entra numa próxima rodada do mesmo comando). No fim: <saida>/tabela.csv
 Portão (12/11, pedido do Fred: cada job do lab termina com o resultado completo, sem passo no Mac). Com
 `--campeao NOME`, cada outro candidato recebe um veredito em <saida>/portao.md: PASSA se vencer o campeão no confronto
 direto (IC 95% acima de zero) sem piorar, com significância, contra o GRF MARL (os 9 juntos), o Omega, o template e os
-reservados (os 3 juntos). "Piorar" é a diferença de médias candidato − campeão com IC 95% inteiro abaixo de zero
+reservados (os 3 juntos), e, com `--reservado-estilo`, o segundo grupo de reservados, os de estilos diferentes (19/11),
+também juntos. "Piorar" é a diferença de médias candidato − campeão com IC 95% inteiro abaixo de zero
 (erro-padrão das duas amostras). No Mac fica só o arena.check de quem virar my_team.
 
 Vício e estilo (12/11, pedido do Fred: buscar um estilo próprio, sem ficar viciado em vencer só o GRF MARL ou só o
@@ -89,8 +90,9 @@ def tarefas(cands, reservados, seeds, partidas, threads, pasta):
     return [(*t, partidas, threads, os.path.join(pasta, f"{t[1]}__{t[3]}__{t[5]}.json")) for t in out]
 
 
-def portao(res, nomes, reservados, campeao, estilo):
-    """O veredito de cada candidato contra o campeão (ver o topo do arquivo)."""
+def portao(res, nomes, grupos_res, campeao, estilo):
+    """O veredito de cada candidato contra o campeão (ver o topo do arquivo). `grupos_res`: [(nome do grupo, [reservados])],
+    cada grupo com a sua linha no portão."""
     import math
     from treino.avaliacao import ic95
 
@@ -102,8 +104,7 @@ def portao(res, nomes, reservados, campeao, estilo):
         return m, math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1) / len(v))
 
     grupos = [("9 GRF MARL", GRF), ("Omega", ["omega"]), ("template", ["template"])]
-    if reservados:
-        grupos.append(("reservados", reservados))
+    grupos += [(g, rs) for g, rs in grupos_res if rs]
     linhas = [f"**Portão contra o campeão `{campeao}`** (saldo por partida; diferença = candidato − campeão, IC 95%)", ""]
     for c in nomes:
         if c == campeao or (c, campeao) not in res:
@@ -136,8 +137,9 @@ def portao(res, nomes, reservados, campeao, estilo):
     return "\n".join(linhas)
 
 
-def resumo(saida, nomes, reservados=(), campeao=None):
+def resumo(saida, nomes, reservados=(), campeao=None, grupos_res=None):
     from treino.avaliacao import ic95
+    grupos_res = grupos_res or [("reservados", list(reservados))]
     res, estilo = {}, {}
     for f in os.listdir(os.path.join(saida, "tarefas")):
         if not f.endswith(".json"):
@@ -177,17 +179,20 @@ def resumo(saida, nomes, reservados=(), campeao=None):
               "Contra o GRF MARL, a média é sobre as partidas dos 9 juntas.")
     if reservados:
         refs = list(REFERENCIAS)
-        cab = (["candidato", "média × reservados"] + [f"× {r}" for r in reservados]
+        gs = [(g, rs) for g, rs in grupos_res if rs]
+        cab = (["candidato"] + [f"média × {g}" for g, _ in gs] + [f"× {r}" for r in reservados]
                + [f"ações iguais a {n}" for n in refs])
         md += ["", "**Vício e estilo.** Os reservados nunca entram no treino; o estilo é medido nos jogos contra eles.", "",
                "| " + " | ".join(cab) + " |", "|" + "---|" * len(cab)]
         for c in nomes:
-            todos = [s for r in reservados for s in res.get((c, r), [])]
-            media = "{:+.2f} [{:+.2f}, {:+.2f}]".format(*ic95(todos)) if todos else ""
+            medias = []
+            for _, rs in gs:
+                todos = [s for r in rs for s in res.get((c, r), [])]
+                medias.append("{:+.2f} [{:+.2f}, {:+.2f}]".format(*ic95(todos)) if todos else "")
             est = [f"{100 * sum(v) / len(v):.0f}%" if (v := estilo.get((c, n))) else "" for n in refs]
-            md.append("| " + " | ".join([c, media] + [fmt(c, r) for r in reservados] + est) + " |")
+            md.append("| " + " | ".join([c] + medias + [fmt(c, r) for r in reservados] + est) + " |")
     if campeao:
-        md += ["", portao(res, nomes, list(reservados), campeao, estilo)]
+        md += ["", portao(res, nomes, grupos_res, campeao, estilo)]
         open(os.path.join(saida, "portao.md"), "w").write(md[-1] + "\n")
     open(os.path.join(saida, "resumo.md"), "w").write("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
@@ -200,6 +205,9 @@ def main():
     p.add_argument("--campeao", default=None, help="nome do candidato que é o my_team: grava o portão dos outros")
     p.add_argument("--reservado", action="append", default=[], metavar="NOME=CKPT",
                    help="rede que nunca entra no treino: mede vício (saldo) e estilo (ações iguais às referências)")
+    p.add_argument("--reservado-estilo", action="append", default=[], metavar="NOME=CKPT",
+                   help="como --reservado, num segundo grupo do portão: times de estilos diferentes dos reservados de "
+                        "enxame, que nenhum treino viu (19/11, pedido do Fred)")
     p.add_argument("--seeds", type=int, default=4, help="seeds do cuju por par (4242, 4243, ...)")
     p.add_argument("--partidas", type=int, default=32, help="partidas por seed (o confronto joga o dobro)")
     p.add_argument("--processos", type=int, default=6)
@@ -212,13 +220,17 @@ def main():
     if faltam:
         print("[torneio] fora desta rodada (arquivo não existe): " + ", ".join(faltam), flush=True)
     reservados = dict(r.split("=", 1) for r in a.reservado)
-    for r, ck in reservados.items():
+    res_estilo = dict(r.split("=", 1) for r in a.reservado_estilo)
+    for r, ck in {**reservados, **res_estilo}.items():
         if not os.path.exists(ck):
             raise SystemExit(f"reservado {r}: {ck} não existe")
+    grupos_res = [("reservados", list(reservados)), ("reservados de estilo", list(res_estilo))]
+    reservados = {**reservados, **res_estilo}
     pasta = os.path.join(a.saida, "tarefas")
     os.makedirs(pasta, exist_ok=True)
-    json.dump(dict(candidatos=cands, reservados=reservados, faltam=faltam, seeds=a.seeds, partidas=a.partidas, kw=KW,
-                   referencias_estilo=REFERENCIAS), open(os.path.join(a.saida, "config.json"), "w"), indent=1)
+    json.dump(dict(candidatos=cands, reservados=reservados, grupos_reservados=grupos_res, faltam=faltam, seeds=a.seeds,
+                   partidas=a.partidas, kw=KW, referencias_estilo=REFERENCIAS),
+              open(os.path.join(a.saida, "config.json"), "w"), indent=1)
     todas = tarefas(cands, reservados, [4242 + i for i in range(a.seeds)], a.partidas, a.threads, pasta)
     pend = [t for t in todas if not os.path.exists(t[-1])]
     print(f"[torneio] {len(cands)} candidatos, {len(todas)} tarefas, {len(pend)} pendentes, "
@@ -229,7 +241,7 @@ def main():
             for _ in pool.imap_unordered(_tarefa, pend):
                 pass
     print(f"[torneio] {len(pend)} tarefas em {(time.time() - t0) / 60:.1f} min", flush=True)
-    resumo(a.saida, list(cands), list(reservados), a.campeao if a.campeao in cands else None)
+    resumo(a.saida, list(cands), list(reservados), a.campeao if a.campeao in cands else None, grupos_res)
 
 
 if __name__ == "__main__":

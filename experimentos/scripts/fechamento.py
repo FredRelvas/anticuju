@@ -38,6 +38,19 @@ sys.path.insert(0, RAIZ)
 RESERVADOS = {"liga_s1": "relatorio/dados/b3_selfplay/campeao_liga_s1.pt",
               "1para4_s3": "relatorio/dados/b2b_imitacao/campeao_1para4_s3.pt",
               "v2_s1": "relatorio/dados/b2_imitacao/campeao_v2_s1.pt"}
+# Segundo grupo de reservados (19/11, pedido do Fred): os três acima são do enxame ou do começo e só pegam vício contra
+# times desorganizados. Estes têm estilos diferentes e não estão no pool de nenhum treino: a rodada 3 sem KL, um
+# híbrido de 16 m e 54 chutes, e os dois braços do b10, sem KL, um compacto treinado só contra o GRF MARL e o Omega, e
+# um espaçado treinado só em self-play.
+RESERVADOS_ESTILO = {"r3_semKL": "relatorio/dados/b8d_liga_r3/principal_r3.pt",
+                     "b10_so_fixos": "relatorio/dados/b10_origem_enxame/b10_so_fixos.pt",
+                     "b10_so_selfplay": "relatorio/dados/b10_origem_enxame/b10_so_selfplay.pt"}
+# As checagens do começo do projeto (19/11, pedido do Fred), no campeão e em cada candidato que passa no portão: o
+# time contra estátuas e contra o aleatório, a IA em 5 dificuldades e o campo espelhado de cima para baixo. Cada uma
+# com 64 partidas, determinística e com o anticongelamento do agent.py, como na submissão.
+CHECAGENS = [("estátuas", ["--adversario", "estatua"]), ("aleatório", ["--adversario", "aleatorio"]),
+             ("IA", ["--dificuldade", "0.05", "0.3", "0.6", "0.95", "1.0"]),
+             ("IA, campo espelhado", ["--espelho", "--dificuldade", "0.05", "1.0"])]
 REGISTRO = "runs/fechamento/avaliados.json"
 
 
@@ -69,6 +82,55 @@ def runs_terminados(raizes):
 
 def sha(arq):
     return hashlib.sha256(open(arq, "rb").read()).hexdigest()
+
+
+def checagens(times, pasta, threads, partidas=64):
+    """As CHECAGENS em cada time ({nome: ckpt}), com o treino.avaliacao; devolve as linhas do LEIA.md. Alertas: menos de
+    +3 por partida contra estátuas ou contra o aleatório (os primeiros agentes faziam ~0,5 contra estátuas), um trecho
+    de mais de 20 s com a bola parada, uma ação em mais de 90% das escolhas (o aviso do arena.check), ou o campo
+    espelhado mais de 1 gol abaixo do normal contra a IA 1,0 (o 1→4 caía de +5,4 para −0,6)."""
+    os.makedirs(pasta, exist_ok=True)
+    linhas = ["## Checagens do começo do projeto: o campeão e quem passa", "",
+              f"{partidas} partidas cada, determinístico e com o anticongelamento do agent.py. Saldo por partida.", "",
+              "| time | estátuas | aleatório | IA 0,05 | IA 0,3 | IA 0,6 | IA 0,95 | IA 1,0 | espelhado 0,05 | espelhado 1,0 "
+              "| maior trecho parado | ação mais usada | alertas |", "|" + "---|" * 13]
+    for n, ck in times.items():
+        res = {}
+        for rot, args in CHECAGENS:
+            nome_arq = {"estátuas": "estatuas", "aleatório": "aleatorio", "IA": "ia", "IA, campo espelhado": "ia_espelho"}
+            arq = os.path.join(pasta, f"{n}__{nome_arq[rot]}.json")
+            if not os.path.exists(arq):
+                subprocess.run([sys.executable, "-m", "treino.avaliacao", ck, "--partidas", str(partidas), "--parado-max", "30",
+                                "--parado-modo", "template", "--threads", str(threads), "--json", arq] + args,
+                               capture_output=True, text=True)
+            try:
+                res[rot] = json.load(open(arq, encoding="utf-8"))
+            except (OSError, ValueError):
+                res[rot] = None
+        varr = lambda r: {round(v["dificuldade"], 2): v for v in (r or {}).get("varredura", [])}  # noqa: E731
+        ia, esp = varr(res["IA"]), varr(res["IA, campo espelhado"])
+        s = lambda d: "" if not d else f"{d['saldo']:+.2f}"  # noqa: E731
+        unicos = [r for r in (res["estátuas"], res["aleatório"]) if r] + list(ia.values())
+        impasse = max((r.get("maior_impasse_s", 0) for r in unicos), default=0)
+        dominante = max((r.get("acao_dominante", 0) for r in unicos), default=0)
+        alertas = []
+        for rot in ("estátuas", "aleatório"):
+            if res[rot] is None:
+                alertas.append(f"{rot}: não rodou")
+            elif res[rot]["saldo"] < 3:
+                alertas.append(f"{rot} abaixo de +3")
+        if impasse > 20:
+            alertas.append(f"bola parada {impasse:.0f} s")
+        if dominante > 0.9:
+            alertas.append("uma ação em mais de 90%")
+        if ia.get(1.0) and esp.get(1.0) and esp[1.0]["saldo"] < ia[1.0]["saldo"] - 1:
+            alertas.append("lado preferido: espelhado pior contra a IA 1,0")
+        linhas.append("| " + " | ".join([f"`{n}`", s(res["estátuas"]), s(res["aleatório"])]
+                                        + [s(ia.get(d)) for d in (0.05, 0.3, 0.6, 0.95, 1.0)]
+                                        + [s(esp.get(0.05)), s(esp.get(1.0)), f"{impasse:.1f} s",
+                                           f"{100 * dominante:.0f}%", ", ".join(alertas) or "nenhum"]) + " |")
+        print(linhas[-1], flush=True)
+    return linhas + [""]
 
 
 def eh_exploiter(cfg):
@@ -121,16 +183,22 @@ def main():
                "--partidas", str(a.partidas), "--campeao", "campeao", "--candidato", f"campeao={ck_campeao}"]
         cmd += [x for n, ck in cands.items() for x in ("--candidato", f"{n}={ck}")]
         cmd += [x for n, ck in RESERVADOS.items() for x in ("--reservado", f"{n}={ck}")]
+        cmd += [x for n, ck in RESERVADOS_ESTILO.items() for x in ("--reservado-estilo", f"{n}={ck}")]
         subprocess.run(cmd, check=False)
         arq = os.path.join(pasta, "torneio", "portao.md")
         portao = open(arq, encoding="utf-8").read() if os.path.exists(arq) else "(o torneio não gravou o portão)"
         leia += ["## Candidatos: portão contra o campeão", "", portao, ""]
+        passam = {}
         for n in cands:
             if re.search(rf"### `{re.escape(n)}`: PASSA", portao):
+                passam[n] = cands[n]
                 r = subprocess.run([sys.executable, "-m", "treino.exportar", cands[n], "--saida", f"teams/{n}"],
                                    capture_output=True, text=True)
                 leia.append(f"- `{n}` PASSA: exportado em `teams/{n}` ({(r.stdout.strip().splitlines() or ['?'])[-1]})")
         leia.append("")
+        if passam:
+            leia += checagens({"campeão": ck_campeao, **passam}, os.path.join(pasta, "checagens"),
+                              a.processos * a.threads)
 
     if exps:
         from treino.avaliacao import confronto

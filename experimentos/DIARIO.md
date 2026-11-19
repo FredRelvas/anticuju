@@ -100,6 +100,9 @@ procure pela data ou pelo título.
 | 19/11 | 5 seeds de cada receita: a destilação + KL fixo é a única que não perde de ninguém por muito | IQM do saldo médio contra o template, o Omega e o PassingMain_v2, com IC 95%: PPO padrão −4,66, receita v2 −0,80, 1→4 −2,05, destilação + KL fixo +1,45 [+1,27, +1,57]. As 5 seeds da destilação jogam o mesmo 2-2, a 26 m e com ~31 passes. Na conta do Daniel, uma rodada 5 com variações do r4; só a de γ = 0,997 passou no portão, por pouco. |
 | 19/11 | Treino longo com âncora e γ = 0,997, `b11_longo_gamma997`, no LAB150, job 1864 | O controle longo do Daniel com KL 0,02 sobe contra o r4 pelo treino inteiro, de −0,4 para ~+1,0 em 1,47B, e o γ = 0,997 foi a única variação da rodada 5 que passou no portão. Este braço junta os dois: 1,5B a partir do r4, ~1 dia, com o fechamento no fim. |
 | 19/11 | Seed 2 do treino longo com γ = 0,997, na segunda vaga do lab, job 1866 | O lab passou a permitir 2 jobs por pessoa. A seed 2 repete a 1, que roda no 1864, para ver se a subida do treino longo com âncora se repete. O envio para o d1 caiu com o sinal 53 e o a2 pegou. |
+| 19/11 | `b10_origem_enxame`: o estilo do professor cai igual com só adversários fixos e com só self-play | Sem KL, as ações iguais às do PassingMain_v2 caem de 33–34% para 13–14% em 100M nos dois braços: quem tira o time do 2-2 é o PPO sem âncora, não o self-play nem os adversários fixos. O que entra no lugar depende do lote: só fixos junta os jogadores, 21 → 14 m, e segura o Omega; só self-play mantém ~23 m e segura o r4. |
+| 19/11 | As checagens do começo, refeitas no r4, e vídeos dos dois estilos novos | Contra estátuas, 64V e +12,5 por partida; contra o aleatório, 64V e +13,1; com o campo espelhado, +3,94 contra a IA 0,05 e +0,66 contra a 1,0, iguais ao campo normal. Vídeos do atacante fixo e do bloco baixo contra o r4, que venceu por 4-0 e 5-0. |
+| 19/11 | O portão ganha 3 reservados de estilo, e o fechamento ganha as checagens do começo | Os 3 reservados antigos são de enxame. Entram o r3 sem KL e os dois braços do b10, fora do pool de todos os treinos, como um segundo grupo do portão. Quem passa no portão passa também por estátuas, aleatório, IA em 5 dificuldades e campo espelhado, ao lado do campeão. |
 <!-- /indice -->
 
 <details>
@@ -3442,3 +3445,94 @@ os dois jobs não pegarem o mesmo run. A fila é `~/fila/fila2.txt`, com o trein
 os runs desta conta; os do Daniel ficam no fechamento do 1864. Envio com `FILA=~/fila/fila2.txt sbatch -w <PC>
 remoto/lab150/fila.sbatch`. O job 1865, no d1, caiu em 1 s com o sinal 53. O 1866, no a2, subiu à 1h48 de 19/11. Deve
 terminar perto da seed 1, entre 20 e 21/11.
+
+## 2026-11-19 — Resultado do `b10_origem_enxame`, na conta do Daniel
+
+**O que rodou.** Os dois braços da `baterias/b10_origem_enxame.yml`, de 16/11, terminaram na conta do Daniel, job 1221:
+100M cada, a partir do r4 e sem KL. O `b10_so_fixos` teve o lote inteiro contra o GRF MARL e o Omega e levou 80 min de
+treino. O `b10_so_selfplay` teve o lote inteiro contra o pool do `b9_livre` e levou 74 min. Os números abaixo vêm das
+avaliações de 64 partidas do `avaliacao.csv`, a cada 10M, e do `acerto_prof` do `progresso.csv`, em médias de 40
+updates. A distância, o enxame e os passes são das partidas contra o template.
+
+| braço | ações iguais às do PassingMain_v2, 10M → 52M → 94M | distância, 10M → 100M | enxame | × r4, fim | × PassingMain_v2 | × Omega |
+|---|---|---|---|---|---|---|
+| `b10_so_fixos` | 33% → 17% → 14% | 21,2 → 14,3 m | 46% → 53% | −2,33 | −0,05 | +1,02 |
+| `b10_so_selfplay` | 34% → 17% → 13% | 24,4 → 23,1 m | 29% → 43% | −0,81 | +1,08 | −2,05 |
+
+**O que os números mostram.**
+- **O estilo do professor cai no mesmo ritmo nos dois braços.** Pela regra da entrada de 16/11, os dois caindo quer
+  dizer que quem desmonta o 2-2 é o PPO sem âncora, otimizando o placar. Não é o self-play nem os adversários fixos.
+  Junto com a rodada 3 e os dois `b9`, é a quarta vez que tirar o KL leva ao mesmo resultado.
+- **O lote decide o que entra no lugar.** Só contra adversários fixos, o time junta os jogadores, de 21 para 14 m, e
+  passa a segurar o Omega, +1,02, mas despenca contra o r4, que nunca vê. Só em self-play, mantém o espaçamento, ~23 m,
+  segura o r4 e o PassingMain_v2, mas despenca contra o Omega, −2,05, que não está no lote. Cada braço se especializa
+  no que enfrenta, como os dois `b9`: o caçador do template com o template no lote, o bloco baixo sem ele.
+- **Ressalva:** 1 seed por braço e avaliações de 64 partidas.
+
+**Decisão.** Confirma o KL na receita e explica os estilos novos dos treinos longos: o PPO sem âncora larga o estilo do
+professor por conta própria, e a forma que aparece no lugar é a especialização nos adversários do lote. Não entra
+como experimento novo. No relatório, dá uma frase na seção 3.4.
+
+## 2026-11-19 — As checagens do começo, refeitas no `my_team` (r4), e os vídeos dos estilos novos
+
+**Motivo.** O Fred perguntou se os times novos ainda passam pelas checagens do começo do projeto. O fechamento cobre o
+portão, o vício pelos reservados, o estilo e a exportação conferida pelo probe; o `arena.check` cobre o tempo de `act` e o
+probe. Desde 03/11 não tínhamos refeito estes:
+- o time contra estátuas, em que os primeiros agentes ficavam com a bola no pé de uma estátua 90% do tempo;
+- o time contra o aleatório, no cuju;
+- o campo espelhado, em que o 1→4 caía de +5,39 para −0,59 contra a IA 1,0.
+
+**O que rodou.** `python -m treino.avaliacao relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt`, 64 partidas, determinístico e
+com o anticongelamento da submissão, `--parado-max 30 --parado-modo template`, no Mac, ~2 min cada. Os JSON estão em
+`relatorio/dados/agente_final/estatua_r4.json`, `aleatorio_r4.json` e `espelho_r4.json`.
+
+| teste | V–E–D | saldo | gols pró–contra | maior trecho parado | ação mais usada |
+|---|---|---|---|---|---|
+| estátuas | 64–0–0 | +12,47 | 12,5–0,03 | 9,1 s | 31% |
+| aleatório | 64–0–0 | +13,06 | 13,1–0,0 | 3,3 s | 26% |
+| IA 0,05, campo espelhado | 62–2–0 | +3,94 ± 0,22 | 4,06–0,12 | | |
+| IA 1,0, campo espelhado | 35–20–9 | +0,66 ± 0,14 | 0,98–0,33 | | |
+
+**O que mostra.** Nenhuma das falhas antigas voltou. Contra estátuas, a bola fica parada com elas 17,6% do tempo,
+contra os 90% dos primeiros agentes, e o time faz 12,5 gols por partida. O campo espelhado dá o mesmo que o normal da
+tabela 7, +3,77 e +0,55, então não há lado preferido. A ação mais usada fica em 26–31%, longe dos 90% em que o
+verificador avisa. Contra os adversários do perfil, o maior trecho parado é de 2,6 a 5 s, e a bola fica parada conosco
+menos de 1% do tempo.
+
+**Falta.** A tabela 8, na arena, com muitas partidas contra o `random`, o `builtin` e as versões anteriores. E rodar
+essas mesmas checagens em quem for candidato a substituir o r4.
+
+**Vídeos.** `experimentos/scripts/video_partida.sh`, 1 partida cada, na arena do Mac:
+- `relatorio/video/atacante_fixo_x_r4/match000_1182789725.mp4`, o `b9_livre` à esquerda, 0-4 para o r4;
+- `relatorio/video/bloco_baixo_x_r4/match000_1557852614.mp4`, o `b9_livre_organizado` à esquerda, 0-5 para o r4.
+
+Os dois foram exportados em `teams/b9_livre` e `teams/b9_livre_organizado`, com o probe em 800/800. Os vídeos ficam
+fora do git.
+
+## 2026-11-19 — Reservados de estilo no portão e as checagens do começo no fechamento
+
+**Motivo.** O Fred perguntou se os treinos novos só ficam bons contra quem viram. Ficam, quando não têm âncora ou têm
+um lote estreito: o b10, o enxame da liga, o 1→4 com o lado fraco da IA. O portão protege o `my_team` disso com os
+reservados, mas os 3 que temos, a liga s1, o 1→4 s3 e a v2 s1, são do enxame ou do começo. Eles só pegam vício contra
+times desorganizados. O Omega, o melhor teste externo, entrou no treino em 12/11. E as checagens do começo, estátuas,
+aleatório e campo espelhado, não rodavam nos candidatos.
+
+**O que mudou** (pedido do Fred):
+- `experimentos/scripts/torneio_cuju.py` ganha o `--reservado-estilo`, um segundo grupo de reservados com a sua linha no
+  portão. "Piorar com significância" contra ele também reprova. O grupo antigo continua igual, então o `× reservados`
+  segue comparável com os fechamentos anteriores.
+- `experimentos/scripts/fechamento.py` passa como reservados de estilo o r3 sem KL, em
+  `relatorio/dados/b8d_liga_r3/principal_r3.pt`, e os dois braços do b10, em `relatorio/dados/b10_origem_enxame/`. Os três
+  estão fora do pool de todos os treinos, inclusive do `b11_longo` e do `r5_longo`. O atacante fixo e o bloco baixo não
+  servem como reservados, porque estão no pool dos treinos longos de agora.
+- O fechamento roda as checagens do começo no campeão e em cada candidato que passa: estátuas, aleatório, IA em 5
+  dificuldades e IA com o campo espelhado em 0,05 e 1,0, com 64 partidas cada, como na submissão. Os resultados entram
+  numa tabela no `LEIA.md`, com alertas: menos de +3 contra estátuas ou contra o aleatório, bola parada por mais de 20 s,
+  uma ação em mais de 90% das escolhas, ou o campo espelhado 1 gol pior contra a IA 1,0. São ~7 min por time no lab.
+
+**Teste.** No Mac, com 2 partidas por par, rodaram o torneio com os dois grupos e o portão com a linha nova. As
+checagens, com 4 partidas, rodaram no r4 e no M2. As linhas novas valem já para o fechamento dos jobs 1864 e 1866, entre
+20 e 21/11, depois do `git pull` no clone do lab.
+
+**A tabela 8 na arena ficou para depois.** O torneio no Mac, com o `my_team`, 8 versões anteriores, o `random` e o
+`builtin`, foi bloqueado pela permissão do Claude Code. Fica para rodar à mão no Mac.

@@ -152,9 +152,17 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `b8d_liga_r3/curva_principal_r3.csv` | a rodada 3 sem KL (`b8_principal_r3`), a cada avaliação (10M): o estilo (`acerto_prof`, ações iguais às do PassingMain_v2 no treino; `kl_prof`) e o saldo contra o template, M2, M1, a liga s1, três do GRF MARL e o Omega (64 partidas cada). O estilo cai de 0,36 para 0,15 e o saldo contra M2 fica negativo desde os 10M (DIARIO, 12/11) |
+| `b8d_liga_r3/principal_r3.pt` | o `final.pt` da rodada 3 sem KL. Desde 19/11 é um dos **reservados de estilo** do portão (`experimentos/scripts/fechamento.py`): um híbrido de 16 m entre companheiros e 54 chutes por partida, fora do pool de todos os treinos |
 
 ## `agente_final/` (Mac, CPU, 16/11/2026)
 
 | Arquivo | O que é |
 |---|---|
 | `agente_final/dificuldade_r4.json` | o `my_team` (`b8_principal_r4`) contra a IA do jogo em 0,05, 0,3, 0,6, 0,95 e 1,0, 64 partidas cada no cuju, determinístico e com o anticongelamento da submissão (`python -m treino.avaliacao relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt --partidas 64 --parado-max 30 --parado-modo template --dificuldade 0.05 0.3 0.6 0.95 1.0`). Vence em todas, de +3,77 a +0,55 (tabela 7 do relatório) |
+| `agente_final/estatua_r4.json`, `aleatorio_r4.json`, `espelho_r4.json` | as checagens do começo do projeto, refeitas no `my_team` em 19/11 com as mesmas opções: contra estátuas, 64V e +12,47; contra o aleatório, 64V e +13,06; com o campo espelhado de cima para baixo, +3,94 contra a IA 0,05 e +0,66 contra a 1,0, iguais ao campo normal (DIARIO, 19/11) |
+
+## `b10_origem_enxame/` (LAB150, conta do Daniel, 17/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b10_origem_enxame/b10_so_fixos.pt`, `b10_so_selfplay.pt` | os `final.pt` dos dois braços sem KL a partir do r4: só contra o GRF MARL e o Omega, que junta os jogadores a 14 m, e só self-play, que mantém ~23 m (DIARIO, 19/11). Desde 19/11 são **reservados de estilo** do portão: não estão no pool de nenhum treino |
