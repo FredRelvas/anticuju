@@ -1,0 +1,93 @@
+bateria: b13_passe_espaco
+descricao: >
+  O passe no lugar do chutão (19/11, ideia do Fred). No b12, a penalidade de enxame espalhou o time, de 37% para 12% dos
+  passos com 3 ou mais na bola, mas não trouxe o passe. No vídeo contra o r4, o Fred viu que, com 3 perto da bola, quem
+  tem a posse dá um chutão para frente. Medido contra o r4, o b12_enxame_sempre manda a bola a mais de 25 m em 25% das
+  saídas com 3 perto, contra 10% do controle e 12% do r4, e as saídas curtas que chegam a um companheiro caem de 36% para
+  28%. A penalidade dependia de onde a bola estava, e mandar a bola embora era o jeito mais rápido de parar de pagar.
+  Três termos novos no treino/ambiente.py, cada um testado contra uma contagem em numpy:
+  espaco paga 0,00025 por passo para cada par de jogadores de linha nossos a menos de 10 m um do outro, além do 1º par. É
+  o enxame medido sem a bola, e chutar a bola longe não muda a distância entre os companheiros. Com esse peso, o controle
+  pagaria 1,5 gol por partida contra a IA e 1,7 contra o r4, o mesmo que a penalidade do b12 cobrava dele, 1,5 e 2,2, e
+  o r4 pagaria 0,6 e 0,5.
+  passe paga 0,05 por passe curto certo, com a bola chutada até 1 s depois de o dono pedir passe ou chute, chegando a
+  outro jogador de linha nosso sem o adversário tocar, a até 20 m, para quem estava sem adversário a 4 m quando a bola
+  saiu, e no máximo 3 por posse, contra o toca-para-o-lado. passe_errado cobra 0,05 pela bola chutada que o adversário
+  recolhe. Com os dois iguais, só vale tentar o passe com mais de 50% de chance de chegar. Hoje o r4 faz 0,6 a 1,1 desses
+  passes por partida, o controle 0,2 a 0,3, e todos erram 1,5 a 3,7 chutes.
+  A perda de posse qualquer ficou de fora. Toda posse acaba, então ela pesaria em toda bola recuperada, e contra o r4 o
+  chutão é ~2,5 das ~40 perdas por partida. Também ficou de fora a bola que sai do pé sem pedido de chute, porque no GRF o
+  desarme também solta a bola antes de o adversário pegá-la.
+  A mesma receita do b12, comparada com o b12_controle e o b12_enxame_sempre: do r4, 100M passos, sem KL, lote do
+  b9_livre, seed 1. A avaliação a cada 10M ganha os passes curtos e as bolas longas por partida, contra cada adversário.
+  No fim, o portão do fechamento. No lab, ~80 min de treino e ~50 de avaliação por braço, com --por-gpu 1.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b13_espaco
+    hipotese: >
+      Só os pares colados, 0,00025 por par além do 1º. O time se espalha como o b12_enxame_sempre, abaixo de 25% de
+      enxame, sem o chutão: com 3 perto da bola, a bola longa volta perto dos 10% do controle?
+    requer: &requer_b13
+      [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+       relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+       relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+       runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+       relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+       teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_b13
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.0
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                   relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      ckpt_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+      r_espaco: 0.00025
+  - nome: b13_passe
+    hipotese: >
+      Só o passe, +0,05 pelo passe curto certo para quem estava livre e -0,05 pela bola chutada que o adversário recolhe,
+      sem penalidade de enxame. Os passes curtos por partida sobem dos 0,2 a 0,3 do controle para mais que o 0,6 a 1,1 do
+      r4, e o time ganha do controle contra o r4 e o GRF MARL?
+    requer: *requer_b13
+    set:
+      <<: *receita_b13
+      r_espaco: 0.0
+      r_passe: 0.05
+      r_passe_errado: 0.05
+  - nome: b13_passe_espaco
+    hipotese: >
+      Os dois juntos: espalhado pelos pares colados e pago pelo passe certo. É a combinação que o Fred procura, o time
+      espalhado que troca passes curtos para sair da marcação. Faz mais passes que o b13_passe, com menos enxame que ele?
+    requer: *requer_b13
+    set:
+      <<: *receita_b13
+      r_espaco: 0.00025
+      r_passe: 0.05
+      r_passe_errado: 0.05

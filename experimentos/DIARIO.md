@@ -105,7 +105,8 @@ procure pela data ou pelo título.
 | 19/11 | O portão ganha 3 reservados de estilo, e o fechamento ganha as checagens do começo | Os 3 reservados antigos são de enxame. Entram o r3 sem KL e os dois braços do b10, fora do pool de todos os treinos, como um segundo grupo do portão. Quem passa no portão passa também por estátuas, aleatório, IA em 5 dificuldades e campo espelhado, ao lado do campeão. |
 | 19/11 | O enxame dos adversários, todos contra o r4 | O professor e o Omega têm 13% dos passos com 3 ou mais jogadores perto da bola; o r4, 19%; o atacante fixo e o bloco baixo, 34–39%; o defense_v3 do GRF MARL e a liga s1, ~68%. Os momentos de enxame do r4 estão no nível dos times organizados. |
 | 19/11 | Tabela 8: o `my_team` contra o `random`, o `builtin` e as 8 versões anteriores, na arena | 1º com 1600 [1526, 1695] em 1.100 partidas, 20 por par. Vence as 20 contra o `random`, o `builtin` e as versões que imitam o template, e não perde de nenhuma da destilação, de +0,30 a +1,45 por partida. Nenhuma derrota por WO e 0,38 ms por `act`. |
-| 19/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Roda no LAB150, job 1888, na vaga que a seed 2 do b11 deixou: ela morreu às 05:50 e volta depois da b12. |
+| 19/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Roda no LAB150, job 1888, na vaga que a seed 2 do b11 deixou: ela morreu às 05:50 e volta depois da b12. Parcial às 17h40: o `sempre` corta o enxame de 37% para 12% com o mesmo saldo médio contra as redes, mas perde do Omega por 1,5. |
+| 19/11 | `b13_passe_espaco`: o passe no lugar do chutão | Ideia do Fred, depois do vídeo do b12. Três termos novos, testados contra numpy: pares de companheiros colados, sem olhar a bola, para que chutar a bola longe não alivie; +0,05 pelo passe curto certo para quem estava livre, até 3 por posse; −0,05 pela bola chutada que o adversário recolhe. 3 braços com a receita do b12, comparados com o `b12_controle`. |
 <!-- /indice -->
 
 <details>
@@ -3682,3 +3683,98 @@ vezes, a última às 10:38, sempre no c5, e retomou do `retomada.pt`: às 14:40 
 - **Saiu o `fechamento.py --so-marcar` do começo da `fila.txt`.** Ele já tinha marcado as seeds de 17/11, e o job roda a
   fila de novo a cada volta. Uma volta depois do fim da b12 marcaria os braços dela como avaliados sem avaliar. A fila
   anterior ficou em `fila.txt.antes_b12`.
+
+**Parcial, 19/11 às 17h40.** O controle e o `sempre` terminaram, cada um com ~77 min de treino e ~49 de avaliação. Os
+números abaixo são da última avaliação do treino, em 100M, com 64 partidas por adversário e sem intervalo de confiança.
+
+| | controle | `sempre` |
+|---|---|---|
+| saldo contra a IA | +3,47 | +3,59 |
+| gols sofridos da IA por partida | 0,27 | 0,44 |
+| enxame contra a IA, com / sem a bola | 48% / 30% | 14% / 10% |
+| distância média entre companheiros | 14,4 m | 26,2 m |
+| saldo médio contra as 8 redes do treino | −0,13 | −0,14 |
+| contra o r4 | −1,16 | −0,92 |
+| contra o Omega | +0,98 | −1,50 |
+
+- **No comportamento, a penalidade funciona.** O enxame contra a IA cai de 37% para 12%, e contra as redes de 32–58%
+  para 7–23%. O controle, sem a âncora, vai se juntando ao longo do treino: 23% na primeira avaliação, com 10M, e 37% no fim.
+- **No placar, empata na média.** O `sempre` melhora contra o r2, +0,77, o PassingMain_v2, +0,79, e o GKBug, +0,53.
+  Piora contra o Omega, −2,48, sofrendo 3,0 gols por partida, e contra o self-play do b3, −0,37.
+- Nenhum dos dois vence o r4 no treino. Quem decide é o portão do fechamento, depois dos 4 braços.
+
+**O chutão, 19/11 à noite.** No vídeo contra o r4, o Fred viu que, com 3 perto da bola, o `sempre` manda a bola para frente
+de qualquer jeito, um jeito rápido de parar de pagar a penalidade. Medido no Mac, com 32 partidas determinísticas
+contra o r4 e cada bola que sai do pé de um dos nossos, qualquer que seja a ação:
+
+| | r4 | controle | `sempre` |
+|---|---|---|---|
+| saídas de bola longas, de mais de 25 m, com 3+ perto | 12% | 10% | 25% |
+| idem, com menos de 3 perto | 29% | 36% | 26% |
+| bolas longas por partida | 7,7 | 5,2 | 6,3 |
+| bolas longas que ficam com o adversário | 29% | 45% | 42% |
+| saídas curtas que chegam a um companheiro | 34% | 36% | 28% |
+
+- **O Fred viu certo.** Com 3 perto da bola, o `sempre` manda a bola longe em uma de cada quatro saídas, duas vezes e meia
+  o controle. A penalidade depende de onde a bola está, e mandar a bola embora é o jeito mais rápido de parar de pagar.
+- **O passe não apareceu.** Os três quase não usam as ações de passe, e o passe curto, a ação 11, nunca é a mais provável
+  em nenhum deles. As saídas curtas que chegam a um companheiro caem de 36% para 28%.
+- **Nem toda bola longa é chute.** Das bolas longas do `sempre`, só ~28% saem até 1 s depois de o dono pedir passe longo
+  ou chute, contra 53% no controle. O resto sai de toques de quem tinha a bola havia 1 a 5 passos, quase sempre correndo
+  para a frente. Em bola chutada, o `sempre` faz até menos bola longa que o controle, 1,5 contra 2,2 por partida.
+- Os scripts e os números ficaram fora do repositório.
+
+## 2026-11-19 — `b13_passe_espaco`: o passe no lugar do chutão
+
+**Por quê.** Ideia do Fred, depois do vídeo do `b12_enxame_sempre` contra o r4. A penalidade de enxame espalhou o time,
+mas não trouxe o passe. Com 3 perto da bola, quem tem a posse manda a bola para frente, e a medida acima confirma isso: a
+bola longa vai de 10% para 25% das saídas com 3 perto. A penalidade dependia de onde a bola estava, e mandar a bola embora
+era o jeito mais rápido de parar de pagar. O Fred perguntou se valia partir de uma rede mais maleável ou mudar a
+recompensa. A recompensa, porque qualquer rede acharia o mesmo atalho.
+
+**O que entrou no código.**
+- `treino/ambiente.py`, três termos na `ConfigRecompensa`:
+  - `espaco` paga por passo cada par de jogadores de linha nossos a menos de 10 m um do outro, além do 1º par. É o enxame
+    medido sem a bola, e chutar a bola longe não muda a distância entre os companheiros.
+  - `passe` paga o passe curto certo. A bola tem de ser chutada até 1 s depois de o dono pedir passe ou chute, das ações
+    9 a 12. Ela chega a outro jogador de linha nosso sem o adversário tocar nem sair de jogo, a até 20 m, e quem recebe
+    estava sem adversário a 4 m quando ela saiu. No máximo 3 passes pagos por posse, contra o toca-para-o-lado.
+  - `passe_errado` cobra a bola chutada que o adversário recolhe.
+- `treino/avaliacao.py`: `passes_curtos`, o passe que a recompensa paga sem o limite e sem o livre, e `bolas_longas`,
+  toda bola que sai do pé e anda mais de 25 m, por partida. Os dois entram também nas avaliações contra cada rede.
+- `treino/testes.py`, teste 6: os três termos do ambiente batem com uma contagem à parte em numpy, em 1.500 passos e 8
+  partidas, com ações aleatórias.
+
+**O que ficou de fora, e por quê.**
+- **A perda de posse qualquer.** Toda posse acaba, então ela pesaria em toda bola recuperada. Contra o r4, perdemos a bola
+  ~40 vezes por partida, e o chutão é ~2,5 delas. Um peso que pesasse no chutão desanimaria a recuperação.
+- **A bola que sai do pé sem pedido de chute.** No GRF, o desarme também solta a bola antes de o adversário pegá-la: sem
+  o filtro, o passe errado contava ~35 por partida contra o r4, quase as mesmas 40 perdas de posse. Com o filtro, 1,5 a 3,7.
+
+**Os pesos.** Medidos com o r4, o controle e o `sempre`, em 32 partidas contra a IA e contra o r4:
+
+| termo e peso | r4 | controle | `sempre` |
+|---|---|---|---|
+| `espaco` 0,00025, por partida, contra a IA / o r4 | 0,63 / 0,51 | 1,51 / 1,69 | 0,37 / 0,44 |
+| enxame do b12 a 0,001, para comparar | 0,68 / 0,64 | 1,51 / 2,22 | 0,36 / 0,49 |
+| passes que o `passe` pagaria, por partida | 0,6 / 1,1 | 0,3 / 0,2 | 0,3 / 0,4 |
+| chutes que o `passe_errado` cobraria, por partida | 3,1 / 3,7 | 1,8 / 2,3 | 1,6 / 1,5 |
+
+- O `espaco` a 0,00025 cobra do controle o mesmo que a penalidade do b12 cobrava.
+- O passe certo e o errado valem 0,05 cada. Assim, só compensa tentar o passe com mais de 50% de chance de chegar. Um
+  passe certo vale meio checkpoint, e os 3 pagos de uma posse valem 0,15 de gol.
+
+**Os braços.** A mesma receita do b12: do r4, 100M passos, sem KL, lote do b9_livre, seed 1. O controle é o
+`b12_controle`, que já rodou.
+
+| braço | `r_espaco` | `r_passe` | `r_passe_errado` |
+|---|---|---|---|
+| `b13_espaco` | 0,00025 | — | — |
+| `b13_passe` | — | 0,05 | 0,05 |
+| `b13_passe_espaco` | 0,00025 | 0,05 | 0,05 |
+
+**Conferido no Mac.** O `python -m treino.testes` passa inteiro, com o teste 6. A miniatura dos 3 braços na CPU, com
+`device=cpu wandb=false`, 16 mil passos e 4 partidas por avaliação, terminou em ~14 min, sem erro. As configs gravam
+`r_espaco`, `r_passe` e `r_passe_errado`, e o `avaliacao.csv` grava os passes curtos e as bolas longas contra a IA, o
+template e cada rede, 22 colunas novas. A pasta da miniatura foi apagada.
+

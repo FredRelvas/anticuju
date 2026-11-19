@@ -63,6 +63,7 @@ PADRAO = dict(
     # recompensa
     r_gol=1.0, r_gol_contra=None, r_checkpoints=1.0, r_posse=0.0, r_avanco=0.0, r_perda_bola=0.0,
     r_enxame=0.0, r_enxame_fase="sempre",   # penalidade do 3º e do 4º jogador perto da bola (b12, 19/11)
+    r_passe_errado=0.0, r_espaco=0.0, r_passe=0.0,   # bola entregue ao adversário, pares colados, passe curto (b13)
     # rede
     ocultas=[256, 256], ativacao="tanh", normalizar=True, init=None,
     # PPO
@@ -195,7 +196,8 @@ def main():
 
     rc = ConfigRecompensa(gol=cfg["r_gol"], gol_contra=cfg["r_gol_contra"], checkpoints=cfg["r_checkpoints"], posse=cfg["r_posse"],
                           avanco=cfg["r_avanco"], perda_bola=cfg["r_perda_bola"],
-                          enxame=cfg["r_enxame"], enxame_fase=cfg["r_enxame_fase"])
+                          enxame=cfg["r_enxame"], enxame_fase=cfg["r_enxame_fase"],
+                          passe_errado=cfg["r_passe_errado"], espaco=cfg["r_espaco"], passe=cfg["r_passe"])
     amb = Ambiente(ConfigAmbiente(agentes=cfg["agentes"], n_envs=cfg["n_envs"], threads=cfg["threads"],
                                   device=cfg["device"], seed=cfg["seed"], frac_selfplay=cfg["frac_selfplay"],
                                   frac_template=cfg["frac_template"], frac_estatua=cfg["frac_estatua"],
@@ -547,7 +549,7 @@ def main():
                       **{f"tpl_{k}": v for k, v in so_escalares(res_t).items()},
                       **{f"vs_{n}_{k}": v for n, r in res_vs.items() for k, v in so_escalares(r).items()
                          if k in ("saldo", "gols_pro", "gols_contra", "posse_nossa", "enxame", "enxame_com_bola",
-                                  "enxame_sem_bola", "dist_companheiros_m")})
+                                  "enxame_sem_bola", "dist_companheiros_m", "passes_curtos", "bolas_longas")})
             if w_aval is None:
                 campos = list(la)
                 if f_aval.tell() > 0:   # run retomado: mantém o cabeçalho do CSV que já existe

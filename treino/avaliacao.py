@@ -42,6 +42,12 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   linha_fundo                   por partida, bolas que NÓS mandamos pela linha de fundo deles (tiro de
                                 meta para eles): o ataque que corre reto e perde a bola na linha
   escanteios                    por partida, escanteios a nosso favor
+  passes_curtos                 por partida, bolas chutadas por um jogador de linha nosso, até 1 s depois de ele pedir
+                                passe ou chute, que chegam a outro de linha nosso, sem o adversário tocar nem a bola sair
+                                de jogo, a até 20 m (19/11, b13: o passe que a recompensa paga, sem o limite por posse e
+                                sem a exigência de quem recebe estar livre)
+  bolas_longas                  por partida, bolas que saem do pé de um jogador de linha nosso e andam mais de 25 m até o
+                                próximo dono ou até sair de jogo (19/11, b13: o chutão que a penalidade de enxame ensinou)
 
 e AÇÕES: acao_dominante é a fração da ação mais usada e acao_dominante_id diz qual é (0-18; 14 =
 "solta a direção", a do congelamento contra a IA, DIARIO 03/11). O verificador da arena avisa acima de 90%.
@@ -73,6 +79,10 @@ PERTO_M = 2.0               # "jogador perto da bola"
 VOO_Z_M, VOO_VEL_MS = 0.5, 8.0
 ENXAME_M = 10.0             # "perto da jogada", para contar quantos correm para a bola
 PASSE_ESPERA = 30           # passos (3 s): passe pedido que não sai do pé nesse tempo não conta
+PASSE_MAX_M = 20.0          # passe curto (b13): a bola anda até 20 m entre quem soltou e quem recebe
+LONGA_M = 25.0              # bola longa (b13): anda mais de 25 m depois de sair do pé, o chutão do b12
+JANELA_CHUTE = 10           # passos (1 s): a bola que sai do pé até 1 s depois de o dono pedir passe ou chute foi chutada;
+                            # sem o pedido, foi desarme, que no GRF também solta a bola antes de o adversário pegá-la (b13)
 
 
 class PoliticaFixa(torch.nn.Module):
@@ -162,6 +172,12 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     pend_t = torch.zeros(E, device=dev)
     p_tent = torch.zeros((), device=dev); p_certo = torch.zeros((), device=dev)
     linha_fundo = torch.zeros((), device=dev); escanteios = torch.zeros((), device=dev)
+    pb_de = torch.full((E,), -1, dtype=torch.long, device=dev)  # b13: quem soltou a bola (-1 ninguém) e de onde
+    pb_pos = torch.zeros((E, 2), device=dev)
+    pb_ant = dono_ant = jog_ant = None
+    pb_chute = torch.zeros(E, dtype=torch.bool, device=dev)
+    pedido = torch.full((E,), 10 ** 6, dtype=torch.long, device=dev)   # passos desde o último pedido de passe ou chute
+    p_curtos = torch.zeros((), device=dev); longas = torch.zeros((), device=dev)
     modo_ant = None
     passos = 0
     bola_ant = None
@@ -296,6 +312,23 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         novo = pediu_passe.any(dim=1) & (pend < 0)
         pend = torch.where(novo, dono_jog, pend)
         pend_t = torch.where(novo, torch.zeros_like(pend_t), pend_t)
+        # passes curtos e bolas longas pela bola, qualquer que seja a ação (b13): a bola sai do pé de um jogador de
+        # linha nosso e anda até o próximo dono, ou até sair de jogo (aí vale onde ela estava no passo anterior)
+        bola_mb = bola * escala
+        if pb_ant is not None:
+            saiu_b = (dono_ant == 0) & (jog_ant >= 1) & ~((dono == 0) & (dono_jog == jog_ant))
+            pb_de = torch.where(saiu_b, jog_ant, pb_de)
+            pb_pos = torch.where(saiu_b[:, None], pb_ant, pb_pos)
+            pb_chute = torch.where(saiu_b, pedido <= JANELA_CHUTE, pb_chute)
+            fecha_b = (pb_de >= 0) & ((dono >= 0) | (modo != 0))
+            anda = torch.where(modo != 0, (pb_ant - pb_pos).norm(dim=-1), (bola_mb - pb_pos).norm(dim=-1))
+            p_curtos += (fecha_b & pb_chute & (dono == 0) & (dono_jog >= 1) & (dono_jog != pb_de) & (modo == 0)
+                         & (anda <= PASSE_MAX_M)).sum()
+            longas += (fecha_b & (anda > LONGA_M)).sum()
+            pb_de = torch.where(fecha_b, torch.full_like(pb_de, -1), pb_de)
+        pb_ant, dono_ant, jog_ant = bola_mb.clone(), dono.clone(), dono_jog.clone()
+        pediu_b = (com_bola & (a >= PASSES[0]) & (a <= CHUTE)).any(1)       # a ação deste passo solta a bola no próximo
+        pedido = torch.where(pediu_b, torch.zeros_like(pedido), pedido + 1)
         passos += 1
 
         if tpl:
@@ -359,6 +392,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "amplitude_papeis": (max(xj) - min(xj)) if xj else float("nan"),
         "passes_tentados": tent / E, "passes_certos": float(p_certo.cpu()) / tent if tent else float("nan"),
         "linha_fundo": float(linha_fundo.cpu()) / E, "escanteios": float(escanteios.cpu()) / E,
+        "passes_curtos": float(p_curtos.cpu()) / E, "bolas_longas": float(longas.cpu()) / E,
         "acao_dominante": float(hist.max() / hist.sum()), "acao_dominante_id": int(hist.argmax()),
         "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),

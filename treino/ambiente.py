@@ -22,7 +22,7 @@ import cuju
 from treino.features import obs_torch, VERSAO_POR_DIM
 from treino.espelho import espelhar_obs, ACAO_ESPELHO
 from treino.memoria import MemoriaLote, junta
-from treino.avaliacao import ESCALA_M, ENXAME_M     # a mesma régua do enxame da avaliação
+from treino.avaliacao import ESCALA_M, ENXAME_M, JANELA_CHUTE, PASSE_MAX_M   # a mesma régua do enxame e do passe da avaliação
 
 
 @dataclass
@@ -37,6 +37,25 @@ class ConfigRecompensa:
                                   # 19/11): dois na bola não pagam nada; o 3º e o 4º pagam
     enxame_fase: str = "sempre"   # "sempre", ou "ataque": só paga quando o último time com a bola foi o nosso, para
                                   # não tirar ninguém da defesa
+    # b13, 19/11: no b12 o `sempre` aprendeu a mandar a bola para longe quando 3 estavam perto dela, o jeito mais rápido
+    # de parar de pagar o enxame (DIARIO). Os três termos abaixo tiram esse atalho e pagam o passe curto certo
+    passe_errado: float = 0.0     # -w quando a bola sai do pé de um jogador de linha nosso e o próximo dono é o adversário,
+                                  # com a bola em jogo: o passe interceptado e o chutão que ele recolhe. O desarme não conta:
+                                  # só vale a bola que sai até 1 s depois de o dono pedir passe ou chute.
+                                  # Uma perda de posse qualquer pesaria em toda bola recuperada, porque toda posse acaba,
+                                  # e o chutão é ~2,5 das ~40 perdas por partida contra o r4 (DIARIO)
+    espaco: float = 0.0         # -w por passo para cada par de jogadores de linha nossos a < 10 m um do outro, além do
+                                  # 1º par: o enxame medido sem olhar a bola, para que mandar a bola embora não alivie
+    passe: float = 0.0            # +w por passe curto completo: a bola sai do pé de um jogador de linha nosso e o próximo a
+                                  # tê-la é outro de linha nosso, sem o adversário tocar nem a bola sair de jogo, a até 20 m
+                                  # de onde saiu, para quem estava livre, sem adversário a 4 m, quando ela saiu. Só a bola
+                                  # que sai até 1 s depois de o dono pedir passe ou chute. No máximo 3 pagos por posse,
+                                  # contra o toca-para-o-lado
+
+
+ESPACO_M = 10.0         # par de companheiros "colados" (b13)
+LIVRE_M = 4.0           # quem recebe estava livre: nenhum adversário a menos de 4 m quando a bola saiu (b13)
+PASSES_POR_POSSE = 3    # passes pagos por posse (b13)
 
 
 @dataclass
@@ -165,6 +184,15 @@ class Ambiente:
         self._corrida = torch.zeros(E, dtype=torch.long, device=self.dev)   # passos seguidos com a bola imóvel
         self._ultimo_dono = torch.full((E,), -1, dtype=torch.long, device=self.dev)   # último time com a bola
         self._escala = torch.tensor(ESCALA_M, device=self.dev)
+        # b13: a posse, que zera no gol, e o passe em andamento: quem soltou a bola (índice no time, -1 nenhum), de onde,
+        # quem estava livre e quantos passes a posse já pagou
+        self._posse = torch.full((E,), -1, dtype=torch.long, device=self.dev)
+        self._passe_de = torch.full((E,), -1, dtype=torch.long, device=self.dev)
+        self._passe_pos = torch.zeros((E, 2), device=self.dev)
+        self._passe_livre = None
+        self._passe_chute = torch.zeros(E, dtype=torch.bool, device=self.dev)     # a bola saiu num chute, não num desarme
+        self._pedido_t = torch.full((E,), 10 ** 6, dtype=torch.long, device=self.dev)   # passos desde o último pedido
+        self._passes_posse = torch.zeros(E, dtype=torch.long, device=self.dev)
         if rc.enxame_fase not in ("sempre", "ataque"):
             raise ValueError(f"enxame_fase {rc.enxame_fase!r}: use 'sempre' ou 'ataque'")
         self.gols_pro = torch.zeros(E, device=self.dev)
@@ -199,9 +227,15 @@ class Ambiente:
         self._simple = simple          # buffers do cuju: valem até o próximo b.step (usados antes dele)
         self._raw_bola = raw["ball"][:, 0, :2].clone()
         self._raw_dono = raw["ball_owned_team"][:, 0].clone()
+        self._raw_jog = raw["ball_owned_player"][:, 0].clone().long()     # índice no time de quem tem a bola
+        self._raw_modo = raw["game_mode"][:, 0].clone().long()            # 0 = bola em jogo
         # o último time com a bola, como no treino/avaliacao.py: a bola sem dono não muda a fase
         if reiniciar is not None:
             self._ultimo_dono = torch.where(reiniciar, torch.full_like(self._ultimo_dono, -1), self._ultimo_dono)
+            self._posse = torch.where(reiniciar, torch.full_like(self._posse, -1), self._posse)
+            self._passe_de = torch.where(reiniciar, torch.full_like(self._passe_de, -1), self._passe_de)
+            self._pedido_t = torch.where(reiniciar, torch.full_like(self._pedido_t, 10 ** 6), self._pedido_t)
+            self._passes_posse = torch.where(reiniciar, torch.zeros_like(self._passes_posse), self._passes_posse)
         dono = self._raw_dono.long()
         self._ultimo_dono = torch.where(dono >= 0, dono, self._ultimo_dono)
         return self._obs_esq
@@ -247,6 +281,12 @@ class Ambiente:
         if self.n_espelho:      # a rede decidiu no mundo espelhado: a ação volta espelhada
             acoes_esq = torch.where(self.espelho[:, None], self._acao_espelho[acoes_esq.long()], acoes_esq)
         self.acoes[:, :A] = acoes_esq
+        rc = self.cfg.recompensa
+        if rc.passe or rc.passe_errado:     # o dono da bola, um dos nossos, pediu passe ou chute (9 a 12)? (b13)
+            R = self._raw
+            com_bola = (R["ball_owned_team"][:, :A] == 0) & (R["ball_owned_player"][:, :A] == R["active"][:, :A])
+            pediu = (com_bola & (acoes_esq >= 9) & (acoes_esq <= 12)).any(1)
+            self._pedido_t = torch.where(pediu, torch.zeros_like(self._pedido_t), self._pedido_t + 1)
         if self.n_selfplay and self._obs_dir is not None:
             if self.adversario is None:
                 adv = torch.zeros((self.E, A), dtype=torch.int32, device=self.dev)
@@ -280,14 +320,13 @@ class Ambiente:
         for i0, i1, pol in self.grupos_grf:     # GRF MARL: o raw dos 4 da direita, na visão de cada um
             sub = {k: v[i0:i1, A:A + 4] for k, v in self._raw.items()}
             self.acoes[i0:i1, A:A + 4] = pol.age(sub).to(torch.int32)
-        bola_antes, dono_antes = self._raw_bola, self._raw_dono
+        bola_antes, dono_antes, jog_antes = self._raw_bola, self._raw_dono, self._raw_jog
 
         simple, r_cuju, done, info = self.b.step(self.acoes)
         raw = self.b.raw()
         gol = info["score_reward"].float()                      # visão do time da esquerda
         r_gol = gol[:, None].expand(-1, A)
         r_ck = r_cuju[:, :A] - r_gol                            # o resto é checkpoint
-        rc = self.cfg.recompensa
         peso_contra = rc.gol if rc.gol_contra is None else rc.gol_contra
         r = torch.where(r_gol < 0, peso_contra * r_gol, rc.gol * r_gol) + rc.checkpoints * r_ck
 
@@ -318,6 +357,18 @@ class Ambiente:
             if rc.enxame_fase == "ataque":
                 extra = extra * (self._ultimo_dono == 0).float()
             r = r - rc.enxame * extra[:, None]
+        if rc.espaco:
+            nos = raw["left_team"][:, 0, 1:] * self._escala
+            i, j = torch.triu_indices(nos.shape[1], nos.shape[1], 1, device=self.dev)
+            pares = ((nos[:, i] - nos[:, j]).norm(dim=-1) < ESPACO_M).sum(-1)
+            r = r - rc.espaco * ((pares - 1).clamp(min=0).float() * vivo)[:, None]
+        if rc.passe or rc.passe_errado:
+            # a posse, para o limite de passes pagos: o último time com a bola, que zera no gol e no fim da partida
+            dono = self._raw_dono.long()
+            posse = torch.where(dono >= 0, dono, self._posse)
+            self._posse = torch.where((gol != 0) | (done != 0), torch.full_like(posse, -1), posse)
+            certo, errado = self._passe(raw, dono_antes, jog_antes, bola_antes, gol, done)
+            r = r + (rc.passe * certo - rc.passe_errado * errado)[:, None]
 
         self.gols_pro += (gol > 0).float()
         self.gols_contra += (gol < 0).float()
@@ -333,6 +384,34 @@ class Ambiente:
             for i0, i1, pol in self.grupos_grf:  # partida nova: o impedimento deles recomeça
                 pol.reiniciar(d[i0:i1])
         return obs.clone(), r, done.clone(), info
+
+    def _passe(self, raw, dono_antes, jog_antes, bola_antes, gol, done):
+        """Os passes certos pagos e as bolas entregues ao adversário neste passo, dois [E] (b13). Segue a bola de quem
+        a soltou até o próximo dono."""
+        dono, jog, modo = self._raw_dono.long(), self._raw_jog, self._raw_modo
+        nos = raw["left_team"][:, 0] * self._escala                       # [E, 5], com o goleiro, em metros
+        eles = raw["right_team"][:, 0] * self._escala
+        livre = torch.cdist(nos, eles).min(-1).values > LIVRE_M
+        if self._passe_livre is None:
+            self._passe_livre = torch.zeros_like(livre)
+        vivo = done == 0
+        # a bola saiu do pé de um jogador de linha nosso (o 0 é o goleiro, da IA): era dele e não é mais
+        saiu = (dono_antes.long() == 0) & (jog_antes >= 1) & ~((dono == 0) & (jog == jog_antes)) & vivo
+        self._passe_de = torch.where(saiu, jog_antes, self._passe_de)
+        self._passe_pos = torch.where(saiu[:, None], bola_antes * self._escala, self._passe_pos)
+        self._passe_livre = torch.where(saiu[:, None], livre, self._passe_livre)
+        self._passe_chute = torch.where(saiu, self._pedido_t <= JANELA_CHUTE, self._passe_chute)
+        # o passe acaba quando alguém tem a bola, quando ela sai de jogo ou num gol
+        fecha = (self._passe_de >= 0) & ((dono >= 0) | (modo != 0) | (gol != 0) | ~vivo)
+        chegou = fecha & (dono == 0) & (jog >= 1) & (jog != self._passe_de) & (modo == 0) & (gol == 0) & vivo
+        curto = (self._raw_bola * self._escala - self._passe_pos).norm(dim=-1) <= PASSE_MAX_M
+        estava_livre = self._passe_livre.gather(1, jog.clamp(min=0)[:, None])[:, 0]
+        self._passes_posse = torch.where(self._posse == 0, self._passes_posse, torch.zeros_like(self._passes_posse))
+        paga = chegou & curto & estava_livre & self._passe_chute & (self._passes_posse < PASSES_POR_POSSE)
+        self._passes_posse = self._passes_posse + paga.long()
+        errado = fecha & (dono == 1) & (modo == 0) & (gol == 0) & vivo & self._passe_chute
+        self._passe_de = torch.where(fecha, torch.full_like(self._passe_de, -1), self._passe_de)
+        return paga.float(), errado.float()
 
     def obs_final(self, info):
         """obs_v1 da última observação de cada partida encerrada (para fim='bootstrap')."""

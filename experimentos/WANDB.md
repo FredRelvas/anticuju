@@ -30,6 +30,7 @@ Copie da página renderizada (GitHub) ou tire as barras invertidas.
 | `aval/det_(maior_impasse_s\|parada_deles\|parada_nossa\|acao_dominante\|acao_dominante_id)$` | a bola parada e o congelamento |
 | `aval/(det\|tpl)_(posse_nossa\|territorio\|gols_pro\|gols_contra)$` | o que explica o placar |
 | `aval/det_(enxame\|dist_companheiros_m\|amplitude_papeis\|x_j[1-4]\|nossos_perto_bola)$` | jogo de time (só com 2 ou 4 jogadores) |
+| `aval/(det_\|vs_.*_)(passes_curtos\|bolas_longas)$` | passe curto certo e chutão por partida (b13, a partir de 19/11) |
 | `aval/vs_` | contra outras redes (só em runs com `avaliar_contra`) |
 
 Nos nomes com `aval/`, o prefixo diz contra quem e como o agente jogou:

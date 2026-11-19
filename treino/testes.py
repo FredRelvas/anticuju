@@ -11,6 +11,7 @@
    existir: o modelo dele fica fora do git).
 5. Penalidade de enxame do ambiente (b12) == uma contagem à parte em numpy, com o último time com a bola seguido
    partida a partida, nas fases "sempre" e "ataque".
+6. Os termos da b13 (passe errado, pares colados e passe curto certo) == uma contagem à parte em numpy, partida a partida.
 """
 import numpy as np
 import torch
@@ -218,6 +219,76 @@ def testa_enxame(passos: int = 400, E: int = 6):
     print(f"enxame ok: penalidade do ambiente == contagem em numpy em {passos} passos, {E} envs, fases sempre e ataque")
 
 
+def testa_b13(passos: int = 1500, E: int = 8):
+    from treino.ambiente import (Ambiente, ConfigAmbiente, ConfigRecompensa, ESPACO_M, JANELA_CHUTE, LIVRE_M,
+                                 PASSES_POR_POSSE)
+    from treino.avaliacao import ESCALA_M, PASSE_MAX_M
+    esc = np.array(ESCALA_M)
+    contagem = {}
+    for termo in ("passe_errado", "espaco", "passe"):
+        amb = [Ambiente(ConfigAmbiente(agentes=4, n_envs=E, threads=1, seed=7, frac_aleatorio=0.5,
+                                       recompensa=ConfigRecompensa(checkpoints=0.0, **{termo: w})))
+               for w in (0.0, 0.5)]
+        for x in amb:
+            x.reset()
+        copia = lambda: {k: v.cpu().numpy().copy() for k, v in amb[1]._raw.items()}
+        raw = copia()
+        posse, de, pos, livre, n_posse = [-1] * E, [-1] * E, [None] * E, [None] * E, [0] * E
+        pedido, chute = [10 ** 6] * E, [False] * E
+        g = torch.Generator().manual_seed(1)
+        n = 0
+        for t in range(passos):
+            ant = raw
+            acao = torch.randint(0, 19, (E, 4), generator=g)
+            for e in range(E):      # o dono da bola, um dos nossos 4, pediu passe ou chute antes do passo?
+                pediu = any(ant["ball_owned_team"][e, k] == 0 and ant["ball_owned_player"][e, k] == ant["active"][e, k]
+                            and 9 <= int(acao[e, k]) <= 12 for k in range(4))
+                pedido[e] = 0 if pediu else pedido[e] + 1
+            (_, r0, _, _), (_, r1, d, info) = (x.step(acao) for x in amb)
+            raw = copia()
+            gol = info["score_reward"].cpu().numpy()
+            esperado = np.zeros(E)
+            for e in range(E):
+                if d[e]:
+                    posse[e], de[e], n_posse[e], pedido[e] = -1, -1, 0, 10 ** 6
+                    continue
+                dono, jog = int(raw["ball_owned_team"][e, 0]), int(raw["ball_owned_player"][e, 0])
+                modo = int(raw["game_mode"][e, 0])
+                if termo == "espaco":
+                    nos = raw["left_team"][e, 0, 1:] * esc
+                    pares = sum(np.linalg.norm(nos[i] - nos[j]) < ESPACO_M for i in range(4) for j in range(i + 1, 4))
+                    esperado[e] = -0.5 * max(pares - 1, 0)
+                    continue
+                if dono >= 0:
+                    posse[e] = dono
+                if gol[e] != 0:
+                    posse[e] = -1
+                if posse[e] != 0:
+                    n_posse[e] = 0
+                d_ant, j_ant = int(ant["ball_owned_team"][e, 0]), int(ant["ball_owned_player"][e, 0])
+                if d_ant == 0 and j_ant >= 1 and not (dono == 0 and jog == j_ant):
+                    de[e], pos[e], chute[e] = j_ant, ant["ball"][e, 0, :2] * esc, pedido[e] <= JANELA_CHUTE
+                    nos, eles = raw["left_team"][e, 0] * esc, raw["right_team"][e, 0] * esc
+                    livre[e] = [min(np.linalg.norm(a - b) for b in eles) > LIVRE_M for a in nos]
+                if de[e] >= 0 and (dono >= 0 or modo != 0 or gol[e] != 0):
+                    if (dono == 0 and jog >= 1 and jog != de[e] and modo == 0 and gol[e] == 0
+                            and np.linalg.norm(raw["ball"][e, 0, :2] * esc - pos[e]) <= PASSE_MAX_M
+                            and livre[e][jog] and chute[e] and n_posse[e] < PASSES_POR_POSSE):
+                        n_posse[e] += 1
+                        esperado[e] = 0.5 if termo == "passe" else 0.0
+                    if termo == "passe_errado" and dono == 1 and modo == 0 and gol[e] == 0 and chute[e]:
+                        esperado[e] = -0.5
+                    de[e] = -1
+            assert np.allclose((r1 - r0).cpu().numpy(), esperado[:, None], atol=1e-5), (termo, t, (r1 - r0)[:, 0], esperado)
+            n += int((esperado != 0).sum())
+        assert n > 0, f"{termo}: nenhum passo pago, o teste não testou nada"
+        contagem[termo] = n
+        for x in amb:
+            x.close()
+    print(f"b13 ok: passe errado, pares colados e passe certo do ambiente == contagem em numpy em {passos} passos, {E} envs "
+          f"(passos pagos: {contagem})")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
@@ -228,3 +299,4 @@ if __name__ == "__main__":
     testa_rede_ampliada()
     testa_omega()
     testa_enxame()
+    testa_b13()
