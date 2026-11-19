@@ -331,7 +331,7 @@ escolheu.
 O vídeo contra a IA (`bash experimentos/scripts/video_partida.sh teams/v0 builtin relatorio/video/x`)
 mostrou um comportamento que os números não mostravam:
 
-![Dois quadros, aos 18:01 e aos 36:01 do relógio de jogo: a mesma cena](video/v0_x_ia/q60_q120.png)
+![Dois quadros, aos 18:01 e aos 36:01 do relógio de jogo: a mesma cena](video/1_preparacao_v0_01-02nov/v0_x_ia/q60_q120.png)
 
 **A IA fica parada com a bola na frente da nossa área, e os nossos jogadores não a disputam.** No
 cuju, a bola fica imóvel com o adversário em **13,4% de todos os passos**. Em 7 de 32 partidas

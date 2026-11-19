@@ -3443,8 +3443,11 @@ treino longo com âncora tem até aqui 1 seed, o r5_longo do Daniel.
 um segundo run, ainda sem commit. No lab, roda de `~/fila/b11_longo_gamma997_s2.yml`, um YAML só com a seed 2, para
 os dois jobs não pegarem o mesmo run. A fila é `~/fila/fila2.txt`, com o treino e, no fim, o `fechamento.py` só com
 os runs desta conta; os do Daniel ficam no fechamento do 1864. Envio com `FILA=~/fila/fila2.txt sbatch -w <PC>
-remoto/lab150/fila.sbatch`. O job 1865, no d1, caiu em 1 s com o sinal 53. O 1866, no a2, subiu à 1h48 de 19/11. Deve
-terminar perto da seed 1, entre 20 e 21/11.
+remoto/lab150/fila.sbatch`. O job 1865, no d1, caiu em 1 s com o sinal 53. O 1866, no a2, subiu à 1h48 de 19/11, mas travou 20 min no `cuju.check`, com a CPU
+quase parada e o `nvidia-smi` sem responder, provavelmente por um problema na GPU daquele PC, e foi cancelado.
+O 1867, no a1, nem chegou a iniciar o CUDA: o `sinfo` marcava o a1 como sem resposta, com `mix*`, e foi
+cancelado. O 1868, no e4, subiu às 2h35 e enxergou a GPU em 13 s. Para escolher o PC: um `*` depois do estado
+no `sinfo -N` quer dizer que o PC não responde ao SLURM. A seed 2 deve terminar perto da seed 1, entre 20 e 21/11.
 
 ## 2026-11-19 — Resultado do `b10_origem_enxame`, na conta do Daniel
 

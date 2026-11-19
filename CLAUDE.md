@@ -288,7 +288,7 @@ e já pegou um bug real (DIARIO, 31/10).
   ilustração, não para medir. Grave com `bash experimentos/scripts/video_partida.sh <A> <B> <pasta>`:
   o vídeo usa OpenGL, e dentro do contêiner o `xvfb-run` **trava** esperando um sinal do Xvfb (o
   script sobe o Xvfb à mão). No vídeo o nosso time é o **FRQ** (azul-claro, ataca para a direita)
-  nas partidas pares. Os mp4 ficam fora do git: o que ilustra o projeto (o v0 perdendo de 3–6 para o
+  nas partidas pares. Os mp4 ficam fora do git, em `relatorio/video/`, organizados por fase do projeto, com um índice no `relatorio/video/LEIAME.md` que diz quem joga de que lado: o que ilustra o projeto (o v0 perdendo de 3–6 para o
   template) está no Google Drive, com link e miniatura no fim do `README.md`.
 - **Partidas da arena não são reprodutíveis** gol a gol: cada uma usa uma seed nova do motor. Jogue
   partidas suficientes para ver tendência — e para o relatório, use os intervalos do `ratings.csv`.
