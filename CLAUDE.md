@@ -414,7 +414,7 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
    `git clone`/`git pull`. Um colaborador com **duas RTX 5070 Ti** (WSL2) passou no setup em 02/11 e
    roda a `b0_infra` numa GPU, sozinha (`--rotulo 5070ti`); depois, as duas placas com um run cada.
 2. **Acesso às 4090** (LAB150, liberado em 03/11): é uma fila SLURM, com 1 job por pessoa e 1 RTX 4090
-   por job, sem Docker. Os scripts estão em `remoto/lab150/`: `instalar.sh` na máquina de acesso,
+   por job; desde 19/11, 2 jobs por pessoa, conferido com o `sacctmgr show assoc`, sem Docker. Os scripts estão em `remoto/lab150/`: `instalar.sh` na máquina de acesso,
    `checar.sbatch` (testes e vazão com 1 e 2 processos na placa) e `bateria.sbatch` (uma bateria por
    job). Roteiro em `remoto/README.md`. A `b0_infra` inteira não é pré-requisito: o `checar` e o
    `progresso.csv` da primeira bateria medem a placa.
@@ -471,7 +471,7 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   (`experimentos/scripts/torneio_cuju.py`, com reservados e estilo), e a arena no Mac só confirma o vencedor. O
   `my_team` virou o principal da liga, rodada 1, e depois o da rodada 2 (DIARIO, 12/11). Rodada 3 (`b8d_liga_r3`, sem
   KL): o estilo se solta (42% → 16% de ações iguais às do PassingMain_v2), mas o time piora em tudo e não passa;
-  nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo; passa no portão e vira o `my_team` em 13/11. O lab permite 1 job por pessoa.
+  nenhum exploiter da rodada 2 (conta do Daniel) acha buraco. Rodada 4 (`b8e_liga_r4`): KL 0,02, o meio-termo; passa no portão e vira o `my_team` em 13/11. O lab permitia 1 job por pessoa; desde 19/11, 2.
   Toda fila termina com `experimentos/scripts/fechamento.py` (torneio + portão, exportação, exploiters, na CPU); no Mac, só o
   `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred).
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo

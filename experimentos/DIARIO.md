@@ -99,6 +99,7 @@ procure pela data ou pelo título.
 | 17/11 | Na mesma fila do job 1783: seeds 4 e 5 do PPO padrão e o perfil das 20 redes | Para ter 5 seeds de cada receita, PPO padrão, receita v2, 1→4 e destilação + KL fixo, e compará-las com IQM e IC 95% amanhã. A seed 3 do KL fixo levou 3h20 com as avaliações; a fila deve terminar por volta das 6h de 18/11. |
 | 19/11 | 5 seeds de cada receita: a destilação + KL fixo é a única que não perde de ninguém por muito | IQM do saldo médio contra o template, o Omega e o PassingMain_v2, com IC 95%: PPO padrão −4,66, receita v2 −0,80, 1→4 −2,05, destilação + KL fixo +1,45 [+1,27, +1,57]. As 5 seeds da destilação jogam o mesmo 2-2, a 26 m e com ~31 passes. Na conta do Daniel, uma rodada 5 com variações do r4; só a de γ = 0,997 passou no portão, por pouco. |
 | 19/11 | Treino longo com âncora e γ = 0,997, `b11_longo_gamma997`, no LAB150, job 1864 | O controle longo do Daniel com KL 0,02 sobe contra o r4 pelo treino inteiro, de −0,4 para ~+1,0 em 1,47B, e o γ = 0,997 foi a única variação da rodada 5 que passou no portão. Este braço junta os dois: 1,5B a partir do r4, ~1 dia, com o fechamento no fim. |
+| 19/11 | Seed 2 do treino longo com γ = 0,997, na segunda vaga do lab, job 1866 | O lab passou a permitir 2 jobs por pessoa. A seed 2 repete a 1, que roda no 1864, para ver se a subida do treino longo com âncora se repete. O envio para o d1 caiu com o sinal 53 e o a2 pegou. |
 <!-- /indice -->
 
 <details>
@@ -3421,9 +3422,23 @@ A fila tem três linhas:
 3. `fechamento.py --contas` com a conta do Daniel, que põe este run, o r5_longo, a rodada 5 e os braços do b10 no mesmo
    torneio contra o r4. Isso também refaz, com partidas novas, o portão do γ = 0,997 de 100M.
 
-Job 1864 no PC c5, desde 19/11 às 1h50. Ele subiu, enxergou a GPU e entrou nos testes. O r5_longo levou ~22 h para
+Job 1864 no PC c5, desde 19/11 à 1h10. Ele subiu, enxergou a GPU e passou nos testes. O `--so-marcar` marcou 68 runs, e o treino começou à 1h16, a 20,8 mil passos/s, ~20 h só de treino.
+
+**O lab agora permite 2 jobs por pessoa.** O `sacctmgr show assoc` dá MaxJobs=2 e MaxSubmit=2, e um usuário tem 2 rodando. Antes era 1. O r5_longo levou ~22 h para
 1,47B, então este deve terminar o treino por volta da madrugada de 20 para 21/11, e o fechamento umas horas depois.
 
 **O que decide.** Se terminar acima do r5_longo e passar no portão, vira candidato a `my_team`, com o `arena.check` no
 Mac, e entra no relatório como a fase 7. Se empatar com o r5_longo, o ganho é do treino longo com âncora, e o γ não
 importa.
+
+## 2026-11-19 — Seed 2 do treino longo com γ = 0,997 (job 1866)
+
+**Motivo.** O Fred pediu para usar a segunda vaga do lab com uma segunda seed do `b11_longo_gamma997`. A subida do
+treino longo com âncora tem até aqui 1 seed, o r5_longo do Daniel.
+
+**O que roda.** `b11_longo_gamma997_s2`, a mesma receita com seed 2. No `baterias/b11_longo_gamma997.yml` ela entra como
+um segundo run, ainda sem commit. No lab, roda de `~/fila/b11_longo_gamma997_s2.yml`, um YAML só com a seed 2, para
+os dois jobs não pegarem o mesmo run. A fila é `~/fila/fila2.txt`, com o treino e, no fim, o `fechamento.py` só com
+os runs desta conta; os do Daniel ficam no fechamento do 1864. Envio com `FILA=~/fila/fila2.txt sbatch -w <PC>
+remoto/lab150/fila.sbatch`. O job 1865, no d1, caiu em 1 s com o sinal 53. O 1866, no a2, subiu à 1h48 de 19/11. Deve
+terminar perto da seed 1, entre 20 e 21/11.

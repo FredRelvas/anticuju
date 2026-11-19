@@ -18,7 +18,7 @@ runs:
       relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz,
       runs/b9_livre/b9_livre/final.pt, runs/b9_livre/b9_livre_organizado/final.pt]
-    set:
+    set: &receita_b11
       seed: 1
       agentes: 4
       obs_versao: 2
@@ -52,3 +52,13 @@ runs:
         relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
       criterio_melhor: grf
       gamma: 0.997
+  - nome: b11_longo_gamma997_s2
+    hipotese: >
+      Seed 2 do b11_longo_gamma997 (19/11, pedido do Fred, na segunda vaga do lab, que passou a permitir 2 jobs por
+      pessoa): a subida do treino longo com âncora se repete com outra seed?
+    requer: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, runs/b9_livre/b9_livre/final.pt,
+             runs/b9_livre/b9_livre_organizado/final.pt, teams/omega_aluno/weights/student.pt,
+             teams/grf_PassingMain_v2/weights/politica.npz]
+    set:
+      <<: *receita_b11
+      seed: 2
