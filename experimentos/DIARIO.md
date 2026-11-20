@@ -107,7 +107,7 @@ procure pela data ou pelo título.
 | 19/11 | Tabela 8: o `my_team` contra o `random`, o `builtin` e as 8 versões anteriores, na arena | 1º com 1600 [1526, 1695] em 1.100 partidas, 20 por par. Vence as 20 contra o `random`, o `builtin` e as versões que imitam o template, e não perde de nenhuma da destilação, de +0,30 a +1,45 por partida. Nenhuma derrota por WO e 0,38 ms por `act`. |
 | 19/11 | `b12_penalidade_enxame`: penalidade para o 3º e o 4º jogador perto da bola, no lugar da âncora | Ideia do Fred. 4 braços do r4, 100M sem KL: controle, penalidade sempre, só com a bola nossa, e sempre com o gol sofrido valendo 2. Medido antes: os times de enxame se juntam mais com a bola, de 42 a 78% dos passos, contra 10–19% do professor, do Omega e do r4, e o r4 se junta mais sem ela. Roda no LAB150, job 1888, na vaga que a seed 2 do b11 deixou: ela morreu às 05:50 e volta depois da b12. Parcial às 17h40: o `sempre` corta o enxame de 37% para 12% com o mesmo saldo médio contra as redes, mas perde do Omega por 1,5. |
 | 19/11 | `b13_passe_espaco`: o passe no lugar do chutão | Ideia do Fred, depois do vídeo do b12. Três termos novos, testados contra numpy: pares de companheiros colados, sem olhar a bola, para que chutar a bola longe não alivie; +0,05 pelo passe curto certo para quem estava livre, até 3 por posse; −0,05 pela bola chutada que o adversário recolhe. 3 braços com a receita do b12, comparados com o `b12_controle`. |
-| 19/11 | O treino longo com âncora, `r5_longo`, passa no portão; o `r6_tizero_longo` não rodou; o `r6_continua` segue o r5_longo | Contra o r4: +0,77 [+0,57, +0,96] no confronto direto, +2,96 contra o template, +1,27 contra os reservados, +0,27 contra o GRF MARL, com o mesmo estilo (39%). O job 1788 do TiZero longo caiu em 8 s no f2, sem GPU. O código do TiZero entra no git, ao lado da penalidade da b12. O `r6_continua` roda mais 1,5B a partir do r5_longo, para ver se a subida continua. |
+| 19/11 | O treino longo com âncora, `r5_longo`, passa no portão; o `r6_tizero_longo` não rodou; o `r6_continua` segue o r5_longo | Contra o r4: +0,77 [+0,57, +0,96] no confronto direto, +2,96 contra o template, +1,27 contra os reservados, +0,27 contra o GRF MARL, com o mesmo estilo (39%). O job 1788 do TiZero longo caiu em 8 s no f2, sem GPU. O código do TiZero fica fora do git: a b12 e a b13 do Fred já cobrem as duas ideias. O `r6_continua` roda mais 1,5B a partir do r5_longo, para ver se a subida continua. |
 <!-- /indice -->
 
 <details>
@@ -3808,10 +3808,12 @@ passos, `r_agrupamento` 0,001 e `r_passe` 0,05, no job 1788. O job caiu em 8 s n
 "CUDA unknown error" e não enxergaram a GPU. Depois disso o f2 ficou `down*` no `sinfo`. A receita também perdeu
 o motivo, porque o `tizero` de 100M empatou com o r4 no portão (−0,02 [−0,22, +0,18]).
 
-**O código do TiZero entra no git.** `r_agrupamento` e `r_passe` ficam em `treino/ambiente.py` e `treino/ppo.py`, ao lado
-da penalidade de enxame da b12, com padrão 0. O b11 e a b12 não mudam. As constantes vêm de `treino/avaliacao.py`, a
-mesma régua da avaliação. O `python -m treino.testes` passa inteiro. Uma conferência à parte, de 1.500 passos com ações
-aleatórias, mostrou que, com os três termos ligados, a recompensa é a soma dos três sozinhos.
+**O código do TiZero fica fora do git.** As duas ideias já têm versão do Fred no git. A `enxame` da b12 cobra por
+jogador além do 2º perto da bola; a `agrupamento` do TiZero cobrava uma vez por passo com 3 ou mais. O `passe` da b13
+paga o passe curto completo; o `passe` do TiZero pagava o passe pedido pelo dono e recebido por um companheiro, e as
+duas chaves teriam o mesmo nome no `ppo.py`. O `r5_tizero` rodou com o commit `8c77976` e as mudanças locais em
+`treino/ambiente.py` e `treino/ppo.py`, que o `meta.json` do run lista sem o conteúdo. O conteúdo fica num patch na
+pasta local do Daniel, fora do repositório.
 
 **O próximo treino: `r6_continua`.** A curva do `r5_longo` contra o r4, na avaliação do treino com 64 partidas, ainda
 subia no fim: +0,09 em 1,10B, +0,56 em 1,31B, +0,83 em 1,42B e +0,77 em 1,50B. O b11 do Fred recomeça do r4 com
