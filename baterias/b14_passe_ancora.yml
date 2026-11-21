@@ -1,0 +1,80 @@
+bateria: b14_passe_ancora
+descricao: >
+  O passe da b13 com a âncora (21/11, pedido do Fred). Na b13, sem KL, a recompensa de passe triplicou os passes curtos
+  certos contra o r4, de 0,61 para 1,95 por partida, e o espaco espalhou o time, mas os três braços perderam do r4, de
+  -0,66 a -1,26 no confronto direto, como todos os braços sem KL da b12. É a sexta vez que tirar o KL piora o time. Aqui
+  a receita é a mesma da b13, com KL 0,02 para o PassingMain_v2, como no r4 e no b11. A pergunta é se, com a âncora
+  segurando o time, o passe aparece sem perder do r4.
+  O controle é o mesmo lote com KL 0,02 e sem os termos novos, porque o controle da rodada 5 do Daniel tem outro pool e
+  outra cadência de avaliação. A rodada 5 também teve um tizero com KL 0,02, r_agrupamento e r_passe na versão do Daniel,
+  que empatou com o r4. Ficou de fora o espaco sozinho, porque sem o passe ele não trouxe passes na b13, e com a âncora
+  o time já fica perto dos 18% de enxame do r4.
+  Do r4, 100M passos, lote do b9_livre, seed 1. No fim, o portão do fechamento, ainda contra o r4. No lab, ~80 min de
+  treino e ~50 de avaliação por braço, com --por-gpu 1.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b14_controle_kl
+    hipotese: >
+      O controle, com KL 0,02 e sem os termos novos. Empata com o r4, como o controle da rodada 5, e mostra quantos passes
+      curtos o time faz só com a âncora.
+    requer: &requer_b14
+      [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+       relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+       relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+       runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+       relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+       teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_b14
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      passos_totais: 100000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.02
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                   relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+                   relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+                   runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 40
+      ckpt_cada: 40
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+  - nome: b14_passe_kl
+    hipotese: >
+      O passe da b13 com a âncora, +0,05 pelo passe curto certo para quem estava livre e -0,05 pela bola chutada que o
+      adversário recolhe. Os passes curtos contra o r4 sobem acima dos do controle, como na b13, e o time não perde do r4?
+    requer: *requer_b14
+    set:
+      <<: *receita_b14
+      r_passe: 0.05
+      r_passe_errado: 0.05
+  - nome: b14_passe_espaco_kl
+    hipotese: >
+      O passe e os pares colados juntos, com a âncora. Na b13, sem KL, foi o time espalhado que troca passes curtos que o
+      Fred procura, mas perdeu do r4 por 1,26. Com a âncora, mantém os passes e o espaço sem perder do r4?
+    requer: *requer_b14
+    set:
+      <<: *receita_b14
+      r_espaco: 0.00025
+      r_passe: 0.05
+      r_passe_errado: 0.05

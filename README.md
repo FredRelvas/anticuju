@@ -35,9 +35,10 @@ nele. A medida que vale é sempre a arena com o GRF real.
 
 **Estado em 12/11/2026** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
 
-- **Submissão:** desde 13/11, o `my_team/` é o **principal da liga, rodada 4** (`b8_principal_r4`, KL 0,02). No
-  torneio no cuju (`relatorio/dados/torneio_cuju/`), ele vence o anterior (+0,40 [+0,19, +0,60]), faz +1,50 contra o
-  Omega (o anterior fazia +0,91), +1,55 contra os 9 do GRF MARL, +7,95 contra o template e +8,06 contra os reservados.
+- **Submissão:** desde 20/11, o `my_team/` é o **treino longo com γ = 0,997** (`b11_longo_gamma997`: 1,5B passos a
+  partir do r4, com KL 0,02). No torneio no cuju (`relatorio/dados/b11_longo/`), ele vence o r4 por +1,05 [+0,84, +1,25],
+  faz +2,48 contra o Omega, +2,57 contra os 9 do GRF MARL, +12,90 contra o template e +10,11 contra os reservados. De
+  13/11 a 20/11 foi o **principal da liga, rodada 4** (`b8_principal_r4`, KL 0,02), que venceu o anterior por +0,40.
 - **Rodada 3 da liga** ([`baterias/b8d_liga_r3.yml`](baterias/b8d_liga_r3.yml)): sem KL para o PassingMain_v2, as
   ações iguais às dele caem de 42% para 16%, mas o time piora contra tudo (−1,43 contra M2). Não passa no portão.
 - **Exploiters da rodada 2** (conta do Daniel, [`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)):

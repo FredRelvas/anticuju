@@ -140,7 +140,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `b8e_liga_r4/campeao_principal_r4.pt` | **o campeão** (desde 13/11, no `my_team/`): o principal da liga, rodada 4 (`b8_principal_r4`, KL 0,02). PASSA no portão contra M2 (`torneio_cuju/portao_1211_r4.md`) |
+| `b8e_liga_r4/campeao_principal_r4.pt` | o campeão de 13/11 a 20/11, no `my_team/`: o principal da liga, rodada 4 (`b8_principal_r4`, KL 0,02). PASSA no portão contra M2 (`torneio_cuju/portao_1211_r4.md`) |
 
 ## `b8c_exploiters_r2/` (LAB150, conta do Daniel, 12/11/2026)
 
@@ -167,3 +167,10 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `b10_origem_enxame/b10_so_fixos.pt`, `b10_so_selfplay.pt` | os `final.pt` dos dois braços sem KL a partir do r4: só contra o GRF MARL e o Omega, que junta os jogadores a 14 m, e só self-play, que mantém ~23 m (DIARIO, 19/11). Desde 19/11 são **reservados de estilo** do portão: não estão no pool de nenhum treino |
+
+## `b11_longo/` (LAB150, conta do Fred, 19–20/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `b11_longo/campeao_b11_gamma997_s1.pt` | **o campeão** (desde 20/11, no `my_team/`): o `final.pt` do `b11_longo_gamma997`, 1,5B passos a partir do r4 com KL 0,02 e γ = 0,997, seed 1. PASSA no portão contra o r4 com +1,05 [+0,84, +1,25] (DIARIO, 20/11) |
+| `b11_longo/fechamento_2011.md` | o `LEIA.md` do fechamento de 20/11 no job 1864: o portão dos 11 candidatos contra o r4, com o `r5_longo` e a rodada 5 do Daniel, e as checagens do começo de quem passa |
