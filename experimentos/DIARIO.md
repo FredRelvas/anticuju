@@ -111,9 +111,10 @@ procure pela data ou pelo título.
 | 20/11 | O treino longo com γ = 0,997, `b11_longo_gamma997`, passa no portão e vira o `my_team` | Contra o r4: +1,05 [+0,84, +1,25] no confronto direto, +1,01 contra o GRF MARL, +0,98 contra o Omega, +4,95 contra o template e +2,04 contra os reservados, a maior margem até aqui, com o mesmo estilo, 40%. Fica acima do `r5_longo` em todas as linhas, mas os dois só se comparam pelo r4. `arena.check` PASS. A tabela 8 e a seção 2 do relatório precisam ser refeitas com ele. |
 | 20/11 | Queda do c2 e do c4 | O 1888, com a seed 2 do b11, e o 1903 do Daniel, com o `r6_continua`, voltaram à fila, caíram de novo no d4 e retomaram do checkpoint às 9h44, no f4 e no c2. Perderam ~40 min. Às 18h43 a seed 2 morreu com falha de segmentação em 1,33B de 1,5B e retomou do `retomada.pt` de 1,31B no fim da fila do 1937, depois da b13. A troca da fila com `mv` cortou a passada em andamento, porque a pasta pessoal é de rede, mas a passada seguinte rodou tudo. |
 | 21/11 | A seed 2 do γ = 0,997 também passa no portão; o `r6_continua` empata com o `r5_longo` | Contra o r4, a seed 2 faz +0,84 [+0,61, +1,06] no confronto direto, e a seed 1 tinha +1,05. As duas vencem o r4 em todas as linhas, com o mesmo estilo: a subida do treino longo se repete. Mais 1,5B a partir do `r5_longo` não muda nada, −0,03 [−0,22, +0,16] contra ele em 256 partidas. O `my_team` fica com a seed 1. |
-| 21/11 | `b14_passe_ancora`: o passe da b13 com a âncora | Pedido do Fred. A receita da b13 com KL 0,02: um controle novo, o passe e o passe com os pares colados, do r4, 100M. Sem KL, o passe triplicou os passes curtos, mas o time perdeu do r4. A pergunta é se, com a âncora, o passe aparece sem perder. Roda no LAB150, job 2019, desde 12h40 de 21/11, com o fechamento por volta das 21h. |
+| 21/11 | `b14_passe_ancora`: o passe da b13 com a âncora | Pedido do Fred. A receita da b13 com KL 0,02: um controle novo, o passe e o passe com os pares colados, do r4, 100M. Sem KL, o passe triplicou os passes curtos, mas o time perdeu do r4. Com a âncora, o passe não custa nada no portão. O `passe_kl` vence o r4 por +0,20 [+0,03, +0,37], igual ao controle, e faz 1,84 passes curtos certos por partida contra o r4, contra 1,22 do controle, sem amontoar o time. O `passe_espaco_kl` passa ainda mais, mas piora contra os 9 GRF MARL e não passa no portão. Nenhum chega perto do b11, que fica no `my_team`. |
 | 21/11 | O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa | 256 partidas cada: +0,45 [+0,27, +0,63] contra o `r5_longo`, que só difere no γ, e +0,41 [+0,23, +0,58] contra o `r6_continua`. O γ = 0,997 conta. O `r7`, na conta do Daniel, roda mais 1,5B a partir do b11 s1 em dois braços, lr 3e-5 fixa e de 1e-4 a 3e-5, jobs 2026 e 2027. |
 | 22/11 | O `r7_lr1e4` passa no portão contra o b11 s1 por pouco; o `r7_lr3e5` empata | +0,21 [+0,03, +0,39] e +0,05 [−0,15, +0,26] no confronto direto. O `my_team` continua o b11 s1 até um confronto com outra seed e a seed 2 de treino, que o Fred roda na b15. |
+| 22/11 | `b15_passe_b11`: o passe a partir do b11 | Pedido do Fred. Os dois braços do `r7_b11` do Daniel, que continuam o b11 s1 por 1,5B com lr 3e-5 fixa e com 1e-4 caindo a 3e-5, com o `r_passe` e o `r_passe_errado` de 0,05 a mais. Cada braço tem o controle do Daniel ao lado, com a mesma seed e a mesma lr. Roda nas duas vagas da conta, jobs 2029 e 2030, desde 1h39 de 22/11, com o fechamento contra o b11 por volta das 3h30 de 23/11. |
 | 23/11 | `r8_jogada`: o gol de jogada coletiva por cima do passe da b15 | O time já dribla 7 a 9 vezes por partida, mas só 10 a 12% dos gols contra a IA saem de posse com passe, e o passe da b15 não muda isso. Medidas `dribles` e `gols_com_passe` na avaliação, termos `r_drible` e `r_gol_jogada` no treino, teste 7 contra numpy; dois braços com o `r_gol_jogada` de 0,2 e 0,5 sobre a receita do `b15_passe_lr3e5`. |
 | 24/11 | O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam | 512 partidas com a seed 777: +0,26 [+0,13, +0,39]; a seed 2 de treino do Fred também passa, +0,27. Jobs 2073 (`r8_jogada02`) e 2075 (`r9_gamma999`, o b11 com γ = 0,999); o `r8_jogada05` não rodou. |
 | 25/11 | O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa | `r8_jogada02` +0,25 [+0,02, +0,47] contra o b11 s1 e o melhor contra os 9 GRF MARL, +3,07; empata com o `r7_lr1e4` no torneio do Fred, +0,06 [−0,01, +0,13] em 2.048 partidas. Mais passes curtos, mas a fração de gols com passe fica no ruído. `r9_gamma999` −0,25 [−0,45, −0,05]: o γ bom é 0,997. O `my_team` continua o b11 s1; ymls em `baterias/`. |
@@ -4037,11 +4038,50 @@ b9_livre, seed 1. Tudo em `baterias/b14_passe_ancora.yml`.
 `b14_passe_espaco_kl` na CPU, com `device=cpu wandb=false`, 64 partidas por lote, 16 mil passos e 4 partidas por
 avaliação, terminou em 2 min, sem erro, com o KL e os três termos na config. A pasta da miniatura foi apagada.
 
-**No lab.** Job 2019, no PC b4, desde 12h40 de 21/11, pela fila `~/fila/fila4.txt`: a bateria, com `--por-gpu 1`, e o
-fechamento. O yml ainda não foi commitado, então a fila usa uma cópia em `~/fila/b14_passe_ancora.yml`. O primeiro envio,
-o 2018, caiu no f4, onde a seed 2 do b11 morreu com falha de segmentação, e foi cancelado ainda nos testes da placa. O
-campeão do portão é o `my_team` do clone do lab, ainda o r4, como na b12 e na b13. Pelo ritmo da b13, os 3 braços
-terminam por volta das 19h30 e o fechamento por volta das 21h.
+**No lab.** Job 2019, no PC b4, enviado às 13h21 de 21/11 e rodando desde 13h23, pela fila `~/fila/fila4.txt`: a
+bateria, com `--por-gpu 1`, e o fechamento. O yml ainda não foi commitado, então a fila usa uma cópia em
+`~/fila/b14_passe_ancora.yml`. O primeiro envio, o 2018, caiu no f4, onde a seed 2 do b11 morreu com falha de
+segmentação, e foi cancelado ainda nos testes da placa. O campeão do portão é o `my_team` do clone do lab, ainda o r4,
+como na b12 e na b13, porque a passada começou no commit `d822a2f`.
+
+**Portão, 21/11 às 20h23.** Os três braços levaram 138, 138 e 137 min, das 13h30 às 20h24, e o fechamento terminou às
+21h48. Está em `runs/fechamento/20261121_2023/LEIA.md`, no lab e no Mac. Saldo por partida, com o IC 95% no confronto
+direto, de 256 partidas.
+
+| contra | r4 | `controle_kl` | `passe_kl` | `passe_espaco_kl` |
+|---|---|---|---|---|
+| confronto direto | — | +0,19 [+0,00, +0,37] | +0,20 [+0,03, +0,37] | +0,07 [−0,12, +0,27] |
+| 9 GRF MARL | +1,55 | +1,55 | +1,49 | +1,22, piora por 0,34 [0,18, 0,49] |
+| Omega | +1,50 | +1,65 | +1,30 | +1,39 |
+| template | +7,95 | +9,30 | +8,72 | +8,76 |
+| reservados | +8,06 | +7,99 | +8,00 | +7,64 |
+| reservados de estilo | +1,45 | +1,54 | +1,27 | +1,44 |
+| ações iguais às do PassingMain_v2 | 39% | 39% | 39% | 40% |
+| portão | | passa | passa | não passa |
+
+O comportamento vem da última avaliação de cada braço, em 100M, com 64 partidas de seeds fixas. Ao lado, o r4 e os dois
+braços da b13 sem KL, da entrada de 19/11. Contra a IA / contra o r4.
+
+| | r4 | `controle_kl` | `passe_kl` | `passe_espaco_kl` | b13 `passe` | b13 `passe_espaco` |
+|---|---|---|---|---|---|---|
+| enxame | 18/18% | 21/21% | 19/21% | 16/17% | 35/42% | 14/17% |
+| passes curtos certos por partida | 0,77/1,42 | 0,91/1,22 | 0,81/1,84 | 0,86/2,38 | 0,72/1,95 | 0,59/1,47 |
+| bolas longas por partida | 4,8/6,6 | 5,7/6,6 | 5,8/5,0 | 5,8/6,0 | 5,0/3,1 | 5,5/3,8 |
+
+- **Com a âncora, o passe não custa nada no portão.** O `passe_kl` vence o r4 por +0,20, e o controle por +0,19. Os
+  dois passam, mas por pouco, e ficam longe do b11, que vence o r4 por +1,05. É o ganho de sempre de 100M com KL a
+  partir do r4, e não um efeito do passe. Pela primeira vez desde a b12, um termo novo não piora o time.
+- **O passe aparece contra as redes, não contra a IA.** Contra o r4, o `passe_kl` faz 1,84 passes curtos certos por
+  partida, 0,62 a mais que o controle, e chuta 1,6 bola longa a menos. O `passe_espaco_kl` faz 2,38, quase o dobro do
+  controle. Contra a IA os três ficam entre 0,81 e 0,91. O enxame fica no nível do r4, entre 16% e 21%, enquanto o
+  `passe` da b13, sem KL, ia a 42% contra o r4. São médias de uma seed, e quem confere se é o estilo procurado são os
+  vídeos.
+- **O espaço volta a custar.** O `passe_espaco_kl` é o que mais passa e o menos amontoado, mas perde 0,34 gol por
+  partida contra os 9 GRF MARL, e não vence o r4. Na b13, sem KL, também foi o braço espalhado que mais perdeu do r4.
+
+**Decisão.** Nenhum braço chega perto do b11, então o `my_team` não muda. O `passe_kl` é o primeiro termo de recompensa
+que muda o estilo sem custo medido, e por isso vale testar o passe no b11. As exportações do lab, em `teams/b14_controle_kl` e
+`teams/b14_passe_kl`, reproduzem o probe 800/800. Os runs, sem checkpoints, estão no Mac em `runs/b14_passe_ancora/`.
 
 ## 2026-11-21 — O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa
 
@@ -4111,6 +4151,43 @@ partidas.
 2. A seed 2 de treino do `r7_lr1e4`, que o Fred roda como controle da b15, o `b15_controle_lr1e4_s2`.
 
 O `my_team` continua o b11 s1 até as duas saírem.
+
+## 2026-11-22 — `b15_passe_b11`: o passe a partir do b11, ao lado do `r7_b11` do Daniel
+
+**Por quê.** Pedido do Fred, depois da b14. Do r4 e com KL 0,02, o `r_passe` empatou com o controle no portão e fez 1,84
+passes curtos certos por partida contra o r4, contra 1,22 do controle, sem amontoar o time. A pergunta agora é se o mesmo
+termo, a partir do `my_team`, o b11 s1, traz o passe sem perder do b11.
+
+**O controle já roda na conta do Daniel.** Desde 21/11, os jobs 2026 e 2027 dele rodam o `r7_b11`, dois braços de 1,5B a
+partir do b11 s1 com a receita do b11, KL 0,02 e γ = 0,997, e um pool com os mais fortes, o b11 s1 em dobro, a seed 2, o
+`r5_longo`, o r6 e o resto do pool do b11. Os braços diferem só na lr. O `r7_lr3e5` fica com a lr do fim do b11, 3e-5
+fixa, e o `r7_lr1e4` começa em 1e-4 e cai a 3e-5, porque o r6, que recomeçou em 3e-4, caiu no começo. Às 1h30 de 22/11,
+com ~580M passos, o `r7_lr3e5` ficava entre −0,16 e +0,64 contra o b11 nas avaliações de 64 partidas, e o `r7_lr1e4`
+entre −0,62 e +0,23. Nenhum dos dois se afasta do b11.
+
+**Os braços.** Os dois do `r7_b11`, com o `r_passe` e o `r_passe_errado` de 0,05, como na b14, e nada mais diferente:
+mesma seed, mesma lr, mesmo pool e avaliação a cada 200 updates, nos mesmos passos. Assim o efeito do passe se lê em cada
+avaliação, contra o braço do Daniel com a mesma lr. O `r_espaco` ficou de fora, porque na b14 ele piorou o time contra os
+9 GRF MARL. Tudo em `baterias/b15_passe_b11.yml`.
+
+| braço | lr | controle, na conta do Daniel |
+|---|---|---|
+| `b15_passe_lr3e5` | 3e-5 fixa | `r7_lr3e5` |
+| `b15_passe_lr1e4` | 1e-4 caindo a 3e-5 | `r7_lr1e4` |
+
+- **Os pesos do `r5_longo` e do r6** são cópias do `final.pt` da conta do Daniel, abertas com `weights_only=True`, em
+  `runs/b9_livre_r5_longo/` e `runs/b9_livre_r6_continua/` do clone do lab e do Mac. Foram copiados sem o
+  `resumo.json`, para o fechamento não os tratar como candidatos.
+- **Conferido no Mac.** O `--dry-run` monta os 2 comandos com a lr e os termos certos. A miniatura do `b15_passe_lr1e4`
+  na CPU, com `device=cpu wandb=false`, 64 partidas por lote, 16 mil passos e 4 partidas por avaliação, terminou em
+  2 min, sem erro. A pasta da miniatura foi apagada.
+
+**No lab.** As duas vagas da conta, desde 1h39 de 22/11, com o clone em `ca9a17f`, então o campeão do portão é o b11 s1.
+O job 2029, no b4, roda o `b15_passe_lr3e5` pela `~/fila/fila5.txt`. O job 2030, no c2, roda o `b15_passe_lr1e4` pela
+`~/fila/fila6.txt`, espera o 2029 acabar e roda o fechamento dos dois. O yml não foi commitado, então as filas usam uma cópia
+em `~/fila/b15_passe_b11.yml`. Pelo ritmo do Daniel, ~580M em 9 h com as avaliações, os treinos terminam por volta da
+1h30 de 23/11, e o fechamento umas 2 h depois. Para passar no portão, um braço precisa vencer o b11. O que a b15 responde
+de fato é se o passe aparece sem perder do b11, comparado ao `r7_b11` nos mesmos passos.
 
 ## 2026-11-23 — `r8_jogada`: o gol de jogada coletiva por cima do passe da b15
 

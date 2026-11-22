@@ -1,0 +1,81 @@
+bateria: b15_passe_b11
+descricao: >
+  O passe a partir do b11 (22/11, pedido do Fred). Na b14, do r4 e com KL 0,02, o r_passe empatou com o controle no
+  portão, +0,20 contra +0,19 sobre o r4, e fez 1,84 passes curtos certos por partida contra o r4, contra 1,22 do controle,
+  sem amontoar o time. Aqui o mesmo termo parte do my_team, o b11 s1.
+  Os dois braços são os dois do r7_b11 do Daniel, que roda na conta dele desde 21/11, com o r_passe e o r_passe_errado de
+  0,05 a mais e nada mais diferente: o b11 s1 como init, a receita do b11 com KL 0,02 e γ = 0,997, o pool com os mais
+  fortes, 1,5B passos, seed 1, avaliação a cada 200 updates. O r7_lr3e5 fica com a lr do fim do b11, 3e-5 fixa, e o
+  r7_lr1e4 começa em 1e-4 e cai a 3e-5, porque o r6, que recomeçou em 3e-4, caiu no começo. Assim cada braço daqui tem o
+  controle rodando ao lado, com a mesma seed e a mesma lr, e o efeito do passe se lê a cada avaliação, nos mesmos passos.
+  O r_espaco ficou de fora, porque na b14 ele piorou o time contra os 9 GRF MARL.
+  Os pesos do r5_longo e do r6 são cópias do final.pt da conta do Daniel, sem o resumo.json, para o fechamento não os
+  tratar como candidatos. No fim, o portão contra o b11 s1, o my_team do clone do lab.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: b15_passe_lr3e5
+    hipotese: >
+      O r7_lr3e5 do Daniel com o passe. Com a lr de 3e-5 fixa, o r7_lr3e5 fica no nível do b11, entre -0,16 e +0,64 contra
+      ele até 577M. Com o passe, faz mais passes curtos contra o b11 do que o r7_lr3e5 nos mesmos passos, sem perder do b11?
+    requer: &requer_b15
+      [relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt, runs/b11_longo/b11_longo_gamma997_s2/final.pt,
+       runs/b9_livre_r5_longo/b9_livre_kl002/final.pt, runs/b9_livre_r6_continua/b9_livre_kl002/final.pt,
+       relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+       relatorio/dados/b8_liga/campeao_principal_r1.pt, relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt,
+       relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt, relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt,
+       runs/b5_grande/b5_grande/final.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+       runs/b9_livre/b9_livre/final.pt, runs/b9_livre/b9_livre_organizado/final.pt,
+       relatorio/dados/b3_selfplay/campeao_liga_s1.pt,
+       teams/omega_aluno/weights/student.pt, teams/grf_PassingMain_v2/weights/politica.npz]
+    set: &receita_b15
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+      passos_totais: 1500000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.02
+      kl_prof_passos: 1000000000000000
+      medir_prof: true
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf: [teams/grf_GKBug_v0, teams/grf_GKBug_v1, teams/grf_GKBug_v2, teams/grf_GKBug_v3,
+                        teams/grf_PassingMain_v1, teams/grf_PassingMain_v2,
+                        teams/grf_defense_v3, teams/grf_defense_v3, teams/grf_defense_v3,
+                        teams/grf_3-1_LongPass, teams/grf_3-1_formation,
+                        teams/omega_aluno, teams/omega_aluno, teams/omega_aluno]
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos: [relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt, relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt,
+                   runs/b11_longo/b11_longo_gamma997_s2/final.pt, runs/b9_livre_r5_longo/b9_livre_kl002/final.pt,
+                   runs/b9_livre_r6_continua/b9_livre_kl002/final.pt, relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt,
+                   relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt, relatorio/dados/b8_liga/campeao_principal_r1.pt,
+                   relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt, relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt,
+                   relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt, runs/b5_grande/b5_grande/final.pt,
+                   relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt,
+                   runs/b9_livre/b9_livre/final.pt, runs/b9_livre/b9_livre_organizado/final.pt]
+      pool_p_fixos: 0.6
+      pool_fixos_det: true
+      frac_template: 0.1
+      dificuldade_ia: [0.05]
+      avaliar_cada: 200
+      ckpt_cada: 200
+      avaliar_grf: [teams/grf_GKBug_v0, teams/grf_PassingMain_v2, teams/grf_defense_v3, teams/omega_aluno]
+      avaliar_contra: [relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt, runs/b9_livre_r5_longo/b9_livre_kl002/final.pt,
+                       relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt, relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt,
+                       relatorio/dados/b3_selfplay/campeao_liga_s1.pt, relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt]
+      criterio_melhor: grf
+      gamma: 0.997
+      lr: 0.00003
+      lr_final: 0.00003
+      r_passe: 0.05
+      r_passe_errado: 0.05
+  - nome: b15_passe_lr1e4
+    hipotese: >
+      O r7_lr1e4 do Daniel com o passe, com a lr de 1e-4 caindo a 3e-5. O passo maior deixa o passe aparecer mais cedo
+      que com a lr fixa, sem perder do b11?
+    requer: *requer_b15
+    set:
+      <<: *receita_b15
+      lr: 0.0001
