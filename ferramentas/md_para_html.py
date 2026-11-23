@@ -11,6 +11,8 @@ SRC = ARGS[0] if ARGS else 'relatorio.md'
 COLUNAS = int(sys.argv[sys.argv.index('--colunas') + 1]) if '--colunas' in sys.argv else 1
 ARGS = [a for a in ARGS if a != str(COLUNAS)] if COLUNAS > 1 else ARGS
 md = open(ROOT/SRC, encoding="utf-8").read()
+# comentários HTML não vão para o PDF: guardam no .md de onde vem cada dado, sem pesar no texto
+md = re.sub(r'[ \t]*<!--.*?-->', '', md, flags=re.S)
 # um titulo colado no paragrafo anterior sairia como '## ...' literal;
 # garante a linha em branco antes de qualquer '#' em inicio de linha
 md = re.sub(r'(?m)([^\n])\n(#{1,6} )', r'\1\n\n\2', md)

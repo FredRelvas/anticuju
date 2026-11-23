@@ -398,6 +398,12 @@ outras atividades da disciplina.
    pontos no meio do texto** (17/11): a frase vira duas, ou a explicação vai entre vírgulas. Na seção 1, cada item
    que o enunciado pede abre o seu parágrafo em negrito (Estados, Ações, Recompensa, Fim de episódio, Fator de
    desconto, Jogadores controlados), para o professor achar cada um.
+7. **Fácil de acompanhar** (pedido do Fred, 23/11): cada seção abre dizendo o que vai responder; cada termo é explicado
+   em palavras simples na primeira vez que aparece (cuju, arena, portão, âncora, enxame, IC 95%...); um ou dois
+   números decisivos por parágrafo, e o resto vai para as tabelas; nomes de run nas tabelas e legendas, pouco no
+   texto; parágrafos curtos; na seção 3, cada subseção é uma pergunta e termina com um parágrafo **Resposta.** curto.
+   O caminho dos dados de cada figura e tabela vai num comentário HTML (`<!-- dados: ... -->`), que o
+   `md_para_html.py` tira do PDF.
 
 **Pipeline de relatório** em `ferramentas/`: `grafico.py` é o motor de SVG puro (sem matplotlib) e
 `figuras_preparacao.py` é o modelo de script de figuras (lê os CSVs de `relatorio/dados/` e de `runs/`) — **copie e
