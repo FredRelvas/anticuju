@@ -12,6 +12,8 @@
 5. Penalidade de enxame do ambiente (b12) == uma contagem à parte em numpy, com o último time com a bola seguido
    partida a partida, nas fases "sempre" e "ataque".
 6. Os termos da b13 (passe errado, pares colados e passe curto certo) == uma contagem à parte em numpy, partida a partida.
+7. Os termos do r8 (drible e gol de jogada) == uma contagem à parte em numpy, partida a partida, com o nosso time jogando
+   como o template (que conduz e chuta) e 10% de ações aleatórias (que trazem os passes), contra estátuas.
 """
 import numpy as np
 import torch
@@ -289,6 +291,94 @@ def testa_b13(passos: int = 1500, E: int = 8):
           f"(passos pagos: {contagem})")
 
 
+def testa_r8(passos: int = 3000, E: int = 16):
+    from treino.ambiente import Ambiente, ConfigAmbiente, ConfigRecompensa, DRIBLES_POR_POSSE, JANELA_CHUTE
+    from treino.avaliacao import ESCALA_M, DRIBLE_ATRAS_M, DRIBLE_FRENTE_M, DRIBLE_LADO_M
+    from treino.imitacao import acao_template
+    esc = np.array(ESCALA_M)
+    contagem = {}
+    for termo in ("drible", "gol_jogada"):
+        # contra estátuas, onde o template marca e o gol depois de um passe aparece
+        amb = [Ambiente(ConfigAmbiente(agentes=4, n_envs=E, threads=1, seed=7, frac_estatua=1.0,
+                                       recompensa=ConfigRecompensa(checkpoints=0.0, **{termo: w})))
+               for w in (0.0, 0.5)]
+        for x in amb:
+            x.reset()
+        copia = lambda: {k: v.cpu().numpy().copy() for k, v in amb[1]._raw.items()}
+        raw = copia()
+        posse, de, chute, pedido, completos = [-1] * E, [-1] * E, [False] * E, [10 ** 6] * E, [0] * E
+        cond, frente, n_posse = [-1] * E, [set() for _ in range(E)], [0] * E
+        g = torch.Generator().manual_seed(1)
+        n = 0
+        for t in range(passos):
+            ant = raw
+            tpl = acao_template({k: v[:, :4] for k, v in amb[1]._raw.items()}).long()
+            sorteio = torch.randint(0, 19, (E, 4), generator=g)
+            acao = torch.where(torch.rand((E, 4), generator=g) < 0.1, sorteio, tpl)
+            for e in range(E):
+                pediu = any(ant["ball_owned_team"][e, k] == 0 and ant["ball_owned_player"][e, k] == ant["active"][e, k]
+                            and 9 <= int(acao[e, k]) <= 12 for k in range(4))
+                pedido[e] = 0 if pediu else pedido[e] + 1
+            (_, r0, _, _), (_, r1, d, info) = (x.step(acao) for x in amb)
+            raw = copia()
+            gol = info["score_reward"].cpu().numpy()
+            esperado = np.zeros(E)
+            for e in range(E):
+                if d[e]:
+                    posse[e], de[e], pedido[e], completos[e] = -1, -1, 10 ** 6, 0
+                    cond[e], frente[e], n_posse[e] = -1, set(), 0
+                    continue
+                dono, jog = int(raw["ball_owned_team"][e, 0]), int(raw["ball_owned_player"][e, 0])
+                modo = int(raw["game_mode"][e, 0])
+                if termo == "gol_jogada" and gol[e] > 0 and completos[e] >= 1:
+                    esperado[e] = 0.5
+                if dono >= 0:
+                    posse[e] = dono
+                if gol[e] != 0:
+                    posse[e] = -1
+                # passe completo: a bola chutada por um de linha nosso chega a outro de linha nosso
+                d_ant, j_ant = int(ant["ball_owned_team"][e, 0]), int(ant["ball_owned_player"][e, 0])
+                if d_ant == 0 and j_ant >= 1 and not (dono == 0 and jog == j_ant):
+                    de[e], chute[e] = j_ant, pedido[e] <= JANELA_CHUTE
+                completo = 0
+                if de[e] >= 0 and (dono >= 0 or modo != 0 or gol[e] != 0):
+                    completo = int(dono == 0 and jog >= 1 and jog != de[e] and modo == 0 and gol[e] == 0 and chute[e])
+                    de[e] = -1
+                completos[e] = completos[e] + completo if posse[e] == 0 else 0
+                # drible: a condução do mesmo jogador de linha nosso; a bola sem dono não a interrompe
+                tem = dono == 0 and jog >= 1 and modo == 0
+                mesmo = tem and jog == cond[e]
+                if not (mesmo or (dono < 0 and modo == 0)):
+                    frente[e] = set()
+                    cond[e] = jog if tem else -1
+                driblados = 0
+                if tem:
+                    p = raw["left_team"][e, 0, jog] * esc
+                    for k in range(5):
+                        q = raw["right_team"][e, 0, k] * esc
+                        dx, dy = q[0] - p[0], abs(q[1] - p[1])
+                        if dx < -DRIBLE_ATRAS_M:
+                            if mesmo and k in frente[e]:
+                                driblados += 1
+                            frente[e].discard(k)
+                        elif 0 < dx <= DRIBLE_FRENTE_M and dy <= DRIBLE_LADO_M:
+                            frente[e].add(k)
+                if posse[e] != 0:
+                    n_posse[e] = 0
+                paga = min(driblados, max(DRIBLES_POR_POSSE - n_posse[e], 0))
+                n_posse[e] += paga
+                if termo == "drible":
+                    esperado[e] = 0.5 * paga
+            assert np.allclose((r1 - r0).cpu().numpy(), esperado[:, None], atol=1e-5), (termo, t, (r1 - r0)[:, 0], esperado)
+            n += int((esperado != 0).sum())
+        assert n > 0, f"{termo}: nenhum passo pago, o teste não testou nada"
+        contagem[termo] = n
+        for x in amb:
+            x.close()
+    print(f"r8 ok: drible e gol de jogada do ambiente == contagem em numpy em {passos} passos, {E} envs "
+          f"(passos pagos: {contagem})")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
@@ -300,3 +390,4 @@ if __name__ == "__main__":
     testa_omega()
     testa_enxame()
     testa_b13()
+    testa_r8()

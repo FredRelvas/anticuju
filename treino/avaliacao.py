@@ -48,6 +48,12 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
                                 sem a exigência de quem recebe estar livre)
   bolas_longas                  por partida, bolas que saem do pé de um jogador de linha nosso e andam mais de 25 m até o
                                 próximo dono ou até sair de jogo (19/11, b13: o chutão que a penalidade de enxame ensinou)
+  dribles                       por partida, adversários que o nosso jogador de linha com a bola deixa para trás sem
+                                perdê-la (r8, 23/11): o adversário esteve à frente dele, a até 5 m no comprimento e 3 m
+                                na largura, e depois fica mais de 1 m atrás, com a bola ainda no mesmo pé (classe Drible)
+  gols_com_passe                fração dos nossos gols em que a posse teve pelo menos um passe completo, uma bola
+                                chutada por um de linha nosso até 1 s depois do pedido que chega a outro de linha nosso
+                                (r8, 23/11: o gol de jogada coletiva; nan sem gol)
 
 e AÇÕES: acao_dominante é a fração da ação mais usada e acao_dominante_id diz qual é (0-18; 14 =
 "solta a direção", a do congelamento contra a IA, DIARIO 03/11). O verificador da arena avisa acima de 90%.
@@ -83,6 +89,49 @@ PASSE_MAX_M = 20.0          # passe curto (b13): a bola anda até 20 m entre que
 LONGA_M = 25.0              # bola longa (b13): anda mais de 25 m depois de sair do pé, o chutão do b12
 JANELA_CHUTE = 10           # passos (1 s): a bola que sai do pé até 1 s depois de o dono pedir passe ou chute foi chutada;
                             # sem o pedido, foi desarme, que no GRF também solta a bola antes de o adversário pegá-la (b13)
+DRIBLE_FRENTE_M = 5.0       # drible (r8): o adversário à frente do nosso com a bola, a até 5 m no comprimento do campo
+DRIBLE_LADO_M = 3.0         # e a até 3 m na largura: o que fecha o caminho dele para o gol
+DRIBLE_ATRAS_M = 1.0        # e depois mais de 1 m atrás dele, com a bola ainda no mesmo pé
+
+
+class Drible:
+    """Os dribles do nosso time, partida a partida (r8, 23/11). Uma condução é a bola nos pés do mesmo jogador de linha
+    nosso, com a bola em jogo; a bola sem dono no meio (entre dois toques) não a interrompe. Durante a condução, cada
+    adversário que esteve à frente do condutor (`DRIBLE_FRENTE_M` no comprimento, `DRIBLE_LADO_M` na largura) e
+    passa a ficar mais de `DRIBLE_ATRAS_M` atrás dele é um drible. Cada adversário conta uma vez, até voltar à frente.
+    O treino (treino/ambiente.py) e a avaliação usam esta mesma classe, sobre o raw do time da esquerda, que ataca
+    para x > 0."""
+
+    def __init__(self, E: int, dev):
+        self.jog = torch.full((E,), -1, dtype=torch.long, device=dev)      # o condutor (índice no time, -1 nenhum)
+        self.frente = torch.zeros((E, 5), dtype=torch.bool, device=dev)    # adversários que já estiveram à frente
+        self.escala = torch.tensor(ESCALA_M, device=dev)
+
+    def reinicia(self, m):
+        self.jog = torch.where(m, torch.full_like(self.jog, -1), self.jog)
+        self.frente = self.frente & ~m[:, None]
+
+    def passo(self, raw, fim=None) -> torch.Tensor:
+        """Adversários driblados neste passo, [E] (long). `fim` (bool [E]): partidas que acabaram neste passo."""
+        dono = raw["ball_owned_team"][:, 0].long()
+        jog = raw["ball_owned_player"][:, 0].long()
+        modo = raw["game_mode"][:, 0].long()
+        fim = torch.zeros_like(dono, dtype=torch.bool) if fim is None else fim.bool()
+        tem = (dono == 0) & (jog >= 1) & (modo == 0) & ~fim                  # um de linha nosso com a bola em jogo
+        mesmo = tem & (jog == self.jog)
+        segue = mesmo | ((dono < 0) & (modo == 0) & ~fim)                    # a bola sem dono não acaba a condução
+        self.jog = torch.where(tem, jog, torch.where(segue, self.jog, torch.full_like(self.jog, -1)))
+        self.frente = self.frente & segue[:, None] & (mesmo | (dono < 0))[:, None]
+        nos = raw["left_team"][:, 0] * self.escala                          # [E, 5, 2], em metros
+        eles = raw["right_team"][:, 0] * self.escala
+        p = nos.gather(1, jog.clamp(min=0)[:, None, None].expand(-1, 1, 2))[:, 0]
+        dx = eles[..., 0] - p[:, None, 0]
+        dy = (eles[..., 1] - p[:, None, 1]).abs()
+        atras = dx < -DRIBLE_ATRAS_M
+        passou = self.frente & atras & mesmo[:, None]
+        na_frente = (dx > 0) & (dx <= DRIBLE_FRENTE_M) & (dy <= DRIBLE_LADO_M) & tem[:, None]
+        self.frente = (self.frente | na_frente) & ~(atras & tem[:, None])
+        return passou.sum(-1)
 
 
 class PoliticaFixa(torch.nn.Module):
@@ -178,6 +227,9 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     pb_chute = torch.zeros(E, dtype=torch.bool, device=dev)
     pedido = torch.full((E,), 10 ** 6, dtype=torch.long, device=dev)   # passos desde o último pedido de passe ou chute
     p_curtos = torch.zeros((), device=dev); longas = torch.zeros((), device=dev)
+    drib = Drible(E, dev); dribles = torch.zeros((), device=dev)                  # r8
+    completos = torch.zeros(E, dtype=torch.long, device=dev)    # r8: passes completos na posse corrente, nossa
+    gols_passe = torch.zeros((), device=dev)
     modo_ant = None
     passos = 0
     bola_ant = None
@@ -325,10 +377,13 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
             p_curtos += (fecha_b & pb_chute & (dono == 0) & (dono_jog >= 1) & (dono_jog != pb_de) & (modo == 0)
                          & (anda <= PASSE_MAX_M)).sum()
             longas += (fecha_b & (anda > LONGA_M)).sum()
+            completo = fecha_b & pb_chute & (dono == 0) & (dono_jog >= 1) & (dono_jog != pb_de) & (modo == 0)
+            completos = torch.where(ultimo == 0, completos + completo.long(), torch.zeros_like(completos))
             pb_de = torch.where(fecha_b, torch.full_like(pb_de, -1), pb_de)
         pb_ant, dono_ant, jog_ant = bola_mb.clone(), dono.clone(), dono_jog.clone()
         pediu_b = (com_bola & (a >= PASSES[0]) & (a <= CHUTE)).any(1)       # a ação deste passo solta a bola no próximo
         pedido = torch.where(pediu_b, torch.zeros_like(pedido), pedido + 1)
+        dribles += drib.passo(raw).sum()
         passos += 1
 
         if tpl:
@@ -349,6 +404,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         sr = info["score_reward"]
         gp += (sr > 0).float()
         gc += (sr < 0).float()
+        gols_passe += ((sr > 0) & (completos >= 1)).sum()
+        completos = torch.where(sr != 0, torch.zeros_like(completos), completos)
         if bool(done.bool().all()):
             break
     for t in (0, 1):                                  # fecha as posses em aberto no apito final
@@ -393,6 +450,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "passes_tentados": tent / E, "passes_certos": float(p_certo.cpu()) / tent if tent else float("nan"),
         "linha_fundo": float(linha_fundo.cpu()) / E, "escanteios": float(escanteios.cpu()) / E,
         "passes_curtos": float(p_curtos.cpu()) / E, "bolas_longas": float(longas.cpu()) / E,
+        "dribles": float(dribles.cpu()) / E,
+        "gols_com_passe": float(gols_passe.cpu()) / float(gp.sum()) if float(gp.sum()) else float("nan"),
         "acao_dominante": float(hist.max() / hist.sum()), "acao_dominante_id": int(hist.argmax()),
         "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),

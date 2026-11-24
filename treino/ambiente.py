@@ -22,7 +22,8 @@ import cuju
 from treino.features import obs_torch, VERSAO_POR_DIM
 from treino.espelho import espelhar_obs, ACAO_ESPELHO
 from treino.memoria import MemoriaLote, junta
-from treino.avaliacao import ESCALA_M, ENXAME_M, JANELA_CHUTE, PASSE_MAX_M   # a mesma régua do enxame e do passe da avaliação
+from treino.avaliacao import ESCALA_M, ENXAME_M, JANELA_CHUTE, PASSE_MAX_M, Drible   # a mesma régua do enxame, do passe
+                                                                                       # e do drible da avaliação
 
 
 @dataclass
@@ -51,11 +52,19 @@ class ConfigRecompensa:
                                   # de onde saiu, para quem estava livre, sem adversário a 4 m, quando ela saiu. Só a bola
                                   # que sai até 1 s depois de o dono pedir passe ou chute. No máximo 3 pagos por posse,
                                   # contra o toca-para-o-lado
+    # r8, 23/11: o drible e a jogada coletiva, por cima do passe da b15
+    drible: float = 0.0           # +w por adversário deixado para trás pelo nosso jogador de linha com a bola, sem perdê-la
+                                  # (a classe Drible do treino/avaliacao.py). No máximo 2 pagos por posse, contra o vai e
+                                  # volta em volta do mesmo marcador
+    gol_jogada: float = 0.0       # +w a mais no gol marcado numa posse com pelo menos um passe completo: a bola chutada
+                                  # por um de linha nosso até 1 s depois do pedido que chega a outro de linha nosso, a
+                                  # qualquer distância. Só paga com gol, então não há como ganhar sem marcar
 
 
 ESPACO_M = 10.0         # par de companheiros "colados" (b13)
 LIVRE_M = 4.0           # quem recebe estava livre: nenhum adversário a menos de 4 m quando a bola saiu (b13)
 PASSES_POR_POSSE = 3    # passes pagos por posse (b13)
+DRIBLES_POR_POSSE = 2   # dribles pagos por posse (r8)
 
 
 @dataclass
@@ -193,6 +202,9 @@ class Ambiente:
         self._passe_chute = torch.zeros(E, dtype=torch.bool, device=self.dev)     # a bola saiu num chute, não num desarme
         self._pedido_t = torch.full((E,), 10 ** 6, dtype=torch.long, device=self.dev)   # passos desde o último pedido
         self._passes_posse = torch.zeros(E, dtype=torch.long, device=self.dev)
+        self._drible = Drible(E, self.dev)                                          # r8
+        self._dribles_posse = torch.zeros(E, dtype=torch.long, device=self.dev)
+        self._completos = torch.zeros(E, dtype=torch.long, device=self.dev)       # passes completos na posse nossa
         if rc.enxame_fase not in ("sempre", "ataque"):
             raise ValueError(f"enxame_fase {rc.enxame_fase!r}: use 'sempre' ou 'ataque'")
         self.gols_pro = torch.zeros(E, device=self.dev)
@@ -236,6 +248,9 @@ class Ambiente:
             self._passe_de = torch.where(reiniciar, torch.full_like(self._passe_de, -1), self._passe_de)
             self._pedido_t = torch.where(reiniciar, torch.full_like(self._pedido_t, 10 ** 6), self._pedido_t)
             self._passes_posse = torch.where(reiniciar, torch.zeros_like(self._passes_posse), self._passes_posse)
+            self._drible.reinicia(reiniciar)
+            self._dribles_posse = torch.where(reiniciar, torch.zeros_like(self._dribles_posse), self._dribles_posse)
+            self._completos = torch.where(reiniciar, torch.zeros_like(self._completos), self._completos)
         dono = self._raw_dono.long()
         self._ultimo_dono = torch.where(dono >= 0, dono, self._ultimo_dono)
         return self._obs_esq
@@ -282,7 +297,8 @@ class Ambiente:
             acoes_esq = torch.where(self.espelho[:, None], self._acao_espelho[acoes_esq.long()], acoes_esq)
         self.acoes[:, :A] = acoes_esq
         rc = self.cfg.recompensa
-        if rc.passe or rc.passe_errado:     # o dono da bola, um dos nossos, pediu passe ou chute (9 a 12)? (b13)
+        segue_passe = bool(rc.passe or rc.passe_errado or rc.gol_jogada)
+        if segue_passe:                     # o dono da bola, um dos nossos, pediu passe ou chute (9 a 12)? (b13)
             R = self._raw
             com_bola = (R["ball_owned_team"][:, :A] == 0) & (R["ball_owned_player"][:, :A] == R["active"][:, :A])
             pediu = (com_bola & (acoes_esq >= 9) & (acoes_esq <= 12)).any(1)
@@ -362,13 +378,25 @@ class Ambiente:
             i, j = torch.triu_indices(nos.shape[1], nos.shape[1], 1, device=self.dev)
             pares = ((nos[:, i] - nos[:, j]).norm(dim=-1) < ESPACO_M).sum(-1)
             r = r - rc.espaco * ((pares - 1).clamp(min=0).float() * vivo)[:, None]
-        if rc.passe or rc.passe_errado:
-            # a posse, para o limite de passes pagos: o último time com a bola, que zera no gol e no fim da partida
+        if segue_passe or rc.drible:
+            # a posse, para os limites por posse: o último time com a bola, que zera no gol e no fim da partida
             dono = self._raw_dono.long()
             posse = torch.where(dono >= 0, dono, self._posse)
+            if rc.gol_jogada:       # r8: antes de a posse zerar no gol
+                r = r + rc.gol_jogada * ((gol > 0) & (self._completos >= 1)).float()[:, None]
             self._posse = torch.where((gol != 0) | (done != 0), torch.full_like(posse, -1), posse)
-            certo, errado = self._passe(raw, dono_antes, jog_antes, bola_antes, gol, done)
-            r = r + (rc.passe * certo - rc.passe_errado * errado)[:, None]
+            if segue_passe:
+                certo, errado, completo = self._passe(raw, dono_antes, jog_antes, bola_antes, gol, done)
+                r = r + (rc.passe * certo - rc.passe_errado * errado)[:, None]
+                self._completos = torch.where(self._posse == 0, self._completos + completo.long(),
+                                              torch.zeros_like(self._completos))
+            if rc.drible:           # r8
+                n = self._drible.passo(raw, done.bool())
+                self._dribles_posse = torch.where(self._posse == 0, self._dribles_posse,
+                                                  torch.zeros_like(self._dribles_posse))
+                paga = torch.minimum(n, (DRIBLES_POR_POSSE - self._dribles_posse).clamp(min=0))
+                self._dribles_posse = self._dribles_posse + paga
+                r = r + rc.drible * paga.float()[:, None]
 
         self.gols_pro += (gol > 0).float()
         self.gols_contra += (gol < 0).float()
@@ -386,7 +414,8 @@ class Ambiente:
         return obs.clone(), r, done.clone(), info
 
     def _passe(self, raw, dono_antes, jog_antes, bola_antes, gol, done):
-        """Os passes certos pagos e as bolas entregues ao adversário neste passo, dois [E] (b13). Segue a bola de quem
+        """Os passes certos pagos, as bolas entregues ao adversário e os passes completos (r8: chutados e recebidos por
+        outro de linha nosso, a qualquer distância e livre ou não) neste passo, três [E] (b13). Segue a bola de quem
         a soltou até o próximo dono."""
         dono, jog, modo = self._raw_dono.long(), self._raw_jog, self._raw_modo
         nos = raw["left_team"][:, 0] * self._escala                       # [E, 5], com o goleiro, em metros
@@ -410,8 +439,9 @@ class Ambiente:
         paga = chegou & curto & estava_livre & self._passe_chute & (self._passes_posse < PASSES_POR_POSSE)
         self._passes_posse = self._passes_posse + paga.long()
         errado = fecha & (dono == 1) & (modo == 0) & (gol == 0) & vivo & self._passe_chute
+        completo = chegou & self._passe_chute
         self._passe_de = torch.where(fecha, torch.full_like(self._passe_de, -1), self._passe_de)
-        return paga.float(), errado.float()
+        return paga.float(), errado.float(), completo
 
     def obs_final(self, info):
         """obs_v1 da última observação de cada partida encerrada (para fim='bootstrap')."""

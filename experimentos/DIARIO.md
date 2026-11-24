@@ -112,6 +112,9 @@ procure pela data ou pelo título.
 | 20/11 | Queda do c2 e do c4 | O 1888, com a seed 2 do b11, e o 1903 do Daniel, com o `r6_continua`, voltaram à fila, caíram de novo no d4 e retomaram do checkpoint às 9h44, no f4 e no c2. Perderam ~40 min. Às 18h43 a seed 2 morreu com falha de segmentação em 1,33B de 1,5B e retomou do `retomada.pt` de 1,31B no fim da fila do 1937, depois da b13. A troca da fila com `mv` cortou a passada em andamento, porque a pasta pessoal é de rede, mas a passada seguinte rodou tudo. |
 | 21/11 | A seed 2 do γ = 0,997 também passa no portão; o `r6_continua` empata com o `r5_longo` | Contra o r4, a seed 2 faz +0,84 [+0,61, +1,06] no confronto direto, e a seed 1 tinha +1,05. As duas vencem o r4 em todas as linhas, com o mesmo estilo: a subida do treino longo se repete. Mais 1,5B a partir do `r5_longo` não muda nada, −0,03 [−0,22, +0,16] contra ele em 256 partidas. O `my_team` fica com a seed 1. |
 | 21/11 | `b14_passe_ancora`: o passe da b13 com a âncora | Pedido do Fred. A receita da b13 com KL 0,02: um controle novo, o passe e o passe com os pares colados, do r4, 100M. Sem KL, o passe triplicou os passes curtos, mas o time perdeu do r4. A pergunta é se, com a âncora, o passe aparece sem perder. Roda no LAB150, job 2019, desde 12h40 de 21/11, com o fechamento por volta das 21h. |
+| 21/11 | O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa | 256 partidas cada: +0,45 [+0,27, +0,63] contra o `r5_longo`, que só difere no γ, e +0,41 [+0,23, +0,58] contra o `r6_continua`. O γ = 0,997 conta. O `r7`, na conta do Daniel, roda mais 1,5B a partir do b11 s1 em dois braços, lr 3e-5 fixa e de 1e-4 a 3e-5, jobs 2026 e 2027. |
+| 22/11 | O `r7_lr1e4` passa no portão contra o b11 s1 por pouco; o `r7_lr3e5` empata | +0,21 [+0,03, +0,39] e +0,05 [−0,15, +0,26] no confronto direto. O `my_team` continua o b11 s1 até um confronto com outra seed e a seed 2 de treino, que o Fred roda na b15. |
+| 23/11 | `r8_jogada`: o gol de jogada coletiva por cima do passe da b15 | O time já dribla 7 a 9 vezes por partida, mas só 10 a 12% dos gols contra a IA saem de posse com passe, e o passe da b15 não muda isso. Medidas `dribles` e `gols_com_passe` na avaliação, termos `r_drible` e `r_gol_jogada` no treino, teste 7 contra numpy; dois braços com o `r_gol_jogada` de 0,2 e 0,5 sobre a receita do `b15_passe_lr3e5`. |
 <!-- /indice -->
 
 <details>
@@ -4037,3 +4040,134 @@ fechamento. O yml ainda não foi commitado, então a fila usa uma cópia em `~/f
 o 2018, caiu no f4, onde a seed 2 do b11 morreu com falha de segmentação, e foi cancelado ainda nos testes da placa. O
 campeão do portão é o `my_team` do clone do lab, ainda o r4, como na b12 e na b13. Pelo ritmo da b13, os 3 braços
 terminam por volta das 19h30 e o fechamento por volta das 21h.
+
+## 2026-11-21 — O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa
+
+**Os confrontos.** Pedido do Daniel, na conta dele, no começo do job 2026. São 256 partidas cada, com os lados trocados,
+pelo `treino.avaliacao --confronto`. O b11 s1 é o `relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt`, com o mesmo
+md5 do `final.pt` do Fred. Os resultados estão em `runs/confrontos/` no lab.
+
+| b11 s1 contra | saldo por partida, IC 95% | V | E | D |
+|---|---|---|---|---|
+| `r5_longo` | +0,45 [+0,27, +0,63] | 118 | 67 | 71 |
+| `r6_continua` | +0,41 [+0,23, +0,58] | 123 | 63 | 70 |
+
+- **O γ = 0,997 conta.** O b11 s1 e o `r5_longo` têm a mesma seed, o mesmo lote, o mesmo pool e o mesmo KL, e só o γ
+  muda, 0,997 contra 0,993. O b11 vence com o IC acima de zero. É 1 seed de cada lado, e a seed 2 do b11, que também
+  passa no portão contra o r4, não jogou contra o `r5_longo`.
+- **Mais 1,5B com γ = 0,993 não alcança o b11.** O `r6_continua`, com 3B a partir do r4, também perde dele.
+
+**O `r7_b11`.** O `r6_continua` recomeçou a lr em 3e-4, dez vezes a do fim do `r5_longo`, e ficou abaixo do ponto de
+partida até 1,15B. O `r7` continua o b11 s1 com a receita dele, KL 0,02 e γ = 0,997, por mais 1,5B, com a lr baixa. São
+dois braços que só diferem na lr:
+
+| braço | lr | job | PC |
+|---|---|---|---|
+| `r7_lr3e5` | 3e-5 fixa, a do fim do b11 | 2026 | b5 |
+| `r7_lr1e4` | de 1e-4 a 3e-5 | 2027 | d4 |
+
+No pool entram o b11 s1 em dobro, a seed 2 do b11, copiada da conta do Fred com o mesmo md5, o `r5_longo`, o
+`r6_continua`, o r4 e o resto do pool do b11. O yml fica fora do git, em `~/fila/r7_b11.yml` no lab. O portão é contra o
+`my_team` do clone do lab, já o b11 s1. Os dois jobs subiram às 16h30 de 21/11 e o treino começou a ~21 mil passos/s,
+com entropia de 1,92 a 1,98. Pelo ritmo do `r6_continua`, terminam por volta das 17h de 22/11. Os dois fechamentos
+usam `flock`, para não rodarem juntos.
+
+**O que decide.** Se um braço passar no portão contra o b11 s1, vira candidato a `my_team`. Se nenhum passar, o treino
+longo com âncora chegou ao teto também com γ = 0,997.
+
+## 2026-11-22 — O `r7_lr1e4` passa no portão contra o b11 s1 por pouco; o `r7_lr3e5` empata
+
+**O que rodou.** Os dois braços do `r7_b11`, na conta do Daniel, terminaram em 22/11: o `r7_lr3e5` no job 2026, PC b5,
+às 15h44, e o `r7_lr1e4` no job 2027, PC d4, às 16h26, depois de ~23 h cada, com o fechamento. O treino do `r7_lr3e5`
+levou 1.176 min. Os fechamentos estão em `runs/fechamento/20261122_1509/LEIA.md` e `20261122_1544/LEIA.md`, na conta do
+Daniel. O campeão é o `my_team` do clone do lab, o b11 s1.
+
+**O portão.** Saldo por partida; a diferença é o candidato menos o b11 s1, com IC 95%. O confronto direto tem 256
+partidas.
+
+| contra | b11 s1 | `r7_lr3e5` | diferença | `r7_lr1e4` | diferença |
+|---|---|---|---|---|---|
+| confronto direto | — | +0,05 [−0,15, +0,26] | | +0,21 [+0,03, +0,39] | |
+| 9 GRF MARL | +2,57 | +2,85 | +0,28 [+0,11, +0,46] | +2,82 | +0,25 [+0,07, +0,43] |
+| Omega | +2,48 | +2,45 | −0,03 [−0,53, +0,47] | +2,67 | +0,20 [−0,32, +0,71] |
+| template | +12,90 | +12,79 | −0,11 [−0,96, +0,74] | +12,99 | +0,09 [−0,79, +0,98] |
+| reservados | +10,11 | +9,86 | −0,24 [−0,68, +0,20] | +10,20 | +0,09 [−0,37, +0,55] |
+| reservados de estilo | +2,64 | +2,74 | +0,10 [−0,11, +0,31] | +2,89 | +0,25 [+0,04, +0,46] |
+| ações iguais às do PassingMain_v2 | 40% | 40% | | 40% | |
+
+- O `r7_lr3e5` não passa: empata com o b11 s1 no confronto direto.
+- O `r7_lr1e4` passa e foi exportado em `teams/r7_lr1e4`, com o `agent.py` reproduzindo 800 de 800 ações. Nas checagens
+  do começo, não tem alerta: o maior trecho parado é 9,1 s, contra 8,5 s do b11 s1, e contra a IA 1,0 faz +0,61, contra
+  +1,06 do b11 s1.
+- **A margem é pequena.** O IC do confronto começa em +0,03, e o portão testou dois candidatos. Na curva do treino, com 64
+  partidas por ponto, o `r7_lr1e4` ficou em média 0,00 contra o b11 s1 nos 29 pontos, e o +0,67 do último ponto vem
+  depois de +0,08. O `r7_lr3e5` ficou em média +0,17.
+
+**Antes de trocar o `my_team`.** Duas confirmações:
+1. Outro confronto do `r7_lr1e4` contra o b11 s1, com 512 partidas e a seed 777 no lugar da 4321 do fechamento. Entra
+   como a 1ª linha da fila do `r8` (entrada abaixo), em `runs/confrontos/r7_lr1e4_x_b11s1_seed777.json`.
+2. A seed 2 de treino do `r7_lr1e4`, que o Fred roda como controle da b15, o `b15_controle_lr1e4_s2`.
+
+O `my_team` continua o b11 s1 até as duas saírem.
+
+## 2026-11-23 — `r8_jogada`: o gol de jogada coletiva por cima do passe da b15
+
+**Por quê.** Pedido do Daniel: mais drible, mais passe e mais jogada coordenada, sem perder o placar. O passe já está na
+b15 do Fred, que põe o `r_passe` e o `r_passe_errado` da b13, de 0,05 cada, nos dois braços do `r7`. Nos fechamentos do
+Fred de 23/11, à 0h30 e às 2h05, o `b15_passe_lr3e5` passa contra o b11 s1 por +0,26 [+0,05, +0,47], e o
+`b15_passe_lr1e4` fica em +0,20 [−0,01, +0,41]. Os controles sem o passe são os `r7`, com +0,05 e +0,21.
+
+**A medida antes de escolher.** Para saber o que falta, o b11 s1, os dois `r7` e o `b15_passe_lr3e5` jogaram 64 partidas
+contra a IA 0,05 e 64 contra o b11 s1, determinísticos e com o anticongelamento do `agent.py`. As duas medidas novas
+estão no `treino/avaliacao.py`, descritas abaixo. O saldo contra a IA bate com as checagens do começo dos fechamentos
+(+5,38, +4,91 e +5,75).
+
+| contra a IA / contra o b11 s1 | b11 s1 | `r7_lr3e5` | `r7_lr1e4` | `b15_passe_lr3e5` |
+|---|---|---|---|---|
+| saldo por partida | +5,38 / −0,22 | +6,05 / +0,05 | +4,91 / +0,66 | +5,75 / +0,05 |
+| passes curtos por partida | 1,00 / 2,00 | 0,67 / 1,38 | 0,98 / 1,98 | 1,27 / 3,39 |
+| bolas longas por partida | 7,1 / 8,4 | 8,1 / 9,3 | 7,1 / 9,0 | 7,6 / 7,1 |
+| dribles por partida | 7,5 / 7,8 | 6,8 / 8,0 | 6,8 / 8,8 | 7,0 / 7,8 |
+| gols com passe na posse | 12% / 32% | 12% / 33% | 10% / 37% | 12% / 31% |
+
+- **O drible já é o jogo do time.** São 7 a 9 adversários deixados para trás por partida, em todos os quatro. Pagar o
+  drible reforçaria a condução individual, o oposto da jogada coordenada. O termo fica no código, mas não entra no treino.
+- **O gol de jogada é o que falta.** Contra a IA, só 10 a 12% dos gols saem de uma posse com passe completo; o resto é
+  condução e chute. O passe da b15 dobra os passes curtos contra o b11, de 1,38 no `r7_lr3e5` para 3,39, sem mudar essa
+  fração (33% e 31%). Passar mais não virou gol de jogada. Contra o b11 s1 são ~1 gol por partida, ~64 gols por time, então
+  a fração lá tem uns ±6 pontos de ruído.
+
+**O que entrou no código.**
+- `treino/avaliacao.py`:
+  - a classe `Drible`. Uma condução é a bola nos pés do mesmo jogador de linha nosso, com a bola em jogo; a bola sem dono
+    entre dois toques não a interrompe. Um adversário que esteve à frente do condutor, a até 5 m no comprimento e 3 m na
+    largura, e passa a ficar mais de 1 m atrás dele, com a bola ainda no mesmo pé, é um drible. Os limites foram
+    escolhidos arbitrariamente;
+  - `dribles`, por partida;
+  - `gols_com_passe`, a fração dos nossos gols em que a posse teve pelo menos um passe completo, a bola chutada por um de
+    linha nosso até 1 s depois do pedido que chega a outro de linha nosso, a qualquer distância. Os dois entram também nas
+    avaliações do treino contra cada rede.
+- `treino/ambiente.py`:
+  - `drible`, que paga cada adversário driblado, com a mesma classe, no máximo 2 por posse;
+  - `gol_jogada`, que soma `w` ao gol marcado numa posse com passe completo.
+- No `ppo.py`, as chaves são `r_drible` e `r_gol_jogada`, com padrão 0, e nenhum run anterior muda.
+- `treino/testes.py`, teste 7: os dois termos do ambiente batem com uma contagem à parte em numpy, partida a partida, em
+  3.000 passos e 16 partidas contra estátuas, com o nosso time jogando como o template e 10% de ações aleatórias. Foram 62
+  passos com drible pago e 3 com gol de jogada.
+
+**O peso.** O `gol_jogada` só paga com gol, então não há como ganhar recompensa sem marcar. O gol vale 1, e com o bônus
+`w` um passe antes do chute compensa sempre que a chance de marcar cai menos que w/(1+w): 17% com 0,2 e 33% com 0,5. Os
+dois valores foram escolhidos arbitrariamente, para ver a resposta à dose.
+
+**Os braços.** A receita do `b15_passe_lr3e5`, copiada do yml do Fred: o b11 s1 como init, KL 0,02 para o
+PassingMain_v2, γ = 0,997, lr de 3e-5 fixa, `r_passe` e `r_passe_errado` de 0,05, o mesmo pool, 1,5B passos e seed 1. Só
+o `r_gol_jogada` muda. O yml fica fora do git, em `~/fila/r8_jogada.yml` no lab.
+
+| braço | `r_gol_jogada` | controle com a mesma seed e a mesma lr |
+|---|---|---|
+| `r8_jogada02` | 0,2 | `b15_passe_lr3e5` (só o passe) e `r7_lr3e5` (nada) |
+| `r8_jogada05` | 0,5 | idem |
+
+**O que decide.** O braço precisa passar no portão contra o b11 s1 e subir a fração de gols com passe acima dos 12% contra
+a IA e dos ~32% contra o b11 s1, que é o que o `b15_passe_lr3e5` não fez. Se subir a fração e perder do b11, o gol de
+jogada custa placar com essa receita.
