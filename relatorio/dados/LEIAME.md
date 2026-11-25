@@ -173,7 +173,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `b11_longo/campeao_b11_gamma997_s1.pt` | **o campeão** (desde 20/11, no `my_team/`): o `final.pt` do `b11_longo_gamma997`, 1,5B passos a partir do r4 com KL 0,02 e γ = 0,997, seed 1. PASSA no portão contra o r4 com +1,05 [+0,84, +1,25] (DIARIO, 20/11) |
+| `b11_longo/campeao_b11_gamma997_s1.pt` | o campeão de 20/11 a 25/11, no `my_team/`: o `final.pt` do `b11_longo_gamma997`, 1,5B passos a partir do r4 com KL 0,02 e γ = 0,997, seed 1. PASSA no portão contra o r4 com +1,05 [+0,84, +1,25] (DIARIO, 20/11) |
 | `b11_longo/fechamento_2011.md` | o `LEIA.md` do fechamento de 20/11 no job 1864: o portão dos 11 candidatos contra o r4, com o `r5_longo` e a rodada 5 do Daniel, e as checagens do começo de quem passa |
 
 ## `r7_b11/` (LAB150, conta do Daniel, 21–24/11/2026)
@@ -188,7 +188,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `r8_jogada/r8_jogada02.pt` | candidato a `my_team`: o `final.pt` do `r8_jogada02`, a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2, seed 1. PASSA no portão contra o b11 s1 com +0,25 [+0,02, +0,47] e é o melhor contra os 9 GRF MARL no torneio de 24–25/11, +3,07 (DIARIO, 25/11) |
+| `r8_jogada/r8_jogada02.pt` | **o campeão** (desde 25/11, no `my_team/`): o `final.pt` do `r8_jogada02`, a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2, seed 1. PASSA no portão contra o b11 s1 com +0,25 [+0,02, +0,47] e é o melhor contra os 9 GRF MARL no torneio de 24–25/11, +3,07 (DIARIO, 25/11) |
 | `r8_jogada/fechamento_2511.md` | o `LEIA.md` do fechamento de 25/11 no job 2073: o portão do `r8_jogada02` e as checagens do começo |
 | `r8_jogada/jogada_medida.json` | saldo, passes curtos, bolas longas, dribles, enxame e fração de gols com passe do b11 s1, do `r7_lr1e4`, do `b15_passe_lr3e5` e do `r8_jogada02`, em 64 partidas contra a IA 0,05 e 64 contra o b11 s1 (DIARIO, 25/11) |
 | `r8_jogada/confronto_*_seed777.json` | o `r8_jogada02` contra o `r7_lr1e4` e contra o b11 s1, 512 partidas cada, seed 777 (DIARIO, 25/11) |

@@ -79,3 +79,24 @@ runs:
     set:
       <<: *receita_b15
       lr: 0.0001
+  - nome: b15_passe_lr1e4_s2
+    hipotese: >
+      Seed 2 do b15_passe_lr1e4 (23/11, pedido do Fred, para usar as duas vagas de madrugada). Na seed 1, o passe dobrou
+      os passes curtos certos contra o b11 sem mudar o saldo, e no portão fez +0,20 [-0,01, +0,41], igual ao controle do
+      Daniel. Com outra seed, o passe continua dobrando os passes sem custo?
+    requer: *requer_b15
+    set:
+      <<: *receita_b15
+      lr: 0.0001
+      seed: 2
+  - nome: b15_controle_lr1e4_s2
+    hipotese: >
+      O controle da seed 2, o r7_lr1e4 do Daniel com seed 2, sem o passe. O r7_lr1e4 passou no portão contra o b11 por
+      +0,21 [+0,03, +0,39] numa seed só. Passa de novo com outra seed?
+    requer: *requer_b15
+    set:
+      <<: *receita_b15
+      lr: 0.0001
+      seed: 2
+      r_passe: 0
+      r_passe_errado: 0

@@ -114,10 +114,11 @@ procure pela data ou pelo título.
 | 21/11 | `b14_passe_ancora`: o passe da b13 com a âncora | Pedido do Fred. A receita da b13 com KL 0,02: um controle novo, o passe e o passe com os pares colados, do r4, 100M. Sem KL, o passe triplicou os passes curtos, mas o time perdeu do r4. Com a âncora, o passe não custa nada no portão. O `passe_kl` vence o r4 por +0,20 [+0,03, +0,37], igual ao controle, e faz 1,84 passes curtos certos por partida contra o r4, contra 1,22 do controle, sem amontoar o time. O `passe_espaco_kl` passa ainda mais, mas piora contra os 9 GRF MARL e não passa no portão. Nenhum chega perto do b11, que fica no `my_team`. |
 | 21/11 | O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa | 256 partidas cada: +0,45 [+0,27, +0,63] contra o `r5_longo`, que só difere no γ, e +0,41 [+0,23, +0,58] contra o `r6_continua`. O γ = 0,997 conta. O `r7`, na conta do Daniel, roda mais 1,5B a partir do b11 s1 em dois braços, lr 3e-5 fixa e de 1e-4 a 3e-5, jobs 2026 e 2027. |
 | 22/11 | O `r7_lr1e4` passa no portão contra o b11 s1 por pouco; o `r7_lr3e5` empata | +0,21 [+0,03, +0,39] e +0,05 [−0,15, +0,26] no confronto direto. O `my_team` continua o b11 s1 até um confronto com outra seed e a seed 2 de treino, que o Fred roda na b15. |
-| 22/11 | `b15_passe_b11`: o passe a partir do b11 | Pedido do Fred. Os dois braços do `r7_b11` do Daniel, que continuam o b11 s1 por 1,5B com lr 3e-5 fixa e com 1e-4 caindo a 3e-5, com o `r_passe` e o `r_passe_errado` de 0,05 a mais. Cada braço tem o controle do Daniel ao lado, com a mesma seed e a mesma lr. Roda nas duas vagas da conta, jobs 2029 e 2030, desde 1h39 de 22/11, com o fechamento contra o b11 por volta das 3h30 de 23/11. |
+| 22/11 | `b15_passe_b11`: o passe a partir do b11 | Pedido do Fred. Os dois braços do `r7_b11` do Daniel, que continuam o b11 s1 por 1,5B, com o `r_passe` e o `r_passe_errado` a mais. O passe dobra os passes curtos certos contra o b11, de ~1,8 para ~3,7 por partida, sem mudar o saldo nem o enxame. A seed 2, de 24/11, repete o efeito: 4,2 passes curtos contra 1,8. No portão contra o b11, o passe faz +0,20 e +0,16 nas duas seeds com a lr de 1e-4, sem passar, e o controle faz +0,21 e +0,27, passando nas duas. A diferença cabe no ruído. Com a lr de 3e-5, o passe passa, com +0,26, e o controle não. No confronto direto, o passe empata com o `r7_lr1e4`, em −0,11 [−0,32, +0,10]. Três candidatos ao `my_team`, que empatam entre si. No torneio entre eles e o b11, com 2.048 partidas por par, o `r7_lr1e4` vence os outros três com o IC acima de zero, +0,32 contra o b11. |
 | 23/11 | `r8_jogada`: o gol de jogada coletiva por cima do passe da b15 | O time já dribla 7 a 9 vezes por partida, mas só 10 a 12% dos gols contra a IA saem de posse com passe, e o passe da b15 não muda isso. Medidas `dribles` e `gols_com_passe` na avaliação, termos `r_drible` e `r_gol_jogada` no treino, teste 7 contra numpy; dois braços com o `r_gol_jogada` de 0,2 e 0,5 sobre a receita do `b15_passe_lr3e5`. |
 | 24/11 | O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam | 512 partidas com a seed 777: +0,26 [+0,13, +0,39]; a seed 2 de treino do Fred também passa, +0,27. Jobs 2073 (`r8_jogada02`) e 2075 (`r9_gamma999`, o b11 com γ = 0,999); o `r8_jogada05` não rodou. |
 | 25/11 | O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa | `r8_jogada02` +0,25 [+0,02, +0,47] contra o b11 s1 e o melhor contra os 9 GRF MARL, +3,07; empata com o `r7_lr1e4` no torneio do Fred, +0,06 [−0,01, +0,13] em 2.048 partidas. Mais passes curtos, mas a fração de gols com passe fica no ruído. `r9_gamma999` −0,25 [−0,45, −0,05]: o γ bom é 0,997. O `my_team` continua o b11 s1; ymls em `baterias/`. |
+| 25/11 | O `r8_jogada02` vira o `my_team` | Decisão do Fred, depois do torneio de 24–25/11: empata com o `r7_lr1e4`, +0,06 [−0,01, +0,13], vence o b11 por +0,30 [+0,22, +0,37] e é o melhor contra os 9 GRF MARL, +3,07. `arena.check` PASS. Os confrontos do Daniel com a seed 777 repetem o empate, +0,02 [−0,12, +0,16]. Seed única: as seeds 2 e 3 rodam nos jobs 2193 e 2194. |
 <!-- /indice -->
 
 <details>
@@ -4189,6 +4190,140 @@ em `~/fila/b15_passe_b11.yml`. Pelo ritmo do Daniel, ~580M em 9 h com as avalia�
 1h30 de 23/11, e o fechamento umas 2 h depois. Para passar no portão, um braço precisa vencer o b11. O que a b15 responde
 de fato é se o passe aparece sem perder do b11, comparado ao `r7_b11` nos mesmos passos.
 
+**Os treinos, 23/11.** Os dois braços levaram ~22h50 com as avaliações, 1371 e 1363 min, e terminaram às 0h37 e às
+0h29 de 23/11. O Daniel tem o portão dos dois controles contra o b11, nos fechamentos de 22/11 às 15h09 e às 15h44 da
+conta dele.
+
+**O fechamento da fila6 não esperou o job 2029.** O `while squeue -h -j 2029` saiu na primeira volta, às 0h30, com o 2029
+ainda rodando, e o fechamento avaliou só o `b15_passe_lr1e4`. O `b15_passe_lr3e5` terminou 8 min depois, sem portão. O
+`squeue` existe nos PCs, mas dentro do job não devolveu o 2029, e o `2>/dev/null` escondeu o motivo. Fica a regra de
+esperar outro job por um arquivo que ele cria no fim, e não pelo `squeue`. O fechamento do lr3e5 roda no job 2045, no
+b5, desde 1h52 de 23/11, pela `~/fila/fila7.txt`.
+
+**Portão do `b15_passe_lr1e4`, 23/11 às 0h30,** contra o b11 s1, em `runs/fechamento/20261123_0030/LEIA.md`, no lab e no
+Mac, ao lado do controle do Daniel. Saldo por partida, com o IC 95% no confronto direto, de 256 partidas.
+
+| contra | b11 | `r7_lr3e5` | `r7_lr1e4` | `b15_passe_lr1e4` |
+|---|---|---|---|---|
+| confronto direto | — | +0,05 [−0,15, +0,26] | +0,21 [+0,03, +0,39] | +0,20 [−0,01, +0,41] |
+| 9 GRF MARL | +2,57 | +2,85 | +2,82 | +2,76 |
+| Omega | +2,48 | +2,45 | +2,67 | +2,74 |
+| template | +12,90 | +12,79 | +12,99 | +13,08 |
+| reservados | +10,11 | +9,86 | +10,20 | +10,15 |
+| reservados de estilo | +2,64 | +2,74 | +2,89 | +2,88 |
+| ações iguais às do PassingMain_v2 | 40% | 40% | 40% | 41% |
+| portão | | não passa | passa | não passa, por 0,01 no IC |
+
+O comportamento vem da média das 10 avaliações do treino a partir de 1B passos, 64 partidas cada, nos mesmos passos dos
+dois lados. Contra o b11 / contra a IA.
+
+| | `r7_lr3e5` | `b15_passe_lr3e5` | `r7_lr1e4` | `b15_passe_lr1e4` |
+|---|---|---|---|---|
+| saldo | +0,17 / +5,61 | +0,15 / +5,47 | +0,15 / +5,27 | +0,24 / +5,55 |
+| passes curtos certos por partida | 1,63 / 0,97 | 3,48 / 1,33 | 2,06 / 1,02 | 3,92 / 1,52 |
+| bolas longas por partida | 9,2 / 7,7 | 7,6 / 7,3 | 8,7 / 7,0 | 7,2 / 7,2 |
+| enxame | 17% / 20% | 16% / 20% | 17% / 21% | 17% / 21% |
+
+- **O passe dobra os passes curtos sem custo medido.** Contra o b11, os dois braços com o passe fazem 3,5 e 3,9 passes
+  curtos certos por partida, e os controles 1,6 e 2,1. Contra o Omega, 2,7 e 3,2, contra 1,2 dos dois controles. As
+  bolas longas caem de ~9 para ~7,5, e o enxame não muda. O saldo fica igual ao do controle, contra o b11 e contra a IA,
+  em todas as avaliações do treino.
+- **No portão, o `b15_passe_lr1e4` empata com o controle dele.** +0,20 contra +0,21 no confronto com o b11, e o IC dele
+  toca o zero por 0,01. Os dois melhoram contra os 9 GRF MARL e os reservados de estilo pelo mesmo tanto. É o mesmo time
+  em força, com o dobro de passes curtos. São médias de uma seed, e quem confere o estilo são os vídeos.
+
+**Falta.** O portão do `b15_passe_lr3e5`, no job 2045. Depois, a decisão do Fred sobre o `my_team`. O `r7_lr1e4` passou
+no portão por pouco, e o `b15_passe_lr1e4` empata com ele trocando mais passes.
+
+**A seed 2, 23/11 de madrugada.** Pedido do Fred, para usar as duas vagas. Dois braços novos no
+`baterias/b15_passe_b11.yml`, os dois do b11 s1 por 1,5B com a lr de 1e-4 caindo a 3e-5 e seed 2. O
+`b15_passe_lr1e4_s2` tem o passe, e o `b15_controle_lr1e4_s2` é o `r7_lr1e4` do Daniel com seed 2, sem o passe. A
+pergunta é se a seed 1 se repete, com o passe dobrando os passes curtos sem custo e o controle passando no portão contra
+o b11.
+
+- **Job 2046, no c2, desde 1h56,** pela `~/fila/fila8.txt`. Treina o `b15_passe_lr1e4_s2` e, no fim, cria a marca
+  `~/fila/b15_s2_passe.feito`.
+- **Job 2047, no c4, desde 1h59,** pela `~/fila/fila7.txt`. Roda o fechamento do `b15_passe_lr3e5` e o confronto direto
+  entre o `b15_passe_lr1e4` e o `r7_lr1e4`, em 256 partidas. Depois treina o `b15_controle_lr1e4_s2`, espera a marca e
+  roda o fechamento da seed 2. Os fechamentos ficam todos neste job, para nunca rodarem dois ao mesmo tempo.
+- **O primeiro envio da fila7, o job 2045,** ficou 5 min no b5 sem que o log aparecesse na máquina de acesso, e foi
+  cancelado antes de rodar qualquer coisa. O 2047 mostrou que era atraso. O log nasce no PC, e a máquina de acesso só o
+  enxerga 1 ou 2 min depois. Nos PCs, o `~/dados` agora é um disco local, sincronizado por rsync, e o resto da pasta
+  pessoal segue na rede.
+- Pelo ritmo da seed 1, os treinos terminam por volta da 1h de 24/11, e o fechamento umas 2 h depois. As avaliações do
+  treino, a cada ~52M passos, já mostram o efeito do passe nos primeiros 150M.
+
+**Os resultados, 24/11.** Os horários são do Brasil. Os logs do job usam o horário do lab, 3 h à frente.
+- O portão do `b15_passe_lr3e5` rodou em 23/11, das 2h05 às 2h47, e o confronto direto em seguida, em 1 min.
+- O `b15_passe_lr1e4_s2` terminou às 0h48 de 24/11, em 22,8 h.
+- O `b15_controle_lr1e4_s2` terminou às 0h56 de 24/11, em 22,1 h.
+- O portão da seed 2 rodou das 0h56 às 1h57.
+
+Os portões estão em `runs/fechamento/20261123_0205` e `20261124_0056`, e as cópias dos runs, sem os checkpoints, em
+`runs/b15_passe_b11/`. Abaixo, todos os braços que continuam o b11 s1 por 1,5B.
+
+| run | lr | passe | seed | × b11, confronto | × 9 GRF MARL | × Omega | portão |
+|---|---|---|---|---|---|---|---|
+| b11 s1, o campeão | | | | — | +2,57 | +2,48 | |
+| `r7_lr3e5`, do Daniel | 3e-5 | não | 1 | +0,05 [−0,15, +0,26] | +2,85 | +2,45 | não passa |
+| `b15_passe_lr3e5` | 3e-5 | sim | 1 | +0,26 [+0,05, +0,47] | +2,82 | +2,51 | passa |
+| `r7_lr1e4`, do Daniel | 1e-4 | não | 1 | +0,21 [+0,03, +0,39] | +2,82 | +2,67 | passa |
+| `b15_controle_lr1e4_s2` | 1e-4 | não | 2 | +0,27 [+0,07, +0,46] | +2,74 | +2,85 | passa |
+| `b15_passe_lr1e4` | 1e-4 | sim | 1 | +0,20 [−0,01, +0,41] | +2,76 | +2,74 | não passa, por 0,01 |
+| `b15_passe_lr1e4_s2` | 1e-4 | sim | 2 | +0,16 [−0,05, +0,37] | +2,86 | +2,72 | não passa |
+
+O comportamento da seed 2 é a média das 10 avaliações do treino a partir de 1B passos, contra o b11 / contra a IA.
+
+| | `b15_controle_lr1e4_s2` | `b15_passe_lr1e4_s2` |
+|---|---|---|
+| saldo | +0,23 / +5,47 | +0,12 / +5,43 |
+| passes curtos certos por partida | 1,83 / 0,96 | 4,18 / 1,48 |
+| bolas longas por partida | 8,9 / 7,5 | 7,0 / 7,0 |
+| enxame | 17% / 21% | 16% / 21% |
+
+- **O passe se repete na seed 2.** Contra o b11, o braço com o passe faz 4,2 passes curtos certos por partida, contra 1,8
+  do controle. Contra o Omega, faz 3,6, contra 1,1. As bolas longas caem de 8,9 para 7,0, e o enxame não muda.
+- **O custo do passe no confronto com o b11 fica dentro do ruído.** Nas duas seeds com a lr de 1e-4, o passe fez +0,20 e
+  +0,16, e o controle +0,21 e +0,27. A diferença média é de 0,06 gol por partida, e cada IC tem ±0,2. Contra os 9 GRF
+  MARL e o Omega, os dois empatam.
+- **A receita do `r7_lr1e4` passa nas duas seeds, por +0,21 e +0,27.** Continuar o b11 por 1,5B rende de +0,2 a +0,3
+  sobre ele, com ou sem o passe. Com a lr de 3e-5 fixa, deu o contrário: o passe passou e o controle não. Como cada
+  braço tem uma seed só, essa diferença também cabe no ruído.
+- **No confronto direto em 256 partidas, o `b15_passe_lr1e4` e o `r7_lr1e4` empatam.** O saldo foi de
+  −0,11 [−0,32, +0,10], com 88 vitórias, 60 empates e 108 derrotas.
+- **Contra os 9 GRF MARL, cinco dos seis braços ganham do b11 com significância,** de +0,20 a +0,29. Só o
+  `b15_controle_lr1e4_s2` fica no limite, com +0,17 [−0,01, +0,35]. O ganho vem de continuar o treino, e não do passe.
+
+**Falta.** A decisão do Fred sobre o `my_team`. Três passam no portão contra o b11 e empatam dentro do ruído:
+- o `r7_lr1e4`, do Daniel;
+- o `b15_controle_lr1e4_s2`, o maior saldo contra o b11 e contra o Omega;
+- o `b15_passe_lr3e5`, com os passes curtos.
+
+**O torneio entre os três e o b11, 24/11.** Pedido do Fred, para desempatar. Roda no job 2114, no d2, desde as 15h24,
+pela `~/fila/fila9.txt`, e grava em `runs/torneio_cuju/2411_final`. As partidas do cuju são determinísticas por seed: o
+b11 repetiu os saldos nas 136 tarefas que os três portões tinham em comum, inclusive no portão da conta do Daniel. Por
+isso as tarefas dos portões, nas seeds 4242 a 4245, entraram copiadas, e o torneio só joga o que falta. Com 4 seeds, o
+confronto direto tem 256 partidas e IC de ±0,2, largo demais para candidatos que diferem por 0,1. O torneio leva o
+confronto direto e o Omega a 32 seeds, com 2.048 partidas por par e 1.024 contra o Omega. Para isso, o
+`torneio_cuju.py` ganhou a opção `--so-contra`, que gera só as tarefas contra os adversários pedidos. Os outros
+adversários ficam com as 4 seeds dos portões. São 292 tarefas, que levaram 78 min em 6 processos, das 15h35 às 16h54.
+A cópia está em `runs/torneio_cuju/2411_final`.
+
+| linha × coluna | × b11 | × `r7_lr1e4` | × `b15_controle_lr1e4_s2` | × `b15_passe_lr3e5` | × Omega |
+|---|---|---|---|---|---|
+| b11 | — | −0,32 | −0,24 | −0,22 | +2,25 |
+| `r7_lr1e4` | +0,32 [+0,26, +0,39] | — | +0,11 [+0,04, +0,18] | +0,18 [+0,11, +0,25] | +2,75 |
+| `b15_controle_lr1e4_s2` | +0,24 [+0,17, +0,31] | −0,11 | — | +0,11 [+0,04, +0,18] | +2,66 |
+| `b15_passe_lr3e5` | +0,22 [+0,15, +0,29] | −0,18 | −0,11 | — | +2,71 |
+
+- **O `r7_lr1e4` vence os outros três, com o IC acima de zero em cada par.** A ordem é transitiva: `r7_lr1e4`, depois o
+  `b15_controle_lr1e4_s2`, depois o `b15_passe_lr3e5` e por último o b11. Contra o Omega, os três ficam entre +2,66 e
+  +2,75, todos acima do b11, que faz +2,25 em 1.024 partidas.
+- **A confirmação que o Daniel pediu para o `r7_lr1e4` também saiu.** O confronto dele com a seed 777, em 512 partidas,
+  deu +0,26 [+0,13, +0,39] contra o b11. A seed 2 da mesma receita, o `b15_controle_lr1e4_s2`, é a segunda do torneio.
+- **O `b15_passe_lr3e5` é o último dos três.** Ele também difere na lr, então o torneio não separa o custo do passe do
+  custo da lr.
+
 ## 2026-11-23 — `r8_jogada`: o gol de jogada coletiva por cima do passe da b15
 
 **Por quê.** Pedido do Daniel: mais drible, mais passe e mais jogada coordenada, sem perder o placar. O passe já está na
@@ -4379,3 +4514,44 @@ python experimentos/scripts/fechamento.py
 O `--somente r8_jogada02` lança também as seeds 2 a 5, porque o lançador aceita o nome seguido de `_s<n>`. Cada run de
 1,5B leva ~20 h de treino e ~2,6 a 2,8 h de avaliação numa 4090; um job do lab comporta um run e o fechamento. A medida de jogo
 roda na CPU, em ~5 min para 4 times, com `treino.avaliacao.avaliar(modelo, 64, 4, adversario=..., parado_max=30)`.
+
+## 2026-11-25 — O `r8_jogada02` vira o `my_team`
+
+**A decisão.** Do Fred, em 25/11, depois do torneio de 24–25/11 (entradas da b15 e do r8). O `r8_jogada02` empata com
+o `r7_lr1e4` no confronto direto, +0,06 [−0,01, +0,13] em 2.048 partidas, vence o b11 por +0,30 [+0,22, +0,37] e os
+outros dois candidatos com o IC acima de zero, e faz +3,07 contra os 9 GRF MARL, 0,25 a mais que o `r7_lr1e4`.
+Contra o Omega, o template e os reservados, os dois empatam. Ficou o r8 porque o torneio da turma é contra outros
+times, e o GRF MARL é a melhor amostra deles que temos. O passe curto também entra junto. Os confrontos do Daniel com
+a seed 777, na entrada anterior, repetem o empate com o `r7_lr1e4`, +0,02 [−0,12, +0,16]. A entrada anterior,
+escrita antes da decisão, dizia que a troca esperaria as seeds 2 e 3; o Fred trocou antes, e a ressalva continua a
+seed única. As seeds 2 e 3 rodam desde 25/11, e o portão delas é contra o b11, como o da seed 1.
+
+**A troca.**
+- O `final.pt` do `r8_jogada02` veio da conta do Daniel para `relatorio/dados/r8_jogada/r8_jogada02.pt`, o mesmo arquivo que o Daniel versionou,,
+  com o mesmo md5, `16ee58756f5d3051d51ca5dd94758d80`, e abriu com `weights_only=True`. A config gravada nele confere,
+  com seed 1, o b11 s1 como init, `r_gol_jogada` de 0,2 e 1.499.987.968 passos.
+- Exportado para o `my_team/` pelo `treino.exportar`, com o anticongelamento do template a 30 passos, como o b11. O
+  `agent.py` reproduz 800 de 800 ações do probe.
+- O `arena.check` no Mac dá PASS: 11-0 contra o aleatório, 6-0 contra o builtin, 0,12 ms por `act`.
+- Nas checagens do começo, no fechamento do Daniel, não há alerta. O maior trecho parado é 11,5 s, contra 8,5 s do
+  b11, e contra a IA 1,0 faz +0,97, contra +1,06 do b11.
+- O r8 entrou no torneio pelo job 2191, das 12h16 às 13h01 de 25/11, com as tarefas do portão copiadas. O b11
+  repetiu os saldos nas 488 tarefas em comum com os portões, inclusive nas da conta do Daniel, que já roda o código do
+  r8: as medidas novas da avaliação não mudam os jogos.
+- O portão está em `relatorio/dados/r8_jogada/fechamento_2511.md` e o torneio em
+  `relatorio/dados/torneio_cuju/resumo_2411.md`, versionados pelo Daniel.
+
+**As seeds 2 a 5.** Pedido do Fred, para ver se o ganho do r8 se repete. O `baterias/r8_jogada.yml` traz a
+receita do Daniel, idêntica ao `r8_jogada02` dele, conferida campo a campo, e os braços `r8_jogada02_s2` a `_s5`, que
+só mudam a seed. As seeds 2 e 3 rodam na conta do Fred desde as 13h07, nos jobs 2193, no b5, pela `~/fila/fila11.txt`,
+e 2194, no d2, pela `~/fila/fila12.txt`. O 2193 treina a seed 2 e cria a marca `~/fila/r8_s2.feito`. O 2194 treina a
+seed 3, espera a marca, roda o fechamento das duas e as põe no torneio, com as tarefas do portão copiadas pelo
+`~/fila/prepara_torneio_r8.py` e 32 seeds no confronto direto e contra o Omega. Pelo ritmo do r8, os treinos terminam
+por volta das 12h de 26/11, o fechamento às 13h e o torneio às 15h. As seeds 4 e 5 ficam para as vagas do Daniel, se
+ele puder.
+
+**No lab.** O `my_team` do clone do lab só muda depois do push. Os jobs 2193 e 2194, das seeds 2 e 3, já puxaram o
+código no começo, então o fechamento delas ainda compara com o b11.
+
+**Vídeos.** Uma partida contra o b11, 2-1, e uma contra o Omega, 1-1, em `relatorio/video/7_r8_jogada_25nov/`, fora do
+git, com o índice no `relatorio/video/LEIAME.md`.

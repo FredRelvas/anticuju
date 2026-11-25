@@ -35,10 +35,12 @@ nele. A medida que vale é sempre a arena com o GRF real.
 
 **Estado em 12/11/2026** (o detalhe de cada item está no índice do [`experimentos/DIARIO.md`](experimentos/DIARIO.md)):
 
-- **Submissão:** desde 20/11, o `my_team/` é o **treino longo com γ = 0,997** (`b11_longo_gamma997`: 1,5B passos a
-  partir do r4, com KL 0,02). No torneio no cuju (`relatorio/dados/b11_longo/`), ele vence o r4 por +1,05 [+0,84, +1,25],
-  faz +2,48 contra o Omega, +2,57 contra os 9 do GRF MARL, +12,90 contra o template e +10,11 contra os reservados. De
-  13/11 a 20/11 foi o **principal da liga, rodada 4** (`b8_principal_r4`, KL 0,02), que venceu o anterior por +0,40.
+- **Submissão:** desde 25/11, o `my_team/` é o **`r8_jogada02`**, do Daniel ([`baterias/r8_jogada.yml`](baterias/r8_jogada.yml)):
+  mais 1,5B passos a partir do b11, com a recompensa de passe curto e 0,2 a mais no gol de uma posse com passe. No
+  torneio no cuju de 24–25/11, com 2.048 partidas por par (`relatorio/dados/r8_jogada/`), vence o b11 por +0,30
+  [+0,22, +0,37], empata com o `r7_lr1e4` e faz +3,07 contra os 9 do GRF MARL, o melhor até aqui, e +2,66 contra o
+  Omega. As seeds 2 e 3 rodam no lab desde 25/11. De 20/11 a 25/11 foi o **treino longo com γ = 0,997**
+  (`b11_longo_gamma997`, 1,5B passos a partir do r4), que venceu o r4 por +1,05.
 - **Rodada 3 da liga** ([`baterias/b8d_liga_r3.yml`](baterias/b8d_liga_r3.yml)): sem KL para o PassingMain_v2, as
   ações iguais às dele caem de 42% para 16%, mas o time piora contra tudo (−1,43 contra M2). Não passa no portão.
 - **Exploiters da rodada 2** (conta do Daniel, [`baterias/b8c_exploiters_r2.yml`](baterias/b8c_exploiters_r2.yml)):

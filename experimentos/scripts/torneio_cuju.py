@@ -22,6 +22,12 @@ Omega). `--reservado nome=ckpt` são redes que NUNCA entram no treino (nem no po
 MARL e o Omega e cai contra elas, é vício. Nos jogos contra os reservados mede-se também o estilo: a fração das
 ações do candidato iguais à que o PassingMain_v2, o GKBug_v0 e o Omega jogariam no mesmo estado.
 
+Mais partidas só onde decide (24/11). Com 4 seeds, o confronto direto tem 256 partidas e IC de ±0,2, largo demais para
+separar candidatos que empatam. `--so-contra candidatos,omega` com `--seeds 32` gera só os confrontos entre os
+candidatos e os jogos contra o Omega nas seeds novas; os outros adversários ficam com as seeds que já têm na pasta. As
+partidas do cuju são determinísticas por seed, então as tarefas de um portão anterior podem ser copiadas para a pasta
+nova e não são jogadas de novo.
+
     python experimentos/scripts/torneio_cuju.py --saida runs/torneio_cuju/1111 \\
         --candidato my_team=relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt \\
         --candidato geracao2=relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt --processos 6 --threads 2
@@ -76,17 +82,22 @@ def _tarefa(args):
     return arq
 
 
-def tarefas(cands, reservados, seeds, partidas, threads, pasta):
+def tarefas(cands, reservados, seeds, partidas, threads, pasta, so=None):
+    """`so`: se dado, só as tarefas contra esses adversários; "candidatos" são os confrontos entre eles."""
     nomes = list(cands)
+    quer = lambda adv: so is None or adv in so  # noqa: E731
     out = []
     for i, c in enumerate(nomes):
         for s in seeds:
             for adv in list(EXTERNOS) + ["template"]:
-                out.append(("template" if adv == "template" else "externo", c, cands[c], adv, None, s))
+                if quer(adv):
+                    out.append(("template" if adv == "template" else "externo", c, cands[c], adv, None, s))
             for c2 in nomes[i + 1:]:
-                out.append(("confronto", c, cands[c], c2, cands[c2], s))
+                if quer("candidatos"):
+                    out.append(("confronto", c, cands[c], c2, cands[c2], s))
             for r, ck in reservados.items():
-                out.append(("reservado", c, cands[c], r, ck, s))
+                if quer(r):
+                    out.append(("reservado", c, cands[c], r, ck, s))
     return [(*t, partidas, threads, os.path.join(pasta, f"{t[1]}__{t[3]}__{t[5]}.json")) for t in out]
 
 
@@ -210,9 +221,13 @@ def main():
                         "enxame, que nenhum treino viu (19/11, pedido do Fred)")
     p.add_argument("--seeds", type=int, default=4, help="seeds do cuju por par (4242, 4243, ...)")
     p.add_argument("--partidas", type=int, default=32, help="partidas por seed (o confronto joga o dobro)")
+    p.add_argument("--so-contra", default=None, metavar="ADV,ADV",
+                   help="só as tarefas contra estes adversários (\"candidatos\" = os confrontos entre eles); com mais "
+                        "--seeds, aumenta só esses jogos, e o resumo junta tudo o que está na pasta")
     p.add_argument("--processos", type=int, default=6)
     p.add_argument("--threads", type=int, default=2)
     a = p.parse_args()
+    so = set(a.so_contra.split(",")) if a.so_contra else None
     cands, faltam = {}, []
     for c in a.candidato:
         nome, ckpt = c.split("=", 1)
@@ -229,9 +244,9 @@ def main():
     pasta = os.path.join(a.saida, "tarefas")
     os.makedirs(pasta, exist_ok=True)
     json.dump(dict(candidatos=cands, reservados=reservados, grupos_reservados=grupos_res, faltam=faltam, seeds=a.seeds,
-                   partidas=a.partidas, kw=KW, referencias_estilo=REFERENCIAS),
+                   so_contra=sorted(so) if so else None, partidas=a.partidas, kw=KW, referencias_estilo=REFERENCIAS),
               open(os.path.join(a.saida, "config.json"), "w"), indent=1)
-    todas = tarefas(cands, reservados, [4242 + i for i in range(a.seeds)], a.partidas, a.threads, pasta)
+    todas = tarefas(cands, reservados, [4242 + i for i in range(a.seeds)], a.partidas, a.threads, pasta, so)
     pend = [t for t in todas if not os.path.exists(t[-1])]
     print(f"[torneio] {len(cands)} candidatos, {len(todas)} tarefas, {len(pend)} pendentes, "
           f"{a.processos} processos x {a.threads} threads", flush=True)
