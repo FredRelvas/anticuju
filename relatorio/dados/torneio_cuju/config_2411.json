@@ -1,0 +1,53 @@
+{
+ "candidatos": {
+  "b11": "relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt",
+  "r7_lr1e4": "/home/user_danielborges/anticuju/runs/r7_b11/r7_lr1e4/final.pt",
+  "b15_controle_lr1e4_s2": "runs/b15_passe_b11/b15_controle_lr1e4_s2/final.pt",
+  "b15_passe_lr3e5": "runs/b15_passe_b11/b15_passe_lr3e5/final.pt",
+  "r8_jogada02": "/home/user_danielborges/anticuju/runs/r8_jogada/r8_jogada02/final.pt"
+ },
+ "reservados": {
+  "liga_s1": "relatorio/dados/b3_selfplay/campeao_liga_s1.pt",
+  "1para4_s3": "relatorio/dados/b2b_imitacao/campeao_1para4_s3.pt",
+  "v2_s1": "relatorio/dados/b2_imitacao/campeao_v2_s1.pt",
+  "r3_semKL": "relatorio/dados/b8d_liga_r3/principal_r3.pt",
+  "b10_so_fixos": "relatorio/dados/b10_origem_enxame/b10_so_fixos.pt",
+  "b10_so_selfplay": "relatorio/dados/b10_origem_enxame/b10_so_selfplay.pt"
+ },
+ "grupos_reservados": [
+  [
+   "reservados",
+   [
+    "liga_s1",
+    "1para4_s3",
+    "v2_s1"
+   ]
+  ],
+  [
+   "reservados de estilo",
+   [
+    "r3_semKL",
+    "b10_so_fixos",
+    "b10_so_selfplay"
+   ]
+  ]
+ ],
+ "faltam": [],
+ "seeds": 32,
+ "so_contra": [
+  "candidatos",
+  "omega"
+ ],
+ "partidas": 32,
+ "kw": {
+  "agentes": 4,
+  "deterministico": true,
+  "parado_max": 30,
+  "parado_modo": "template"
+ },
+ "referencias_estilo": {
+  "PassingMain_v2": "teams/grf_PassingMain_v2",
+  "GKBug_v0": "teams/grf_GKBug_v0",
+  "omega": "teams/omega_aluno"
+ }
+}

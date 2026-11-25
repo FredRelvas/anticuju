@@ -1,0 +1,148 @@
+bateria: r8_jogada
+descricao: >
+  O gol de jogada coletiva por cima do passe da b15: a ideia e os dois primeiros braços são do Daniel, 23/11.
+  A receita é a do b15_passe_lr3e5, o b11 s1 como init, KL 0,02 para o PassingMain_v2, γ = 0,997, lr de 3e-5 fixa,
+  r_passe e r_passe_errado de 0,05, o pool com os mais fortes e 1,5B passos, com o r_gol_jogada a mais: o gol vale
+  1 + w quando a posse teve pelo menos um passe completo.
+  O r8_jogada02, seed 1, rodou na conta do Daniel e passou no portão contra o b11 s1 em 25/11. No torneio de 24-25/11,
+  com 2.048 partidas por par, empata com o r7_lr1e4, +0,06 [-0,01, +0,13], vence os outros e é o melhor contra os 9 GRF
+  MARL, +3,07. O r8_jogada05 não rodou até 25/11.
+  As seeds 2 a 5 do r8_jogada02 (25/11, pedido do Fred) dizem se esse ganho se repete. Com a mesma seed, o r8_jogada02
+  só difere do b15_passe_lr3e5 no r_gol_jogada, e venceu ele por +0,27, mais que a distância de ~0,1 entre duas seeds
+  da mesma receita no torneio. O portão é contra o my_team do clone do lab, o b11 s1.
+base: configs/cuju/gpu_base.yml
+runs:
+  - nome: r8_jogada02
+    hipotese: >
+      O b15_passe_lr3e5 do Fred com 0,2 de gol a mais quando a posse do gol teve um passe completo. No b11 e no b15, só
+      12% dos gols contra a IA e ~32% contra o b11 vêm de posse com passe. Sobe essa fração sem perder do b11?
+    requer: &requer_r8
+      - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+      - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+      - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+      - runs/b9_livre_r6_continua/b9_livre_kl002/final.pt
+      - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+      - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+      - relatorio/dados/b8_liga/campeao_principal_r1.pt
+      - relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+      - relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+      - relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+      - runs/b5_grande/b5_grande/final.pt
+      - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+      - runs/b9_livre/b9_livre/final.pt
+      - runs/b9_livre/b9_livre_organizado/final.pt
+      - relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+      - teams/omega_aluno/weights/student.pt
+      - teams/grf_PassingMain_v2/weights/politica.npz
+    set: &receita_r8
+      seed: 1
+      agentes: 4
+      obs_versao: 2
+      init: relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+      passos_totais: 1500000000
+      professor: teams/grf_PassingMain_v2
+      kl_prof: 0.02
+      kl_prof_passos: 1000000000000000
+      medir_prof: True
+      aquecer_critico: 5
+      frac_espelho: 0.5
+      frac_grf: 0.4
+      adversarios_grf:
+        - teams/grf_GKBug_v0
+        - teams/grf_GKBug_v1
+        - teams/grf_GKBug_v2
+        - teams/grf_GKBug_v3
+        - teams/grf_PassingMain_v1
+        - teams/grf_PassingMain_v2
+        - teams/grf_defense_v3
+        - teams/grf_defense_v3
+        - teams/grf_defense_v3
+        - teams/grf_3-1_LongPass
+        - teams/grf_3-1_formation
+        - teams/omega_aluno
+        - teams/omega_aluno
+        - teams/omega_aluno
+      frac_selfplay: 0.45
+      pool_p_ultimo: 0.3
+      pool_fixos:
+        - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+        - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+        - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+        - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+        - runs/b9_livre_r6_continua/b9_livre_kl002/final.pt
+        - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+        - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+        - relatorio/dados/b8_liga/campeao_principal_r1.pt
+        - relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+        - relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+        - relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+        - runs/b5_grande/b5_grande/final.pt
+        - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+        - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+        - runs/b9_livre/b9_livre/final.pt
+        - runs/b9_livre/b9_livre_organizado/final.pt
+      pool_p_fixos: 0.6
+      pool_fixos_det: True
+      frac_template: 0.1
+      dificuldade_ia:
+        - 0.05
+      avaliar_cada: 200
+      ckpt_cada: 200
+      avaliar_grf:
+        - teams/grf_GKBug_v0
+        - teams/grf_PassingMain_v2
+        - teams/grf_defense_v3
+        - teams/omega_aluno
+      avaliar_contra:
+        - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+        - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+        - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+        - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+        - relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+        - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+      criterio_melhor: grf
+      gamma: 0.997
+      lr: 0.00003
+      lr_final: 0.00003
+      r_passe: 0.05
+      r_passe_errado: 0.05
+      r_gol_jogada: 0.2
+  - nome: r8_jogada05
+    hipotese: >
+      O mesmo com 0,5, a dose maior. Sobe mais a fração de gols de jogada, e a que custo no placar?
+    requer: *requer_r8
+    set:
+      <<: *receita_r8
+      r_gol_jogada: 0.5
+  - nome: r8_jogada02_s2
+    hipotese: >
+      Seed 2 do r8_jogada02. A seed 1 passou no portão contra o b11 e foi a melhor do torneio contra os 9 GRF MARL. O
+      ganho se repete com outra seed?
+    requer: *requer_r8
+    set:
+      <<: *receita_r8
+      seed: 2
+  - nome: r8_jogada02_s3
+    hipotese: >
+      Seed 3 do r8_jogada02. A seed 1 passou no portão contra o b11 e foi a melhor do torneio contra os 9 GRF MARL. O
+      ganho se repete com outra seed?
+    requer: *requer_r8
+    set:
+      <<: *receita_r8
+      seed: 3
+  - nome: r8_jogada02_s4
+    hipotese: >
+      Seed 4 do r8_jogada02. A seed 1 passou no portão contra o b11 e foi a melhor do torneio contra os 9 GRF MARL. O
+      ganho se repete com outra seed?
+    requer: *requer_r8
+    set:
+      <<: *receita_r8
+      seed: 4
+  - nome: r8_jogada02_s5
+    hipotese: >
+      Seed 5 do r8_jogada02. A seed 1 passou no portão contra o b11 e foi a melhor do torneio contra os 9 GRF MARL. O
+      ganho se repete com outra seed?
+    requer: *requer_r8
+    set:
+      <<: *receita_r8
+      seed: 5

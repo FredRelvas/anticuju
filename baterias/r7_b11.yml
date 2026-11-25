@@ -1,0 +1,176 @@
+bateria: r7_b11
+descricao: >
+  Continuar o b11 s1, o my_team desde 20/11, com a receita dele, KL 0,02 para o PassingMain_v2 e γ = 0,997, por mais
+  1,5B passos, em dois braços que só diferem na lr. Ideia do Daniel, 21/11, rodada na conta dele nos jobs 2026 e 2027.
+  O motivo é o r6_continua, que recomeçou a lr em 3e-4 e ficou abaixo do ponto de partida até 1,15B. O pool tem o b11 s1
+  em dobro, a seed 2 do b11, o r5_longo, o r6_continua, o r4 e o resto do pool do b11.
+  Resultado, 22/11: o r7_lr1e4 passa no portão contra o b11 s1 por +0,21 [+0,03, +0,39], e outro confronto com 512
+  partidas e a seed 777 dá +0,26 [+0,13, +0,39]; o r7_lr3e5 empata, +0,05 [-0,15, +0,26].
+  Os arquivos do requer que começam com runs/ não estão no git: ficam no LAB150, na conta do Daniel.
+base: configs/cuju/gpu_base.yml
+runs:
+- nome: r7_lr3e5
+  hipotese: Continua o b11 s1 (o my_team) por mais 1,5B com a lr do fim dele, 3e-5 fixa, para não repetir a queda do r6, que
+    recomeçou em 3e-4. Passa do b11 s1 no portão?
+  requer: &id001
+  - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+  - relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+  - relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+  - relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+  - relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+  - relatorio/dados/b8_liga/campeao_principal_r1.pt
+  - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+  - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+  - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+  - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+  - runs/b5_grande/b5_grande/final.pt
+  - runs/b9_livre/b9_livre/final.pt
+  - runs/b9_livre/b9_livre_organizado/final.pt
+  - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+  - runs/b9_livre_r6_continua/b9_livre_kl002/final.pt
+  - teams/grf_PassingMain_v2/weights/politica.npz
+  - teams/omega_aluno/weights/student.pt
+  set:
+    seed: 1
+    agentes: 4
+    obs_versao: 2
+    init: relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    passos_totais: 1500000000
+    professor: teams/grf_PassingMain_v2
+    kl_prof: 0.02
+    kl_prof_passos: 1000000000000000
+    medir_prof: true
+    aquecer_critico: 5
+    frac_espelho: 0.5
+    frac_grf: 0.4
+    adversarios_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_GKBug_v1
+    - teams/grf_GKBug_v2
+    - teams/grf_GKBug_v3
+    - teams/grf_PassingMain_v1
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_3-1_LongPass
+    - teams/grf_3-1_formation
+    - teams/omega_aluno
+    - teams/omega_aluno
+    - teams/omega_aluno
+    frac_selfplay: 0.45
+    pool_p_ultimo: 0.3
+    pool_fixos:
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - runs/b9_livre_r6_continua/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+    - relatorio/dados/b8_liga/campeao_principal_r1.pt
+    - relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+    - relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+    - relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+    - runs/b5_grande/b5_grande/final.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    - runs/b9_livre/b9_livre/final.pt
+    - runs/b9_livre/b9_livre_organizado/final.pt
+    pool_p_fixos: 0.6
+    pool_fixos_det: true
+    frac_template: 0.1
+    dificuldade_ia:
+    - 0.05
+    avaliar_cada: 200
+    ckpt_cada: 200
+    avaliar_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/omega_aluno
+    avaliar_contra:
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+    - relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    criterio_melhor: grf
+    gamma: 0.997
+    lr: 3.0e-05
+    lr_final: 3.0e-05
+- nome: r7_lr1e4
+  hipotese: 'O mesmo do r7_lr3e5 com a lr de 1e-4 caindo a 3e-5: um terço do reinício do r6. Mais passo que a lr fixa, menos
+    queda que o r6?'
+  requer: *id001
+  set:
+    seed: 1
+    agentes: 4
+    obs_versao: 2
+    init: relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    passos_totais: 1500000000
+    professor: teams/grf_PassingMain_v2
+    kl_prof: 0.02
+    kl_prof_passos: 1000000000000000
+    medir_prof: true
+    aquecer_critico: 5
+    frac_espelho: 0.5
+    frac_grf: 0.4
+    adversarios_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_GKBug_v1
+    - teams/grf_GKBug_v2
+    - teams/grf_GKBug_v3
+    - teams/grf_PassingMain_v1
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_3-1_LongPass
+    - teams/grf_3-1_formation
+    - teams/omega_aluno
+    - teams/omega_aluno
+    - teams/omega_aluno
+    frac_selfplay: 0.45
+    pool_p_ultimo: 0.3
+    pool_fixos:
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - runs/b9_livre_r6_continua/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+    - relatorio/dados/b8_liga/campeao_principal_r1.pt
+    - relatorio/dados/b4c_kl_fixo/campeao_geracao2.pt
+    - relatorio/dados/b4b_fase2/campeao_kl_fixo_s2.pt
+    - relatorio/dados/b4_destilacao/campeao_dest_passe_s1.pt
+    - runs/b5_grande/b5_grande/final.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    - runs/b9_livre/b9_livre/final.pt
+    - runs/b9_livre/b9_livre_organizado/final.pt
+    pool_p_fixos: 0.6
+    pool_fixos_det: true
+    frac_template: 0.1
+    dificuldade_ia:
+    - 0.05
+    avaliar_cada: 200
+    ckpt_cada: 200
+    avaliar_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/omega_aluno
+    avaliar_contra:
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8b_liga_r2/campeao_principal_r2.pt
+    - relatorio/dados/b3_selfplay/campeao_liga_s1.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    criterio_melhor: grf
+    gamma: 0.997
+    lr: 0.0001
+    lr_final: 3.0e-05

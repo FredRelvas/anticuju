@@ -115,10 +115,11 @@ relatório.
 | `perfil_estilo/acerto_prof_rodadas.csv` | as ações iguais às do PassingMain_v2 a cada update das rodadas 1 a 4 da liga (KL 0,1, 0,05, 0, 0,02), tiradas dos `progresso.csv` (figura 3 do relatório) |
 | `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
 
-## `torneio_cuju/` (LAB150, 11–12/11/2026)
+## `torneio_cuju/` (LAB150, 11/11–25/11/2026)
 
 | Arquivo | O que é |
 |---|---|
+| `torneio_cuju/resumo_2411.md`, `tabela_2411.csv`, `config_2411.json` | o torneio de 24–25/11, na conta do Fred: o b11 s1, o `r7_lr1e4`, o `b15_controle_lr1e4_s2`, o `b15_passe_lr3e5` e o `r8_jogada02`, 32 seeds, 2.048 partidas por par entre candidatos. O `r8_jogada02` e o `r7_lr1e4` empatam, +0,06 [−0,01, +0,13] (DIARIO, 25/11) |
 | `torneio_cuju/resumo_1211_r4.md`, `portao_1211_r4.md`, `tabela_1211_r4.csv`, `config_1211_r4.json` | o torneio da rodada 4 (job 320, feito pelo `fechamento.py`): M2 e o principal da rodada 4 (KL 0,02). O principal da rodada 4 PASSA: +0,40 [+0,19, +0,60] contra M2, +1,50 contra o Omega (M2 +0,91), 39% das ações iguais às do PassingMain_v2 (DIARIO, 13/11) |
 | `torneio_cuju/resumo_1211_r3.md`, `portao_1211_r3.md`, `tabela_1211_r3.csv`, `config_1211_r3.json` | o torneio da rodada 3 (job 280): M2, o principal da rodada 3 (sem KL) e M1. O principal da rodada 3 joga só 16% das ações iguais às do PassingMain_v2 (M2: 42%), mas NÃO PASSA: perde de M2 por −1,43 e piora contra o GRF MARL, o Omega e os reservados (DIARIO, 12/11) |
 | `torneio_cuju/resumo_1211.md`, `portao_1211.md`, `tabela_1211.csv`, `config_1211.json` | o torneio da rodada 2 (job 270): M1, o principal da rodada 2, a geração 2 e o `my_team` de 09/11, com os reservados (vício) e as ações iguais às do GRF MARL e do Omega (estilo). O principal da rodada 2 PASSA no portão contra M1 (DIARIO, 12/11) |
@@ -174,3 +175,26 @@ relatório.
 |---|---|
 | `b11_longo/campeao_b11_gamma997_s1.pt` | **o campeão** (desde 20/11, no `my_team/`): o `final.pt` do `b11_longo_gamma997`, 1,5B passos a partir do r4 com KL 0,02 e γ = 0,997, seed 1. PASSA no portão contra o r4 com +1,05 [+0,84, +1,25] (DIARIO, 20/11) |
 | `b11_longo/fechamento_2011.md` | o `LEIA.md` do fechamento de 20/11 no job 1864: o portão dos 11 candidatos contra o r4, com o `r5_longo` e a rodada 5 do Daniel, e as checagens do começo de quem passa |
+
+## `r7_b11/` (LAB150, conta do Daniel, 21–24/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `r7_b11/r7_lr1e4.pt` | candidato a `my_team`: o `final.pt` do `r7_lr1e4`, o b11 s1 com mais 1,5B passos, lr de 1e-4 a 3e-5. PASSA no portão contra o b11 s1 com +0,21 [+0,03, +0,39] (DIARIO, 22/11) e confirma com +0,26 [+0,13, +0,39] em 512 partidas (DIARIO, 24/11). Empata com o `r8_jogada02` no torneio de 24–25/11 |
+| `r7_b11/fechamento_2211.md` | o `LEIA.md` do fechamento de 22/11 no job 2027: o portão do `r7_lr1e4` contra o b11 s1 e as checagens do começo |
+| `r7_b11/confronto_r7_lr1e4_x_b11s1_seed777.json` | a confirmação: 512 partidas contra o b11 s1 com a seed 777, 225V 144E 143D |
+
+## `r8_jogada/` (LAB150, conta do Daniel, 23–25/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `r8_jogada/r8_jogada02.pt` | candidato a `my_team`: o `final.pt` do `r8_jogada02`, a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2, seed 1. PASSA no portão contra o b11 s1 com +0,25 [+0,02, +0,47] e é o melhor contra os 9 GRF MARL no torneio de 24–25/11, +3,07 (DIARIO, 25/11) |
+| `r8_jogada/fechamento_2511.md` | o `LEIA.md` do fechamento de 25/11 no job 2073: o portão do `r8_jogada02` e as checagens do começo |
+| `r8_jogada/jogada_medida.json` | saldo, passes curtos, bolas longas, dribles, enxame e fração de gols com passe do b11 s1, do `r7_lr1e4`, do `b15_passe_lr3e5` e do `r8_jogada02`, em 64 partidas contra a IA 0,05 e 64 contra o b11 s1 (DIARIO, 25/11) |
+| `r8_jogada/confronto_*_seed777.json` | o `r8_jogada02` contra o `r7_lr1e4` e contra o b11 s1, 512 partidas cada, seed 777 (DIARIO, 25/11) |
+
+## `r9_gamma999/` (LAB150, conta do Daniel, 24–25/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `r9_gamma999/fechamento_2511.md` | o `LEIA.md` do fechamento de 25/11 no job 2075: o b11 com γ = 0,999 NÃO PASSA contra o b11 s1, −0,25 [−0,45, −0,05] (DIARIO, 25/11) |

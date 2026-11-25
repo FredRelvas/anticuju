@@ -1,0 +1,82 @@
+{
+ "b11_s1|IA": {
+  "saldo": 5.375,
+  "passes_curtos": 1.0,
+  "dribles": 7.53125,
+  "gols_com_passe": 0.11647727272727272,
+  "gols_pro": 5.5,
+  "bolas_longas": 7.140625,
+  "enxame": 0.20419755578041077,
+  "posse_media_s_nossa": 7.202487945556641
+ },
+ "b11_s1|b11": {
+  "saldo": -0.21875,
+  "passes_curtos": 2.0,
+  "dribles": 7.828125,
+  "gols_com_passe": 0.31746031746031744,
+  "gols_pro": 0.984375,
+  "bolas_longas": 8.40625,
+  "enxame": 0.17972655594348907,
+  "posse_media_s_nossa": 3.73408203125
+ },
+ "r7_lr1e4|IA": {
+  "saldo": 4.90625,
+  "passes_curtos": 0.984375,
+  "dribles": 6.796875,
+  "gols_com_passe": 0.10185185185185185,
+  "gols_pro": 5.0625,
+  "bolas_longas": 7.09375,
+  "enxame": 0.19982922077178955,
+  "posse_media_s_nossa": 6.660687255859375
+ },
+ "r7_lr1e4|b11": {
+  "saldo": 0.65625,
+  "passes_curtos": 1.984375,
+  "dribles": 8.84375,
+  "gols_com_passe": 0.3673469387755102,
+  "gols_pro": 1.53125,
+  "bolas_longas": 8.953125,
+  "enxame": 0.18192894756793976,
+  "posse_media_s_nossa": 3.7380733489990234
+ },
+ "b15_passe_lr3e5|IA": {
+  "saldo": 5.75,
+  "passes_curtos": 1.265625,
+  "dribles": 6.953125,
+  "gols_com_passe": 0.125,
+  "gols_pro": 5.875,
+  "bolas_longas": 7.640625,
+  "enxame": 0.1965438574552536,
+  "posse_media_s_nossa": 7.107984161376953
+ },
+ "b15_passe_lr3e5|b11": {
+  "saldo": 0.046875,
+  "passes_curtos": 3.390625,
+  "dribles": 7.796875,
+  "gols_com_passe": 0.3142857142857143,
+  "gols_pro": 1.09375,
+  "bolas_longas": 7.125,
+  "enxame": 0.14517036080360413,
+  "posse_media_s_nossa": 3.8425128936767576
+ },
+ "r8_jogada02|IA": {
+  "saldo": 5.4375,
+  "passes_curtos": 1.625,
+  "dribles": 6.5625,
+  "gols_com_passe": 0.15211267605633802,
+  "gols_pro": 5.546875,
+  "bolas_longas": 7.34375,
+  "enxame": 0.2111535668373108,
+  "posse_media_s_nossa": 7.366221618652344
+ },
+ "r8_jogada02|b11": {
+  "saldo": 0.3125,
+  "passes_curtos": 3.953125,
+  "dribles": 8.625,
+  "gols_com_passe": 0.32941176470588235,
+  "gols_pro": 1.328125,
+  "bolas_longas": 7.84375,
+  "enxame": 0.1572236269712448,
+  "posse_media_s_nossa": 3.7906116485595702
+ }
+}

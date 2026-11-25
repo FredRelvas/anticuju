@@ -115,6 +115,8 @@ procure pela data ou pelo título.
 | 21/11 | O b11 s1 vence o `r5_longo` e o `r6_continua` no confronto direto; o `r7` continua o b11 com lr baixa | 256 partidas cada: +0,45 [+0,27, +0,63] contra o `r5_longo`, que só difere no γ, e +0,41 [+0,23, +0,58] contra o `r6_continua`. O γ = 0,997 conta. O `r7`, na conta do Daniel, roda mais 1,5B a partir do b11 s1 em dois braços, lr 3e-5 fixa e de 1e-4 a 3e-5, jobs 2026 e 2027. |
 | 22/11 | O `r7_lr1e4` passa no portão contra o b11 s1 por pouco; o `r7_lr3e5` empata | +0,21 [+0,03, +0,39] e +0,05 [−0,15, +0,26] no confronto direto. O `my_team` continua o b11 s1 até um confronto com outra seed e a seed 2 de treino, que o Fred roda na b15. |
 | 23/11 | `r8_jogada`: o gol de jogada coletiva por cima do passe da b15 | O time já dribla 7 a 9 vezes por partida, mas só 10 a 12% dos gols contra a IA saem de posse com passe, e o passe da b15 não muda isso. Medidas `dribles` e `gols_com_passe` na avaliação, termos `r_drible` e `r_gol_jogada` no treino, teste 7 contra numpy; dois braços com o `r_gol_jogada` de 0,2 e 0,5 sobre a receita do `b15_passe_lr3e5`. |
+| 24/11 | O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam | 512 partidas com a seed 777: +0,26 [+0,13, +0,39]; a seed 2 de treino do Fred também passa, +0,27. Jobs 2073 (`r8_jogada02`) e 2075 (`r9_gamma999`, o b11 com γ = 0,999); o `r8_jogada05` não rodou. |
+| 25/11 | O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa | `r8_jogada02` +0,25 [+0,02, +0,47] contra o b11 s1 e o melhor contra os 9 GRF MARL, +3,07; empata com o `r7_lr1e4` no torneio do Fred, +0,06 [−0,01, +0,13] em 2.048 partidas. Mais passes curtos, mas a fração de gols com passe fica no ruído. `r9_gamma999` −0,25 [−0,45, −0,05]: o γ bom é 0,997. O `my_team` continua o b11 s1; ymls em `baterias/`. |
 <!-- /indice -->
 
 <details>
@@ -4171,3 +4173,132 @@ o `r_gol_jogada` muda. O yml fica fora do git, em `~/fila/r8_jogada.yml` no lab.
 **O que decide.** O braço precisa passar no portão contra o b11 s1 e subir a fração de gols com passe acima dos 12% contra
 a IA e dos ~32% contra o b11 s1, que é o que o `b15_passe_lr3e5` não fez. Se subir a fração e perder do b11, o gol de
 jogada custa placar com essa receita.
+
+## 2026-11-24 — O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam
+
+**A confirmação do `r7_lr1e4`.** A 1ª linha da fila do job 2073, na conta do Daniel, repetiu o confronto do `r7_lr1e4`
+contra o b11 s1 com 512 partidas e a seed 777, no lugar das 256 partidas e da seed 4321 do fechamento de 22/11. O
+resultado está em `relatorio/dados/r7_b11/confronto_r7_lr1e4_x_b11s1_seed777.json`.
+
+| `r7_lr1e4` contra o b11 s1 | partidas | saldo por partida, IC 95% | V | E | D |
+|---|---|---|---|---|---|
+| fechamento de 22/11, seed 4321 | 256 | +0,21 [+0,03, +0,39] | | | |
+| confirmação, seed 777 | 512 | +0,26 [+0,13, +0,39] | 225 | 144 | 143 |
+
+A seed 2 de treino da mesma receita, que o Fred rodou como `b15_controle_lr1e4_s2`, também passa contra o b11 s1, por
++0,27 [+0,07, +0,46], no fechamento dele de 24/11. Com as duas, a receita do `r7_lr1e4` vence o b11 s1 em duas seeds de
+treino.
+
+**Os dois treinos.** Os jobs 2073, PC b5, e 2075, PC c2, subiram na manhã de 24/11, a ~21,3 mil passos/s. O 2074, com o
+`r8_jogada05`, foi cancelado ainda nos testes da placa para dar a vaga ao `r9_gamma999`, porque o lab permite 2 jobs por
+conta. O `r8_jogada05` não rodou.
+
+| job | PC | run | o que muda | W&B |
+|---|---|---|---|---|
+| 2073 | b5 | `r8_jogada02` | a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2 (entrada de 23/11) | `emkq9ktd` |
+| 2075 | c2 | `r9_gamma999` | o `b11_longo_gamma997` seed 1 com γ = 0,999 | `dz7y21rs` |
+
+**Por que o `r9_gamma999`.** As continuações do b11 renderam de +0,05 a +0,26 contra ele. A única mudança que já deu um
+salto medido foi o γ: o b11, com 0,997, vence o `r5_longo`, com 0,993, por +0,45 [+0,27, +0,63], e os dois só diferem
+nisso (entrada de 21/11). O γ = 0,999 nunca tinha rodado. O `r9_gamma999` é o yml do `b11_longo_gamma997`, run da seed
+1, com `gamma: 0.999` e nada mais diferente: parte do r4, KL 0,02, 1,5B passos, o mesmo pool e o mesmo lote. O b11 s1
+entra no `avaliar_contra` só para a curva. Se vencer o b11 s1 no portão com margem clara, vira candidato a `my_team`; se
+empatar ou perder, 0,997 é o ponto bom de γ com essa receita.
+
+## 2026-11-25 — O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa
+
+**O que rodou.** Os jobs 2073 e 2075, da entrada de 24/11, terminaram na manhã de 25/11, com o fechamento. Os ymls estão
+agora no git, em `baterias/r7_b11.yml`, `baterias/r8_jogada.yml` e `baterias/r9_gamma999.yml`. Os fechamentos e os
+`final.pt` dos dois melhores estão em `relatorio/dados/r7_b11/`, `r8_jogada/` e `r9_gamma999/`.
+
+| run | treino | avaliação | passos/s | W&B | fechamento |
+|---|---|---|---|---|---|
+| `r8_jogada02` | 1.179 min | 167 min | 21.208 | `emkq9ktd` | `relatorio/dados/r8_jogada/fechamento_2511.md` |
+| `r9_gamma999` | 1.189 min | 154 min | 21.035 | `dz7y21rs` | `relatorio/dados/r9_gamma999/fechamento_2511.md` |
+
+**O portão contra o b11 s1.** Saldo por partida; a diferença é o candidato menos o b11 s1, com IC 95%. O confronto direto
+tem 256 partidas.
+
+| contra | b11 s1 | `r8_jogada02` | diferença | `r9_gamma999` | diferença |
+|---|---|---|---|---|---|
+| confronto direto | — | +0,25 [+0,02, +0,47] | | −0,25 [−0,45, −0,05] | |
+| 9 GRF MARL | +2,57 | +3,07 | +0,51 [+0,33, +0,69] | +2,47 | −0,10 [−0,27, +0,08] |
+| Omega | +2,48 | +2,90 | +0,42 [−0,08, +0,92] | +2,08 | −0,40 [−0,87, +0,08] |
+| template | +12,90 | +13,42 | +0,52 [−0,41, +1,45] | +12,23 | −0,67 [−1,55, +0,21] |
+| reservados | +10,11 | +10,38 | +0,28 [−0,17, +0,73] | +9,72 | −0,39 [−0,84, +0,07] |
+| reservados de estilo | +2,64 | +3,04 | +0,40 [+0,19, +0,61] | +2,52 | −0,12 [−0,33, +0,09] |
+| ações iguais às do PassingMain_v2 | 40% | 40% | | 40% | |
+
+- O `r8_jogada02` passa e foi exportado em `teams/r8_jogada02`, com o `agent.py` reproduzindo 800 de 800 ações. Nas
+  checagens do começo, não tem alerta: o maior trecho parado é 11,5 s, contra 8,5 s do b11 s1, e contra a IA 1,0 faz
+  +0,97, contra +1,06 do b11 s1.
+- **O γ = 0,999 não passa.** O `r9_gamma999` só difere do b11 s1 no γ e perde dele por −0,25. Na curva do
+  treino, com 64 partidas por ponto, ele sai de −1,22 contra o b11 s1 em 52M passos e chega a −0,30 em 1,5B, sem
+  alcançá-lo. Com essa receita e 1 seed de cada, o γ medido melhor é 0,997: 0,993 perde por −0,45 e 0,999 por −0,25.
+
+**O torneio do Fred, 24–25/11.** O Fred pôs os quatro candidatos que passaram contra o b11 s1 num torneio no cuju, na
+conta dele: 32 seeds, 2.048 partidas por par no confronto direto entre candidatos. As tabelas estão em
+`relatorio/dados/torneio_cuju/resumo_2411.md` e `tabela_2411.csv`.
+
+| candidato | × b11 s1 | × `r7_lr1e4` | × `r8_jogada02` | média × 9 GRF MARL | × Omega |
+|---|---|---|---|---|---|
+| `r8_jogada02` | +0,30 [+0,22, +0,37] | +0,06 [−0,01, +0,13] | — | +3,07 [+2,94, +3,20] | +2,66 [+2,54, +2,79] |
+| `r7_lr1e4` | +0,32 [+0,26, +0,39] | — | −0,06 [−0,13, +0,01] | +2,82 [+2,69, +2,94] | +2,75 [+2,63, +2,87] |
+| `b15_controle_lr1e4_s2` | +0,24 [+0,17, +0,31] | −0,11 [−0,18, −0,04] | −0,11 [−0,19, −0,04] | +2,74 [+2,60, +2,87] | +2,66 [+2,54, +2,77] |
+| `b15_passe_lr3e5` | +0,22 [+0,15, +0,29] | −0,18 [−0,25, −0,11] | −0,27 [−0,34, −0,20] | +2,82 [+2,70, +2,95] | +2,71 [+2,59, +2,84] |
+
+- O `r8_jogada02` e o `r7_lr1e4` empatam: 762V 556E 730D em 2.048 partidas, IC cruzando o zero. Os dois vencem os dois
+  times da b15.
+- O `r8_jogada02` só difere do `b15_passe_lr3e5` no `r_gol_jogada` e vence ele por +0,27 [+0,20, +0,34]. Duas seeds da
+  mesma receita, o `r7_lr1e4` e o `b15_controle_lr1e4_s2`, ficam a −0,11 uma da outra. Então o efeito do
+  `r_gol_jogada` sobre o placar é maior que a distância entre duas seeds, mas é 1 seed de cada lado.
+
+**Os confrontos com a seed 777.** Job 2207, na conta do Daniel, 12 min com os testes da placa: 512 partidas cada, com os
+lados trocados, a mesma seed da confirmação do `r7_lr1e4` em 24/11. Os resultados estão em
+`relatorio/dados/r8_jogada/confronto_*_seed777.json`.
+
+| `r8_jogada02` contra | saldo por partida, IC 95% | V | E | D |
+|---|---|---|---|---|
+| `r7_lr1e4` | +0,02 [−0,12, +0,16] | 190 | 133 | 189 |
+| b11 s1 | +0,45 [+0,31, +0,60] | 240 | 137 | 135 |
+
+O empate com o `r7_lr1e4` se repete. Contra o b11 s1, com as mesmas partidas, o `r8_jogada02` faz +0,45 e o `r7_lr1e4`
+fez +0,26 [+0,13, +0,39]; os intervalos se cruzam.
+
+**O jogo, medido.** O mesmo protocolo de 23/11: 64 partidas contra a IA 0,05 e 64 contra o b11 s1, determinísticos e com
+o anticongelamento do `agent.py`. O b11 s1, o `r7_lr1e4` e o `b15_passe_lr3e5` repetiram os números de 23/11 exatamente,
+então a medida é reproduzível. Os números completos estão em `relatorio/dados/r8_jogada/jogada_medida.json`.
+
+| contra a IA / contra o b11 s1 | b11 s1 | `r7_lr1e4` | `b15_passe_lr3e5` | `r8_jogada02` |
+|---|---|---|---|---|
+| saldo por partida | +5,38 / −0,22 | +4,91 / +0,66 | +5,75 / +0,05 | +5,44 / +0,31 |
+| passes curtos por partida | 1,00 / 2,00 | 0,98 / 1,98 | 1,27 / 3,39 | 1,62 / 3,95 |
+| bolas longas por partida | 7,1 / 8,4 | 7,1 / 9,0 | 7,6 / 7,1 | 7,3 / 7,8 |
+| dribles por partida | 7,5 / 7,8 | 6,8 / 8,8 | 7,0 / 7,8 | 6,6 / 8,6 |
+| gols com passe na posse | 12% / 32% | 10% / 37% | 12% / 31% | 15% / 33% |
+
+- **O passe aumenta; o gol de jogada, não com certeza.** O `r8_jogada02` faz mais passes curtos que o `b15_passe_lr3e5`,
+  1,62 contra 1,27 contra a IA e 3,95 contra 3,39 contra o b11 s1. A fração de gols com passe contra a IA sobe de 12% para
+  15%, mas com ~355 gols por time o erro-padrão de cada fração é ~1,8 ponto, e a diferença fica em ~1,1 erro-padrão.
+  Contra o b11 s1 são ~85 gols por time, ±5 pontos, e 33% contra 31% não se separam.
+- **O critério de 23/11 fica pela metade.** O braço precisava passar no portão e subir a fração acima dos 12% contra a IA
+  e dos ~32% contra o b11 s1. Passou no portão; a fração está acima, mas dentro do ruído. O `r_gol_jogada` mudou mais o
+  placar do que o estilo que a medida enxerga.
+
+**Decisão.** O `my_team` continua o b11 s1. Os candidatos são o `r7_lr1e4`, confirmado em duas seeds de treino, e o
+`r8_jogada02`, com 1 seed e o melhor contra os 9 GRF MARL. O Fred roda as seeds 2 e 3 do `r8_jogada02` na conta dele,
+jobs 2193 e 2194, com os braços `r8_jogada02_s2` a `_s5` já no yml. A troca espera essas seeds e o `arena.check` no Mac.
+
+**Para reproduzir.** No LAB150, da raiz do clone, com os arquivos do `requer` que começam com `runs/` copiados da conta do
+Daniel:
+
+```bash
+python -m baterias.lancar baterias/r7_b11.yml --somente r7_lr1e4 --gpus 0 --por-gpu 1
+python -m baterias.lancar baterias/r8_jogada.yml --somente r8_jogada02_s2 --gpus 0 --por-gpu 1
+python -m baterias.lancar baterias/r9_gamma999.yml --somente r9_gamma999 --gpus 0 --por-gpu 1
+python experimentos/scripts/fechamento.py
+```
+
+O `--somente r8_jogada02` lança também as seeds 2 a 5, porque o lançador aceita o nome seguido de `_s<n>`. Cada run de
+1,5B leva ~20 h de treino e ~2,6 a 2,8 h de avaliação numa 4090; um job do lab comporta um run e o fechamento. A medida de jogo
+roda na CPU, em ~5 min para 4 times, com `treino.avaliacao.avaliar(modelo, 64, 4, adversario=..., parado_max=30)`.
