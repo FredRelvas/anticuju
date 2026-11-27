@@ -1,0 +1,164 @@
+bateria: r10_geracao
+descricao: Conta do Daniel, 25/11. Uma geração a mais a partir do r8_jogada02 e da sopa dos 4 que vencem o b11 s1, com a receita
+  do r8_jogada02 (KL 0,02, γ 0,997, r_passe, r_passe_errado e r_gol_jogada), lr de 1e-4 a 3e-5, a do r7_lr1e4, e o pool trocado
+  pelos mais fortes. 1,5B passos, seed 1. O portão do fechamento é contra o my_team do clone do lab, o b11 s1; os confrontos
+  contra o r8 e o r7 vêm na fila. A sopa do r7_lr1e4 com o r8_jogada02, a média dos pesos, perdeu do r8 por -0,12 [-0,31,
+  +0,07] em 256 partidas no notebook; a sopa dos 4 que vencem o b11 empatou com ele, e o 2º braço parte dela.
+base: configs/cuju/gpu_base.yml
+runs:
+- nome: r10_de_r8
+  hipotese: 'Mais uma geração a partir do r8_jogada02, o melhor contra os 9 GRF MARL, com a mesma recompensa, a lr de 1e-4
+    decaindo até 3e-5, como no r7_lr1e4, e um pool trocado pelos mais fortes: o r8 e o r7_lr1e4 em dobro, os dois da b15,
+    o b11 s1 e s2, e 4 antigos de estilos diferentes. Vence o r8_jogada02 no confronto direto?'
+  requer:
+  - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+  - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+  - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+  - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+  - runs/b15_passe_b11/b15_controle_lr1e4_s2/final.pt
+  - runs/b15_passe_b11/b15_passe_lr3e5/final.pt
+  - runs/b9_livre/b9_livre_organizado/final.pt
+  - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+  - runs/r7_b11/r7_lr1e4/final.pt
+  - runs/r8_jogada/r8_jogada02/final.pt
+  - teams/grf_PassingMain_v2/weights/politica.npz
+  - teams/omega_aluno/weights/student.pt
+  set:
+    seed: 1
+    agentes: 4
+    obs_versao: 2
+    init: runs/r8_jogada/r8_jogada02/final.pt
+    passos_totais: 1500000000
+    professor: teams/grf_PassingMain_v2
+    kl_prof: 0.02
+    kl_prof_passos: 1000000000000000
+    medir_prof: true
+    aquecer_critico: 5
+    frac_espelho: 0.5
+    frac_grf: 0.4
+    adversarios_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_GKBug_v1
+    - teams/grf_GKBug_v2
+    - teams/grf_GKBug_v3
+    - teams/grf_PassingMain_v1
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_3-1_LongPass
+    - teams/grf_3-1_formation
+    - teams/omega_aluno
+    - teams/omega_aluno
+    - teams/omega_aluno
+    frac_selfplay: 0.45
+    pool_p_ultimo: 0.3
+    pool_fixos: &id001
+    - runs/r8_jogada/r8_jogada02/final.pt
+    - runs/r8_jogada/r8_jogada02/final.pt
+    - runs/r7_b11/r7_lr1e4/final.pt
+    - runs/r7_b11/r7_lr1e4/final.pt
+    - runs/b15_passe_b11/b15_controle_lr1e4_s2/final.pt
+    - runs/b15_passe_b11/b15_passe_lr3e5/final.pt
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    - runs/b9_livre/b9_livre_organizado/final.pt
+    pool_p_fixos: 0.6
+    pool_fixos_det: true
+    frac_template: 0.1
+    dificuldade_ia:
+    - 0.05
+    avaliar_cada: 200
+    ckpt_cada: 200
+    avaliar_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/omega_aluno
+    avaliar_contra: &id002
+    - runs/r8_jogada/r8_jogada02/final.pt
+    - runs/r7_b11/r7_lr1e4/final.pt
+    - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+    - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+    - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+    - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+    criterio_melhor: grf
+    gamma: 0.997
+    lr: 0.0001
+    lr_final: 3.0e-05
+    r_passe: 0.05
+    r_passe_errado: 0.05
+    r_gol_jogada: 0.2
+- nome: r10_de_sopa
+  hipotese: 'A mesma geração a partir da sopa de 4: a média dos pesos do r7_lr1e4, do r8_jogada02, do b15_controle_lr1e4_s2
+    e do b15_passe_lr3e5, que partiram todos do b11 s1 com lr, seed e recompensa diferentes (model soups, Wortsman et al.,
+    2022; rewarded soups, Ramé et al., 2023). Sem treino, a sopa empata com o r8 (-0,04 [-0,23, +0,16]) e faz +0,50 [+0,31,
+    +0,70] contra o b11 s1 em 256 partidas. Partir dela rende mais que partir do r8?'
+  requer:
+  - relatorio/dados/b11_longo/campeao_b11_gamma997_s1.pt
+  - relatorio/dados/b8c_exploiters_r2/exploiter_cur3.pt
+  - relatorio/dados/b8e_liga_r4/campeao_principal_r4.pt
+  - runs/b11_longo/b11_longo_gamma997_s2/final.pt
+  - runs/b15_passe_b11/b15_controle_lr1e4_s2/final.pt
+  - runs/b15_passe_b11/b15_passe_lr3e5/final.pt
+  - runs/b9_livre/b9_livre_organizado/final.pt
+  - runs/b9_livre_r5_longo/b9_livre_kl002/final.pt
+  - runs/r7_b11/r7_lr1e4/final.pt
+  - runs/r8_jogada/r8_jogada02/final.pt
+  - runs/sopas/sopa_4.pt
+  - teams/grf_PassingMain_v2/weights/politica.npz
+  - teams/omega_aluno/weights/student.pt
+  set:
+    seed: 1
+    agentes: 4
+    obs_versao: 2
+    init: runs/sopas/sopa_4.pt
+    passos_totais: 1500000000
+    professor: teams/grf_PassingMain_v2
+    kl_prof: 0.02
+    kl_prof_passos: 1000000000000000
+    medir_prof: true
+    aquecer_critico: 5
+    frac_espelho: 0.5
+    frac_grf: 0.4
+    adversarios_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_GKBug_v1
+    - teams/grf_GKBug_v2
+    - teams/grf_GKBug_v3
+    - teams/grf_PassingMain_v1
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_defense_v3
+    - teams/grf_3-1_LongPass
+    - teams/grf_3-1_formation
+    - teams/omega_aluno
+    - teams/omega_aluno
+    - teams/omega_aluno
+    frac_selfplay: 0.45
+    pool_p_ultimo: 0.3
+    pool_fixos: *id001
+    pool_p_fixos: 0.6
+    pool_fixos_det: true
+    frac_template: 0.1
+    dificuldade_ia:
+    - 0.05
+    avaliar_cada: 200
+    ckpt_cada: 200
+    avaliar_grf:
+    - teams/grf_GKBug_v0
+    - teams/grf_PassingMain_v2
+    - teams/grf_defense_v3
+    - teams/omega_aluno
+    avaliar_contra: *id002
+    criterio_melhor: grf
+    gamma: 0.997
+    lr: 0.0001
+    lr_final: 3.0e-05
+    r_passe: 0.05
+    r_passe_errado: 0.05
+    r_gol_jogada: 0.2

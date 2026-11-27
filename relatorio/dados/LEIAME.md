@@ -198,3 +198,14 @@ relatório.
 | Arquivo | O que é |
 |---|---|
 | `r9_gamma999/fechamento_2511.md` | o `LEIA.md` do fechamento de 25/11 no job 2075: o b11 com γ = 0,999 NÃO PASSA contra o b11 s1, −0,25 [−0,45, −0,05] (DIARIO, 25/11) |
+
+## `r10_geracao/` (LAB150, conta do Daniel, 25–27/11/2026)
+
+| Arquivo | O que é |
+|---|---|
+| `r10_geracao/r10_de_sopa.pt` | candidato a `my_team`: o `final.pt` do `r10_de_sopa`, 1,5B passos a partir da `sopa_4` com a receita do `r8_jogada02`, lr de 1e-4 a 3e-5 e o pool com os mais fortes, seed 1. PASSA no portão contra o b11 s1 com +0,62 [+0,44, +0,81] e vence o `r8_jogada02` por +0,41 [+0,27, +0,55] em 512 partidas (DIARIO, 27/11) |
+| `r10_geracao/r10_de_r8.pt` | o `final.pt` do `r10_de_r8`, a mesma receita a partir do `r8_jogada02`. PASSA no portão com +0,57 [+0,36, +0,77], vence o `r8_jogada02` por +0,29 [+0,15, +0,43] e empata com o `r10_de_sopa` (DIARIO, 27/11) |
+| `r10_geracao/sopa_4.pt` | o ponto de partida do `r10_de_sopa`: a média dos pesos do `r7_lr1e4`, do `r8_jogada02`, do `b15_controle_lr1e4_s2` e do `b15_passe_lr3e5`, feita com `experimentos/scripts/sopa.py`. São os pesos usados no treino; o campo `sopa_de` traz os caminhos do lab |
+| `r10_geracao/sopa_*.json` | a `sopa_4` e a sopa do `r7_lr1e4` com o `r8_jogada02`, sem treino, contra o `r8_jogada02` e o b11 s1, 256 partidas cada no notebook (DIARIO, 27/11) |
+| `r10_geracao/fechamento_2611_r10_de_sopa.md`, `fechamento_2611_r10_de_r8.md` | os `LEIA.md` dos fechamentos de 26/11 nos jobs 2215 e 2214: o portão contra o b11 s1 e as checagens do começo |
+| `r10_geracao/confronto_*_seed777.json` | os dois `r10` contra os times do projeto, 512 partidas cada, seed 777: 7 na fila dos jobs 2214 e 2215 e 15 no job 2344 (DIARIO, 27/11) |

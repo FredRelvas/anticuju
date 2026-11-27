@@ -119,6 +119,7 @@ procure pela data ou pelo título.
 | 24/11 | O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam | 512 partidas com a seed 777: +0,26 [+0,13, +0,39]; a seed 2 de treino do Fred também passa, +0,27. Jobs 2073 (`r8_jogada02`) e 2075 (`r9_gamma999`, o b11 com γ = 0,999); o `r8_jogada05` não rodou. |
 | 25/11 | O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa | `r8_jogada02` +0,25 [+0,02, +0,47] contra o b11 s1 e o melhor contra os 9 GRF MARL, +3,07; empata com o `r7_lr1e4` no torneio do Fred, +0,06 [−0,01, +0,13] em 2.048 partidas. Mais passes curtos, mas a fração de gols com passe fica no ruído. `r9_gamma999` −0,25 [−0,45, −0,05]: o γ bom é 0,997. O `my_team` continua o b11 s1; ymls em `baterias/`. |
 | 25/11 | O `r8_jogada02` vira o `my_team` | Decisão do Fred, depois do torneio de 24–25/11: empata com o `r7_lr1e4`, +0,06 [−0,01, +0,13], vence o b11 por +0,30 [+0,22, +0,37] e é o melhor contra os 9 GRF MARL, +3,07. `arena.check` PASS. Os confrontos do Daniel com a seed 777 repetem o empate, +0,02 [−0,12, +0,16]. Seed única: as seeds 2 e 3 rodam nos jobs 2193 e 2194. |
+| 27/11 | Os dois `r10` vencem o `r8_jogada02`; o `r10_de_sopa` vence todos os times que enfrentou | Uma geração a mais com a receita do r8, lr de 1e-4 a 3e-5 e o pool com os mais fortes: o `r10_de_sopa`, a partir da média dos pesos de 4 times, vence o `r8_jogada02` por +0,41 [+0,27, +0,55] e o `r10_de_r8` por +0,29 [+0,15, +0,43], 512 partidas. Os dois passam no portão contra o b11 s1 e empatam entre si, +0,12 [−0,02, +0,25]. 1 seed; lr, pool e ponto de partida mudam juntos. Candidato a `my_team`: o `r10_de_sopa`. |
 <!-- /indice -->
 
 <details>
@@ -4555,3 +4556,113 @@ código no começo, então o fechamento delas ainda compara com o b11.
 
 **Vídeos.** Uma partida contra o b11, 2-1, e uma contra o Omega, 1-1, em `relatorio/video/7_r8_jogada_25nov/`, fora do
 git, com o índice no `relatorio/video/LEIAME.md`.
+
+## 2026-11-27 — Os dois `r10` vencem o `r8_jogada02`; o `r10_de_sopa` vence todos os times que enfrentou
+
+**O que rodou.** Uma geração a mais a partir do `r8_jogada02`, em dois braços na conta do Daniel, de 25/11 às 16h32 a
+26/11 (jobs 2214 e 2215). O yml está em `baterias/r10_geracao.yml`; os `final.pt`, os fechamentos e os confrontos, em
+`relatorio/dados/r10_geracao/`.
+
+| run | ponto de partida | job, PC | treino | avaliação | passos/s | W&B |
+|---|---|---|---|---|---|---|
+| `r10_de_r8` | `r8_jogada02` | 2214, c2 | 1.191 min | 167 min | 20.987 | `y4ugt670` |
+| `r10_de_sopa` | `sopa_4` | 2215, c4 | 1.157 min | 168 min | 21.613 | `7m9rb9s6` |
+
+Os dois usam a receita do `r8_jogada02` (KL 0,02 para o PassingMain_v2, γ = 0,997, `r_passe` 0,05, `r_passe_errado`
+0,05, `r_gol_jogada` 0,2, rede 256×256, 1,5B passos, seed 1) com duas mudanças:
+- **lr de 1e-4 caindo em linha reta até 3e-5**, a do `r7_lr1e4`, no lugar de 3e-5 fixa;
+- **pool de adversários fixos trocado**: 12 entradas no lugar de 16, com o `r8_jogada02` e o `r7_lr1e4` em dobro, o
+  `b15_controle_lr1e4_s2`, o `b15_passe_lr3e5`, o b11 s1 e s2, o `r5_longo`, o r4, o `exploiter_cur3` e o
+  `b9_livre_organizado`. Saíram o r1, o r2, o `r6_continua`, os três da b4, o `b5_grande` e o `b9_livre`. Pôr em
+  dobro quem empata com o time em treino é uma versão fixa, sem código, da ideia do PFSP do AlphaStar.
+
+**A sopa.** A `sopa_4` é a média dos pesos (model soup, Wortsman et al., 2022) do `r7_lr1e4`, do `r8_jogada02`, do
+`b15_controle_lr1e4_s2` e do `b15_passe_lr3e5`, que partiram todos do b11 s1. Foi feita com
+`experimentos/scripts/sopa.py`, que confere se as redes têm a mesma arquitetura e copia a config da primeira. Sem
+treino, em 256 partidas no notebook com a seed 777, a `sopa_4` empatou com o `r8_jogada02`, −0,04 [−0,23, +0,16], e
+venceu o b11 s1 por +0,50 [+0,31, +0,70]. A sopa só do `r7_lr1e4` com o `r8_jogada02` perdeu do r8 por −0,12
+[−0,31, +0,07] e não foi usada.
+
+**O portão.** O `my_team` do clone do lab ainda era o b11 s1, então o portão foi contra ele. Saldo por partida; a
+diferença é o candidato menos o b11 s1, com IC 95%.
+
+| contra | b11 s1 | `r10_de_sopa` | diferença | `r10_de_r8` | diferença |
+|---|---|---|---|---|---|
+| confronto direto | — | +0,62 [+0,44, +0,81] | | +0,57 [+0,36, +0,77] | |
+| 9 GRF MARL | +2,57 | +3,12 | +0,56 [+0,37, +0,75] | +2,99 | +0,42 [+0,24, +0,60] |
+| Omega | +2,48 | +3,02 | +0,54 [+0,02, +1,06] | +2,84 | +0,36 [−0,14, +0,86] |
+| template | +12,90 | +13,44 | +0,54 [−0,34, +1,42] | +13,37 | +0,47 [−0,43, +1,37] |
+| reservados | +10,11 | +10,46 | +0,35 [−0,11, +0,81] | +10,17 | +0,07 [−0,39, +0,52] |
+| reservados de estilo | +2,64 | +3,07 | +0,43 [+0,22, +0,65] | +3,11 | +0,47 [+0,26, +0,67] |
+| ações iguais às do PassingMain_v2 | 40% | 40% | | 41% | |
+
+Os dois passam e foram exportados em `teams/`, com o `agent.py` reproduzindo 800 de 800 ações. Nas checagens do começo
+não há alerta: o maior trecho parado é 9,7 s (`r10_de_sopa`) e 9,1 s (`r10_de_r8`), e contra a IA 1,0 fazem +0,72 e
++1,38.
+
+**Os confrontos com a seed 777.** 512 partidas por par, com os lados trocados: os da fila dos jobs 2214 e 2215 e os do
+job 2344, de 27/11, que levou 40 min. As seeds 2 e 3 do `r8_jogada02` vieram da conta do Fred, com o sha256 conferido.
+
+| contra | `r10_de_sopa` | V / E / D | `r10_de_r8` |
+|---|---|---|---|
+| `r10_de_r8` | +0,12 [−0,02, +0,25] | 210 / 126 / 176 | — |
+| `r8_jogada02` (seed 1, o `my_team`) | +0,41 [+0,27, +0,55] | 247 / 122 / 143 | +0,29 [+0,15, +0,43] |
+| `r8_jogada02_s2` | +0,28 [+0,14, +0,41] | 231 / 131 / 150 | +0,15 [+0,03, +0,28] |
+| `r8_jogada02_s3` | +0,41 [+0,27, +0,54] | 244 / 138 / 130 | +0,30 [+0,16, +0,43] |
+| `r7_lr1e4` | +0,33 [+0,20, +0,47] | 221 / 148 / 143 | +0,16 [+0,01, +0,30] |
+| `b15_controle_lr1e4_s2` | +0,36 [+0,21, +0,51] | 239 / 120 / 153 | +0,21 [+0,07, +0,36] |
+| `b15_passe_lr3e5` | +0,51 [+0,36, +0,65] | 243 / 138 / 131 | +0,36 [+0,22, +0,50] |
+| b11 s1 | +0,69 [+0,56, +0,82] | 275 / 132 / 105 | +0,58 [+0,45, +0,72] |
+| b11 s2 | +0,87 [+0,72, +1,01] | 295 / 119 / 98 | — |
+| `sopa_4` | +0,19 [+0,05, +0,32] | 203 / 149 / 160 | — |
+| `r6_continua` | +0,95 [+0,82, +1,08] | 326 / 101 / 85 | — |
+| `r5_longo` | +1,12 [+0,99, +1,25] | 340 / 103 / 69 | — |
+| r4 | +1,63 [+1,49, +1,78] | 378 / 85 / 49 | — |
+| `exploiter_cur3` | +2,24 [+2,09, +2,39] | 437 / 59 / 16 | — |
+| `b9_livre_organizado` | +2,63 [+2,46, +2,80] | 440 / 46 / 26 | — |
+
+- O `r10_de_sopa` vence todos com o IC acima de zero, menos o `r10_de_r8`, com quem empata. Contra os 7 times que os dois
+  enfrentaram, o saldo do `r10_de_sopa` é maior em todos, de +0,11 a +0,18.
+- Contra as três seeds do `r8_jogada02`, o `r10_de_sopa` faz de +0,28 a +0,41. As seeds 2 e 3 ficam a −0,06 e −0,07 da
+  seed 1 no torneio do Fred, então o ganho sobre o r8 é maior que a distância entre seeds da mesma receita.
+- O treino somou à sopa: o `r10_de_sopa` vence a `sopa_4`, de onde partiu, por +0,19 [+0,05, +0,32].
+
+**A curva.** Saldo contra o `r8_jogada02` na avaliação do treino, média das avaliações de 64 partidas em cada faixa
+(cada avaliação tem ruído de ~±0,38).
+
+| passos | `r10_de_sopa` | `r10_de_r8` |
+|---|---|---|
+| 52M–262M | −0,31 | −0,41 |
+| 315M–524M | −0,33 | −0,15 |
+| 577M–786M | −0,24 | −0,25 |
+| 839M–1.049M | −0,06 | −0,04 |
+| 1.101M–1.311M | +0,12 | −0,01 |
+| 1.363M–1.500M | +0,21 | +0,13 |
+
+Os dois caem no começo, com a lr mais alta, e só passam o r8 no último terço, quando a lr chega perto de 3e-5. No fim do
+treino a curva ainda subia.
+
+**Ressalvas.**
+- Uma seed por braço.
+- A lr, o pool e o ponto de partida mudam juntos em relação às seeds 2 e 3 do `r8_jogada02`, que partiram do b11 s1.
+  O `r10` soma ~3B passos desde o b11, contra 1,5B das seeds do r8. O resultado não separa o efeito de cada mudança, e
+  parte do ganho pode ser só a geração a mais.
+- O `r8_jogada02` está em dobro no pool. Contra os reservados de estilo, que nunca entram no treino, os dois `r10`
+  também ficam acima do b11 s1 com o IC acima de zero; contra a média dos reservados, o IC cruza o zero.
+
+**Candidato.** O `r10_de_sopa` é o candidato a `my_team`. A troca é decisão do Fred, com o `arena.check` no Mac e, se
+ele quiser, o torneio no cuju contra o `r8_jogada02` e o `r7_lr1e4`.
+
+**Para reproduzir.** No LAB150, da raiz do clone, com os arquivos do `requer` que começam com `runs/` copiados da conta do
+Daniel:
+
+```bash
+mkdir -p runs/sopas
+python experimentos/scripts/sopa.py runs/sopas/sopa_4.pt runs/r7_b11/r7_lr1e4/final.pt runs/r8_jogada/r8_jogada02/final.pt runs/b15_passe_b11/b15_controle_lr1e4_s2/final.pt runs/b15_passe_b11/b15_passe_lr3e5/final.pt
+python -m baterias.lancar baterias/r10_geracao.yml --somente r10_de_sopa --gpus 0 --por-gpu 1
+python -m treino.avaliacao runs/r10_geracao/r10_de_sopa/final.pt --adversario runs/r8_jogada/r8_jogada02/final.pt --confronto --partidas 256 --seed 777 --json r10_de_sopa_x_r8_jogada02_seed777.json
+python experimentos/scripts/fechamento.py
+```
+
+A `sopa_4` usada no treino está em `relatorio/dados/r10_geracao/sopa_4.pt`, com os mesmos pesos. Cada braço levou ~20 h de
+treino e ~2,8 h de avaliação numa 4090; cada confronto de 512 partidas leva ~2 min na placa.
