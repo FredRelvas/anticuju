@@ -119,7 +119,13 @@ procure pela data ou pelo título.
 | 24/11 | O `r7_lr1e4` confirma contra o b11 s1 com outra seed; o `r8_jogada02` e o `r9_gamma999` começam | 512 partidas com a seed 777: +0,26 [+0,13, +0,39]; a seed 2 de treino do Fred também passa, +0,27. Jobs 2073 (`r8_jogada02`) e 2075 (`r9_gamma999`, o b11 com γ = 0,999); o `r8_jogada05` não rodou. |
 | 25/11 | O `r8_jogada02` passa no portão e empata com o `r7_lr1e4`; o γ = 0,999 não passa | `r8_jogada02` +0,25 [+0,02, +0,47] contra o b11 s1 e o melhor contra os 9 GRF MARL, +3,07; empata com o `r7_lr1e4` no torneio do Fred, +0,06 [−0,01, +0,13] em 2.048 partidas. Mais passes curtos, mas a fração de gols com passe fica no ruído. `r9_gamma999` −0,25 [−0,45, −0,05]: o γ bom é 0,997. O `my_team` continua o b11 s1; ymls em `baterias/`. |
 | 25/11 | O `r8_jogada02` vira o `my_team` | Decisão do Fred, depois do torneio de 24–25/11: empata com o `r7_lr1e4`, +0,06 [−0,01, +0,13], vence o b11 por +0,30 [+0,22, +0,37] e é o melhor contra os 9 GRF MARL, +3,07. `arena.check` PASS. Os confrontos do Daniel com a seed 777 repetem o empate, +0,02 [−0,12, +0,16]. Seed única: as seeds 2 e 3 rodam nos jobs 2193 e 2194. |
+| 26/11 | As seeds 2 e 3 do `r8_jogada02` vencem o b11, mas não alcançam a seed 1 | +0,19 e +0,24 contra o b11 no torneio, com o IC acima de zero; contra a seed 1, −0,06 e −0,07, empate. O portão foi contra o r8, porque o clone do lab puxou o e179e6d antes do fechamento. Um erro da preparação do torneio, 8 tarefas do r8 com o nome do b11, foi corrigido em 27/11. O `my_team` continua a seed 1. |
 | 27/11 | Os dois `r10` vencem o `r8_jogada02`; o `r10_de_sopa` vence todos os times que enfrentou | Uma geração a mais com a receita do r8, lr de 1e-4 a 3e-5 e o pool com os mais fortes: o `r10_de_sopa`, a partir da média dos pesos de 4 times, vence o `r8_jogada02` por +0,41 [+0,27, +0,55] e o `r10_de_r8` por +0,29 [+0,15, +0,43], 512 partidas. Os dois passam no portão contra o b11 s1 e empatam entre si, +0,12 [−0,02, +0,25]. 1 seed; lr, pool e ponto de partida mudam juntos. Candidato a `my_team`: o `r10_de_sopa`. |
+| 27/11 | O estilo do b11 é o mesmo das rodadas da liga | Perfil do b11 ao lado do r4, no Mac: o mesmo 2-2 espaçado da destilação, 42% das ações iguais às do PassingMain_v2, contra 41% do r4. O b11 sobe a linha da frente, chuta menos, pede mais passes e vence o painel por mais. Para o amistoso, o b11 e o r4 mostrariam o estilo do `my_team`. |
+| 27/11 | O cruzamento veio do PassingMain_v2, não do Omega | Medida nova de cruzamento, para os dois times. O aluno do passe, de antes do Omega, já cruza 1,6 vez por partida, como o Omega, e a liga s1, sem professor, quase nunca. O PPO reduziu o cruzamento até o r4, 0,4, e o b11 e o r8 o trouxeram de volta, 1,0 e 1,9. Ação por ação, só 10% iguais às do Omega, o mesmo de quem nunca jogou contra ele. |
+| 27/11 | O b11 vai ao torneio amistoso como DFDM | Decisão do Fred: medir o campeonato sem mostrar os melhores. O b11 vence o GRF MARL e o Omega, e o melhor rende ~0,5 gol por partida acima dele contra os mesmos adversários. Pacote em `teams/amistoso/DFDM.zip`, com o nome e os membros no manifest, `arena.check` PASS. |
+| 27/11 | O `r10_de_sopa` no GRF original e o nome DFDM | Na arena, 20 vitórias em 20 contra o Omega, 88-6; contra o r8, +0,07 [−0,33, +0,46], e contra o b11, +0,28 [−0,09, +0,66], em 60 partidas cada, abaixo do cuju, mas dentro dos intervalos. Mesmo estilo da linhagem, 81% de passes certos e o que mais cruza. O time se chama DFDM, e o `my_team` foi reexportado com o nome e os membros. |
+| 29/11 | O `r10_de_sopa` vira o `my_team`, empacotado para a entrega | Decisão do Fred: é a entrega final e vai também ao amistoso. Vence o r8 por +0,41 no cuju e o Omega em 20 de 20 na arena. Exportado como DFDMv2, para diferir do b11 do amistoso, com os membros; `arena.check` PASS no `my_team` e no `teams/entrega/DFDMv2.zip` aberto. |
 <!-- /indice -->
 
 <details>
@@ -4557,6 +4563,50 @@ código no começo, então o fechamento delas ainda compara com o b11.
 **Vídeos.** Uma partida contra o b11, 2-1, e uma contra o Omega, 1-1, em `relatorio/video/7_r8_jogada_25nov/`, fora do
 git, com o índice no `relatorio/video/LEIAME.md`.
 
+## 2026-11-26 — As seeds 2 e 3 do `r8_jogada02` vencem o b11, mas não alcançam a seed 1
+
+**O que rodou.** Os jobs 2193, no b5, e 2194, no d2, da entrada de 25/11, subiram às 13h06 de 25/11. A seed 2 terminou
+às 11h52 de 26/11. A seed 3 e o fechamento das duas terminaram ao meio-dia, em `runs/fechamento/20261126_1216`, e o
+torneio, às 14h48, em `runs/torneio_cuju/2411_final`, com cópias no Mac.
+
+**O portão foi contra o r8, não contra o b11.** O job 2193 acabou antes e, no fim da passada, deu `git pull` no clone
+do lab, que as duas filas compartilham. O clone foi para o e179e6d, com o r8 no `my_team`, antes de o fechamento do 2194
+rodar. Nenhuma das duas seeds passa contra o r8 seed 1: a seed 2 faz −0,15 [−0,35, +0,05] e piora contra os 9 GRF MARL,
+−0,32, e a seed 3 faz −0,18 [−0,40, +0,04] e piora por pouco contra os reservados de estilo, −0,20 [−0,41, −0,00].
+
+**Um erro na preparação do torneio, corrigido em 27/11.** O `~/fila/prepara_torneio_r8.py` supunha que o campeão do
+fechamento era o b11 e renomeou as tarefas dele para `b11`. Os saldos contra os adversários de fora não foram copiados,
+porque as tarefas do b11 já existiam, e o script avisou 136 diferenças. Mas 8 confrontos do r8 contra as seeds 2 e 3, nas
+seeds 4242 a 4245, entraram como confrontos do b11, 256 das 2.048 partidas de cada par. As 8 tarefas foram jogadas de
+novo no Mac. O Mac reproduz o lab bit a bit, conferido numa tarefa que já existia, o b11 contra o `r7_lr1e4` na seed
+4242. O resumo foi refeito, e o anterior ficou em `resumo_7candidatos_antes_do_conserto.md`. A correção moveu o b11
+contra as seeds 2 e 3 de −0,14 e −0,18 para −0,19 e −0,24. **Lição:** a preparação tem de ler o campeão no
+`config.json` do fechamento, e não supor qual é.
+
+**O torneio com as três seeds.** São 2.048 partidas por par no confronto direto, e 1.024 contra o Omega.
+
+| contra | seed 1, o `my_team` | seed 2 | seed 3 |
+|---|---|---|---|
+| b11 | +0,30 [+0,22, +0,37] | +0,19 [+0,12, +0,25] | +0,24 [+0,17, +0,30] |
+| `r7_lr1e4` | +0,06 [−0,01, +0,13] | −0,10 [−0,16, −0,03] | −0,14 [−0,21, −0,08] |
+| `b15_controle_lr1e4_s2` | +0,11 [+0,04, +0,19] | +0,02 [−0,05, +0,08] | −0,02 [−0,09, +0,05] |
+| `b15_passe_lr3e5` | +0,27 [+0,20, +0,34] | +0,12 [+0,05, +0,19] | +0,10 [+0,03, +0,17] |
+| seed 1 | — | −0,06 [−0,13, +0,01] | −0,07 [−0,14, +0,01] |
+| 9 GRF MARL, média | +3,07 | +2,76 | +3,05 |
+| Omega | +2,66 | +2,58 | +2,73 |
+
+- **A receita do r8 vence o b11 nas três seeds,** de +0,19 a +0,30, sempre com o IC acima de zero.
+- **A seed 1 é a melhor das três,** mas por pouco: empata com as outras duas, com o IC tocando o zero, e só ela empata
+  com o `r7_lr1e4`. O `my_team` continua a seed 1.
+- **O ganho sobre o `b15_passe_lr3e5`, que só difere no `r_gol_jogada`, se repete,** +0,27, +0,12 e +0,10. Contra o
+  `b15_controle_lr1e4_s2`, a seed 2 da receita do `r7_lr1e4`, as seeds 2 e 3 empatam. A receita do r8 fica no nível da
+  do r7, e o `b15_passe_lr3e5` é que ficou abaixo, numa seed só.
+- **Contra os 9 GRF MARL, a seed 3 repete a seed 1,** +3,05 contra +3,07, e a seed 2 fica em +2,76, no nível dos
+  outros braços.
+
+**Times prontos no Mac.** O `teams/r8_jogada02_s3`, exportado do `final.pt` da seed 3, e o `teams/b15_controle_lr1e4_s2`,
+trazido do lab, passam no `arena.check`.
+
 ## 2026-11-27 — Os dois `r10` vencem o `r8_jogada02`; o `r10_de_sopa` vence todos os times que enfrentou
 
 **O que rodou.** Uma geração a mais a partir do `r8_jogada02`, em dois braços na conta do Daniel, de 25/11 às 16h32 a
@@ -4666,3 +4716,134 @@ python experimentos/scripts/fechamento.py
 
 A `sopa_4` usada no treino está em `relatorio/dados/r10_geracao/sopa_4.pt`, com os mesmos pesos. Cada braço levou ~20 h de
 treino e ~2,8 h de avaliação numa 4090; cada confronto de 512 partidas leva ~2 min na placa.
+
+## 2026-11-27 — O estilo do b11 é o mesmo das rodadas da liga
+
+**Por quê.** O Fred quer mandar ao torneio amistoso times de estilos diferentes, sem mostrar os melhores, e perguntou
+pelo estilo do b11 e da b8. As rodadas da liga já tinham o perfil de 13/11 (`relatorio/dados/perfil_estilo/perfil_1311.md`);
+o b11 não. O `experimentos/scripts/perfil_estilo.py` rodou no Mac com o b11 e o r4, contra o template, o Omega e o
+PassingMain_v2, em 2 min. O resultado está em `relatorio/dados/perfil_estilo/perfil_2711.md`. O r4 repete o perfil de
+13/11 de perto, mas não bit a bit: +8,53 contra +8,22 do template e 47,5 chutes contra 45,7, com o estilo igual.
+
+| | r4 | b11 |
+|---|---|---|
+| saldo × template / Omega / PassingMain_v2 | +8,53 / +1,47 / +1,62 | +14,09 / +2,38 / +2,88 |
+| posse, território | 35%, +0,09 | 37%, +0,14 |
+| chutes, passes pedidos por partida | 47,5, 28 | 40,6, 36 |
+| enxame, distância entre companheiros | 20%, 24,0 m | 19%, 24,5 m |
+| x médio dos dois da frente, amplitude | +0,03 e +0,04, 0,32 | +0,09 e +0,10, 0,38 |
+| sprint, entre as ações | 19,8% | 15,3% |
+| ações iguais às do PassingMain_v2 / GKBug_v0 / Omega | 41% / 19% / 10% | 42% / 19% / 10% |
+
+- **O b11 é o r4 mais forte, com o mesmo estilo.** Os dois jogam o 2-2 espaçado que veio da destilação do PassingMain_v2:
+  dois na frente, dois atrás, ~24 m entre companheiros e um em cada cinco lances com 3 ou mais perto da bola. O b11 sobe
+  a linha da frente, abre mais o campo, chuta menos e pede mais passes, e vence todos os adversários do painel por mais.
+- **Toda a linhagem desde a destilação fica entre 39% e 48% de ações iguais às do PassingMain_v2.** O aluno puro faz 48%,
+  o r4 41%, o b11 42%, e o r8 40% no torneio de 24–25/11. Times que nunca viram o PassingMain_v2 ficam entre 11% e 14%,
+  como o 1→4 e a liga s1. A única rodada que saiu do estilo foi a 3, sem KL, com 15% e outro jogo, e ela perdeu de tudo.
+- **Para o amistoso, mandar o b11 ou o r4 mostra o estilo do `my_team`.** Os estilos diferentes que temos são os de
+  antes da destilação e os dos treinos sem âncora: o enxame da liga s1, a rodada 3, o atacante fixo e o bloco baixo do
+  `b9_livre`, e os dois braços do b10.
+
+## 2026-11-27 — O cruzamento veio do PassingMain_v2, não do Omega
+
+**Por quê.** O Fred viu nos vídeos o b11 cruzando na área, como o Omega, e perguntou se herdamos o estilo dele. A medida
+de estilo compara ação por ação e dá 10% de ações iguais às do Omega para toda a linhagem, o mesmo dos times que nunca
+jogaram contra ele, como o aluno do passe, com 9%, e a liga s1, com 11%. Mas ela não enxerga um padrão de jogada.
+
+**A medida nova.** A classe `Cruzamento` do `treino/avaliacao.py` conta, para os dois times, a bola que sai do pé de um
+jogador de linha pela ponta, a até 30 m da linha de fundo e fora da largura da área, e chega dentro da grande área
+depois de andar pelo menos 8 m, sem voltar ao pé de quem soltou. Saem `cruzamentos`, `cruzamentos_certos` e
+`gols_de_cruzamento`, a fração dos gols numa posse que teve um cruzamento, com `_deles` para o adversário. O teste
+`testa_cruzamento` do `treino/testes.py` confere a classe em jogadas montadas à mão. A avaliação repete os placares de
+antes: o b11 contra o Omega na seed 4242 deu os mesmos 32 saldos da tarefa do torneio. Os números estão em
+`relatorio/dados/perfil_estilo/cruzamentos_2711.csv`, de 64 partidas por par, no Mac, em 8 min.
+
+| time | cruzamentos nossos × Omega / × PassingMain_v2 | nossos gols de cruzamento × Omega | cruzamentos do Omega contra nós | gols do Omega de cruzamento |
+|---|---|---|---|---|
+| liga s1, sem professor | 0,08 / 0,14 | 1% | 1,97 | 17% |
+| aluno do passe, 08/11 | 1,61 / 1,66 | 44% | 2,64 | 42% |
+| KL fixo s2, 09/11 | 0,72 / 1,45 | 17% | 2,06 | 47% |
+| rodada 2 da liga | 0,88 / 2,42 | 17% | 2,30 | 67% |
+| r4 | 0,39 / 1,39 | 5% | 1,89 | 51% |
+| b11 | 1,00 / 2,67 | 13% | 1,52 | 45% |
+| r8, o `my_team` | 1,89 / 3,25 | 22% | 1,09 | 43% |
+
+- **O cruzamento chegou com a destilação do PassingMain_v2, antes do Omega existir no projeto.** A liga s1, que nunca
+  imitou o professor, quase não cruza, 0,08 por partida. O aluno do passe, de 08/11, dois dias antes de o Omega entrar no
+  treino, já cruza 1,6 vez por partida, como o Omega, e faz 44% dos gols assim.
+- **O professor cruza.** Contra os nossos times, o PassingMain_v2 cruza 1,7 vez por partida, e metade dos gols dele sai de
+  posse com cruzamento. O Omega cruza 1,9 vez, com 36% dos gols.
+- **O PPO depois da destilação diminuiu o cruzamento, e o r8 o trouxe de volta.** Do aluno ao r4, os cruzamentos contra o
+  Omega caem de 1,6 para 0,4 e a fração dos gols de 44% para 5%. O b11 volta a 1,0, e o r8, com o passe e o gol de
+  jogada, a 1,9, com 22% dos gols. O r8 é também o time contra quem o Omega menos cruza, 1,1 por partida.
+
+## 2026-11-27 — O b11 vai ao torneio amistoso como DFDM
+
+**A decisão.** Do Fred: medir o nível do campeonato no amistoso sem mostrar os melhores, e mandar outro time mais perto
+do dia. Vai o b11 s1, o `my_team` de 20/11 a 25/11. Ele vence os 9 GRF MARL, +2,57, e o Omega, e sabemos quanto o
+melhor rende acima dele contra os mesmos adversários, ~0,5 gol por partida: o r8 faz +3,07 contra os 9 GRF MARL e o
+`r10_de_sopa` +3,12. Ele mostra o 2-2 da nossa linhagem, que todos os nossos times fortes têm. Os de estilo diferente
+perdem do GRF MARL e não mediriam nada.
+
+**O pacote.** O nome do time é DFDM, as iniciais dos quatro membros, escolhido pelo Fred. O `treino/exportar.py`
+ganhou o `--membros`, para o manifest sair com a equipe, como no dia da entrega. A descrição é neutra, sem contar como
+o time foi treinado. A pasta `teams/amistoso/DFDM` e o `teams/amistoso/DFDM.zip`, fora do git, têm os mesmos pesos do
+`my_team` do commit ca9a17f e passam no `arena.check`, também depois de abertos do zip.
+
+## 2026-11-27 — O `r10_de_sopa` no GRF original e o nome DFDM
+
+**O que rodou.** Pedido do Fred, depois do commit 9d5234d do Daniel, integrado com `git pull --ff-only`. O
+`relatorio/dados/r10_geracao/r10_de_sopa.pt` tem o md5 do `final.pt` da conta do Daniel, `08f8c8d4…`, abre com
+`weights_only=True` e tem a config da entrada do Daniel. Exportado em `teams/r10_de_sopa`, reproduz 800 de 800 ações do
+probe e passa no `arena.check`, 16-0 contra o aleatório e 5-0 contra o builtin.
+
+**Na arena.** No GRF original, no Mac, com os lados alternando; os números estão em
+`relatorio/dados/r10_geracao/arena_2711.md`.
+
+| `r10_de_sopa` contra | partidas | V / E / D | saldo por partida, IC 95% | no cuju, 512 partidas, seed 777 |
+|---|---|---|---|---|
+| r8, o `my_team` | 60 | 23 / 16 / 21 | +0,07 [−0,33, +0,46] | +0,41 [+0,27, +0,55] |
+| b11 s1 | 60 | 22 / 20 / 18 | +0,28 [−0,09, +0,66] | +0,69 [+0,56, +0,82] |
+| Omega | 20 | 20 / 0 / 0 | +4,10 [+3,28, +4,92] | |
+
+- **Contra o Omega, o r10 venceu as 20, por 88 a 6.**
+- **Contra o r8 e o b11, a arena fica abaixo do cuju,** mas os valores do cuju ficam dentro ou na beira dos intervalos
+  dela. Com 60 partidas por par, a arena não confirma, sozinha, a vantagem sobre o r8.
+
+**O estilo.** O perfil, no `relatorio/dados/perfil_estilo/perfil_2711.md`, e os cruzamentos, no `cruzamentos_2711.csv`.
+
+| | b11 | r8 | `r10_de_sopa` |
+|---|---|---|---|
+| saldo × template / Omega / PassingMain_v2 | +14,09 / +2,38 / +2,88 | +13,22 / +3,00 / +3,69 | +14,31 / +3,44 / +3,78 |
+| passes certos, chutes por partida | 65%, 40,6 | 76%, 36,2 | 81%, 40,2 |
+| enxame, distância entre companheiros | 19%, 24,5 m | 19%, 25,5 m | 21%, 24,6 m |
+| ações iguais às do PassingMain_v2 | 42% | 42% | 43% |
+| cruzamentos × Omega, gols nossos de cruzamento | 1,00, 13% | 1,89, 22% | 2,11, 27% |
+
+O `r10_de_sopa` joga o mesmo 2-2 espaçado da linhagem, com mais precisão no passe, e é o que mais cruza: 2,1 vezes por
+partida contra o Omega, mais que o próprio Omega contra ele, 1,2.
+
+**O nome.** Decisão do Fred: o time se chama DFDM, as iniciais dos quatro membros. O `my_team`, ainda o r8, foi
+reexportado com `--time DFDM --membros ...`. Só o nome e os membros mudam no manifest, e passa no `arena.check`.
+
+**Vídeo.** Uma partida contra o Omega, 3-0, em `relatorio/video/8_r10_de_sopa_27nov/r10_x_omega/`, fora do git.
+
+## 2026-11-29 — O `r10_de_sopa` vira o `my_team`, empacotado para a entrega
+
+**A decisão.** Do Fred, em 29/11: o `r10_de_sopa` é a entrega final e vai também ao torneio amistoso. No cuju, ele
+vence o r8 por +0,41 [+0,27, +0,55] e todos os outros times que enfrentou, em 512 partidas cada (entrada do Daniel de
+27/11). Na arena, empata com o r8 em 60 partidas, +0,07 [−0,33, +0,46], e vence o Omega em 20 de 20 (entrada de 27/11).
+
+**O pacote.**
+- Exportado de `relatorio/dados/r10_geracao/r10_de_sopa.pt`, md5 `08f8c8d4…`, com `--time DFDM` e os quatro membros. A
+  descrição conta a linhagem até a sopa e o treino a partir dela.
+- O `agent.py` reproduz 800 de 800 ações do probe. Os pesos e o probe são os mesmos do `teams/r10_de_sopa` que jogou na
+  arena em 27/11.
+- O `arena.check` dá PASS no `my_team`: 16-0 contra o aleatório, 12-1 contra o builtin, 0,15 ms por `act`.
+- O zip, com o mesmo conteúdo do `my_team`, está em `teams/entrega/DFDM.zip`, fora do git, e passa no `arena.check`
+  depois de aberto. O pacote do b11 para o amistoso foi renomeado para `teams/amistoso/DFDM_b11.zip`.
+- **O nome é DFDMv2,** decisão do Fred depois de conferir o zip, para não repetir o DFDM do b11, tanto na entrega final
+  quanto no amistoso. A descrição fica como está. O `my_team` foi reexportado com `--time DFDMv2`; só o nome muda no
+  manifest, e passa no `arena.check`. O zip agora é `teams/entrega/DFDMv2.zip`, com a pasta `DFDMv2/`, e também passa
+  depois de aberto.

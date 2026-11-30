@@ -51,6 +51,10 @@ e JOGO DE TIME — papéis e enxame (bateria b6, DIARIO 02/11). Só jogadores de
   dribles                       por partida, adversários que o nosso jogador de linha com a bola deixa para trás sem
                                 perdê-la (r8, 23/11): o adversário esteve à frente dele, a até 5 m no comprimento e 3 m
                                 na largura, e depois fica mais de 1 m atrás, com a bola ainda no mesmo pé (classe Drible)
+  cruzamentos, _deles           por partida, bolas que saem da ponta, a até 30 m da linha de fundo e fora da largura da
+                                área, e chegam dentro da grande área, de nós e do adversário (27/11, classe Cruzamento)
+  cruzamentos_certos, _deles    fração dos cruzamentos que chegam a um jogador de linha do mesmo time
+  gols_de_cruzamento, _deles    fração dos gols numa posse com um cruzamento que chegou à área, ou de primeira
   gols_com_passe                fração dos nossos gols em que a posse teve pelo menos um passe completo, uma bola
                                 chutada por um de linha nosso até 1 s depois do pedido que chega a outro de linha nosso
                                 (r8, 23/11: o gol de jogada coletiva; nan sem gol)
@@ -132,6 +136,71 @@ class Drible:
         na_frente = (dx > 0) & (dx <= DRIBLE_FRENTE_M) & (dy <= DRIBLE_LADO_M) & tem[:, None]
         self.frente = (self.frente | na_frente) & ~(atras & tem[:, None])
         return passou.sum(-1)
+
+
+CRUZA_FUNDO_M = 30.0        # cruzamento (27/11): a bola sai do pé a até 30 m da linha de fundo de quem ataca,
+AREA_FUNDO_M = 16.5         # pela ponta, fora da largura da área, e chega dentro da área: 16,5 m de fundo
+AREA_LADO_M = 20.15         # e 20,15 m para cada lado do centro, a grande área do futebol
+CRUZA_ANDA_M = 8.0          # e anda pelo menos 8 m, para não contar o toque de quem conduz para dentro da área
+
+
+class Cruzamento:
+    """Os cruzamentos de um time, partida a partida (27/11, pergunta do Fred: o b11 cruza na área como o Omega?). A
+    bola sai do pé de um jogador de linha do time pela ponta, a até `CRUZA_FUNDO_M` da linha de fundo que ele ataca e
+    fora da largura da área, e fecha, no próximo dono ou na saída de jogo, dentro da grande área, depois de andar pelo
+    menos `CRUZA_ANDA_M`. Não conta se quem pega é quem soltou: aí é condução. Só pelo raw, sem o pedido de passe, para
+    valer também para o adversário. `time` 0 é a esquerda, que ataca para x > 0, e 1 a direita, com x espelhado.
+    Contadores: `total`, `certos` (chegou a um jogador de linha do time) e `gols` (gols do time numa posse que teve um
+    cruzamento que chegou à área)."""
+
+    def __init__(self, E: int, dev, time: int):
+        self.t = time
+        self.de = torch.full((E,), -1, dtype=torch.long, device=dev)       # quem soltou a bola (-1 ninguém)
+        self.pos = torch.zeros((E, 2), device=dev)                         # de onde, em metros, na visão do time
+        self.na_posse = torch.zeros(E, dtype=torch.long, device=dev)       # cruzamentos na posse corrente do time
+        self.ultimo = torch.full((E,), -1, dtype=torch.long, device=dev)   # último time com a bola
+        self.escala = torch.tensor(ESCALA_M, device=dev)
+        self.ant = None
+        self.total = torch.zeros((), device=dev); self.certos = torch.zeros((), device=dev)
+        self.gols = torch.zeros((), device=dev)
+
+    def passo(self, raw):
+        """Chamado uma vez por passo, com o raw antes da ação."""
+        dono = raw["ball_owned_team"][:, 0].long()
+        jog = raw["ball_owned_player"][:, 0].long()
+        modo = raw["game_mode"][:, 0].long()
+        bola = raw["ball"][:, 0, :2] * self.escala
+        if self.t == 1:
+            bola = bola * torch.tensor([-1.0, 1.0], device=bola.device)
+        if self.ant is not None:
+            dono_a, jog_a, bola_a = self.ant
+            saiu = (dono_a == self.t) & (jog_a >= 1) & ~((dono == self.t) & (jog == jog_a))
+            self.de = torch.where(saiu, jog_a, self.de)
+            self.pos = torch.where(saiu[:, None], bola_a, self.pos)
+            fecha = (self.de >= 0) & ((dono >= 0) | (modo != 0))
+            dest = torch.where((modo != 0)[:, None], bola_a, bola)    # saiu de jogo: vale onde estava antes
+            fundo = ESCALA_M[0]
+            ala = (self.pos[:, 0] > fundo - CRUZA_FUNDO_M) & (self.pos[:, 1].abs() > AREA_LADO_M)
+            area = (dest[:, 0] > fundo - AREA_FUNDO_M) & (dest[:, 1].abs() < AREA_LADO_M)
+            anda = (dest - self.pos).norm(dim=-1)
+            proprio = (dono == self.t) & (jog == self.de)
+            cruz = fecha & ala & area & (anda >= CRUZA_ANDA_M) & ~proprio
+            self.total += cruz.sum()
+            self.certos += (cruz & (dono == self.t) & (jog >= 1) & (modo == 0)).sum()
+            self.ultimo = torch.where(dono >= 0, dono, self.ultimo)
+            self.na_posse = torch.where(self.ultimo == self.t, self.na_posse + cruz.long(),
+                                        torch.zeros_like(self.na_posse))
+            self.de = torch.where(fecha, torch.full_like(self.de, -1), self.de)
+        self.ant = (dono.clone(), jog.clone(), bola.clone())
+
+    def gol(self, sr):
+        """Chamado depois do passo, com o score_reward da esquerda. Vale também o gol de primeira, com a bola ainda
+        no ar depois de sair da ponta, sem ninguém tê-la dominado."""
+        marcou = (sr > 0) if self.t == 0 else (sr < 0)
+        no_ar = ((self.de >= 0) & (self.pos[:, 0] > ESCALA_M[0] - CRUZA_FUNDO_M)
+                 & (self.pos[:, 1].abs() > AREA_LADO_M))
+        self.gols += (marcou & ((self.na_posse >= 1) | no_ar)).sum()
+        self.na_posse = torch.where(sr != 0, torch.zeros_like(self.na_posse), self.na_posse)
 
 
 class PoliticaFixa(torch.nn.Module):
@@ -228,6 +297,7 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
     pedido = torch.full((E,), 10 ** 6, dtype=torch.long, device=dev)   # passos desde o último pedido de passe ou chute
     p_curtos = torch.zeros((), device=dev); longas = torch.zeros((), device=dev)
     drib = Drible(E, dev); dribles = torch.zeros((), device=dev)                  # r8
+    cruz = [Cruzamento(E, dev, 0), Cruzamento(E, dev, 1)]                         # 27/11: nós e eles
     completos = torch.zeros(E, dtype=torch.long, device=dev)    # r8: passes completos na posse corrente, nossa
     gols_passe = torch.zeros((), device=dev)
     modo_ant = None
@@ -384,6 +454,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         pediu_b = (com_bola & (a >= PASSES[0]) & (a <= CHUTE)).any(1)       # a ação deste passo solta a bola no próximo
         pedido = torch.where(pediu_b, torch.zeros_like(pedido), pedido + 1)
         dribles += drib.passo(raw).sum()
+        for c in cruz:
+            c.passo(raw)
         passos += 1
 
         if tpl:
@@ -405,6 +477,8 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         gp += (sr > 0).float()
         gc += (sr < 0).float()
         gols_passe += ((sr > 0) & (completos >= 1)).sum()
+        for c in cruz:
+            c.gol(sr)
         completos = torch.where(sr != 0, torch.zeros_like(completos), completos)
         if bool(done.bool().all()):
             break
@@ -452,6 +526,10 @@ def avaliar(modelo, partidas: int = 32, agentes: int = 4, seed: int = 12345, det
         "passes_curtos": float(p_curtos.cpu()) / E, "bolas_longas": float(longas.cpu()) / E,
         "dribles": float(dribles.cpu()) / E,
         "gols_com_passe": float(gols_passe.cpu()) / float(gp.sum()) if float(gp.sum()) else float("nan"),
+        **{f"{k}{suf}": v for c, g, suf in ((cruz[0], gp, ""), (cruz[1], gc, "_deles")) for k, v in (
+            ("cruzamentos", float(c.total.cpu()) / E),
+            ("cruzamentos_certos", float(c.certos.cpu()) / float(c.total.cpu()) if float(c.total.cpu()) else float("nan")),
+            ("gols_de_cruzamento", float(c.gols.cpu()) / float(g.sum()) if float(g.sum()) else float("nan")))},
         "acao_dominante": float(hist.max() / hist.sum()), "acao_dominante_id": int(hist.argmax()),
         "segundos": time.perf_counter() - t0,
         "hist_acoes": (hist / hist.sum()).tolist(),

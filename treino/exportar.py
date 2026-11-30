@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import json
 import os
 import pickle
 
@@ -174,7 +175,7 @@ class _Media(torch.nn.Module):
 
 def exporta(ckpt, saida: str, agentes: int = 4, deterministico: bool = True, time_nome: str | None = None,
             descricao: str = "", probe_passos: int = 400, probe_envs: int = 2, parado_max: int = 30,
-            parado_modo: str = "template", temperatura: float = 0.0):
+            parado_modo: str = "template", temperatura: float = 0.0, membros=()):
     """`ckpt`: um .pt ou uma lista deles (conjunto: as redes jogam pela média das probabilidades; precisam ter a
     mesma observação). `temperatura` > 0: sorteia de softmax(logits / T) em vez da ação mais provável."""
     ckpts = [ckpt] if isinstance(ckpt, str) else list(ckpt)
@@ -199,7 +200,8 @@ def exporta(ckpt, saida: str, agentes: int = 4, deterministico: bool = True, tim
                               temperatura=float(temperatura)))
     nome = time_nome or os.path.basename(os.path.normpath(saida))
     with open(os.path.join(saida, "manifest.yml"), "w", encoding="utf-8") as f:
-        f.write(f"team: {nome}\nmembers: []\ncontrolled_players: {agentes}\n"
+        f.write(f"team: {nome}\nmembers: {json.dumps(list(membros), ensure_ascii=False)}\n"
+                f"controlled_players: {agentes}\n"
                 f"deterministic: {'true' if deterministico else 'false'}\n"
                 f"description: >\n  {descricao or 'PPO/BC sobre o cuju, exportado de ' + ' + '.join(ckpts)}\n")
     if deterministico:
@@ -304,6 +306,8 @@ def main():
                         "(T=0,3 subiu +0,42 contra o GRF MARL no cuju; DIARIO, 10/11)")
     p.add_argument("--time", default=None)
     p.add_argument("--descricao", default="")
+    p.add_argument("--membros", default="", help="nomes da equipe no manifest, separados por ponto e vírgula "
+                   "(27/11: a pasta sai como no dia da entrega)")
     p.add_argument("--parado-max", type=int, default=30,
                    help="anticongelamento: com a bola imóvel há N passos (padrão 30 = 3 s), sorteia da "
                         "política em vez da ação mais provável; 0 desliga (DIARIO, 03/11)")
@@ -316,7 +320,8 @@ def main():
         a.agentes = agentes_do_treino(a.ckpt[0])
         print(f"controlled_players: {a.agentes} (do treino)")
     exporta(a.ckpt if len(a.ckpt) > 1 else a.ckpt[0], a.saida, a.agentes, not a.estocastico, a.time, a.descricao,
-            parado_max=a.parado_max, parado_modo=a.parado_modo, temperatura=a.temperatura)
+            parado_max=a.parado_max, parado_modo=a.parado_modo, temperatura=a.temperatura,
+            membros=[m.strip() for m in a.membros.split(";") if m.strip()])
 
 
 if __name__ == "__main__":

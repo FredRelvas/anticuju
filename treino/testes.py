@@ -379,6 +379,36 @@ def testa_r8(passos: int = 3000, E: int = 16):
           f"(passos pagos: {contagem})")
 
 
+def testa_cruzamento():
+    """A classe Cruzamento (treino/avaliacao.py, 27/11) em jogadas montadas à mão, sem o simulador. Partida 0: o 2 da
+    esquerda cruza da ponta, o 3 domina na área e faz o gol. Partida 1: o 2 conduz da ponta para dentro da área, sem
+    soltar para outro: não é cruzamento. Partida 2: a bola sai do meio, não da ponta. Partida 3: o 2 da direita cruza da
+    ponta dele, com o x espelhado, e o 4 domina."""
+    from treino.avaliacao import Cruzamento
+    E = 4
+    seq = [  # um passo por linha; em cada uma, (dono, jogador, (x, y) da bola) das partidas 0 a 3
+        [(0, 2, (0.80, 0.35)), (0, 2, (0.80, 0.35)), (0, 2, (0.80, 0.00)), (1, 2, (-0.80, -0.35))],
+        [(-1, -1, (0.82, 0.30)), (-1, -1, (0.80, 0.25)), (-1, -1, (0.82, 0.00)), (-1, -1, (-0.82, -0.20))],
+        [(-1, -1, (0.84, 0.15)), (-1, -1, (0.80, 0.22)), (-1, -1, (0.84, 0.03)), (-1, -1, (-0.84, 0.00))],
+        [(0, 3, (0.85, 0.05)), (0, 2, (0.80, 0.20)), (0, 3, (0.85, 0.05)), (1, 4, (-0.85, 0.05))],
+    ]
+    c = [Cruzamento(E, "cpu", 0), Cruzamento(E, "cpu", 1)]
+    for passo in seq:
+        dono = torch.tensor([d for d, _, _ in passo])[:, None]
+        jog = torch.tensor([j for _, j, _ in passo])[:, None]
+        bola = torch.tensor([[x, y, 0.0] for _, _, (x, y) in passo])[:, None]
+        raw = {"ball_owned_team": dono, "ball_owned_player": jog, "game_mode": torch.zeros(E, 1, dtype=torch.long),
+               "ball": bola}
+        for k in c:
+            k.passo(raw)
+    sr = torch.tensor([1.0, 0.0, 0.0, 0.0])
+    for k in c:
+        k.gol(sr)
+    got = [(float(k.total), float(k.certos), float(k.gols)) for k in c]
+    assert got == [(1.0, 1.0, 1.0), (1.0, 1.0, 0.0)], got
+    print(f"cruzamento ok: jogadas montadas à mão (nós: cruzamento, condução, bola do meio; eles: espelhado) -> {got}")
+
+
 if __name__ == "__main__":
     testa_features(versao=1)
     testa_features(versao=2)
@@ -391,3 +421,4 @@ if __name__ == "__main__":
     testa_enxame()
     testa_b13()
     testa_r8()
+    testa_cruzamento()

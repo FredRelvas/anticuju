@@ -1,4 +1,4 @@
-"""Agente exportado de relatorio/dados/r8_jogada/r8_jogada02.pt. Gerado por treino/exportar.py — não editar à mão."""
+"""Agente exportado de relatorio/dados/r10_geracao/r10_de_sopa.pt. Gerado por treino/exportar.py — não editar à mão."""
 import os
 
 import numpy as np

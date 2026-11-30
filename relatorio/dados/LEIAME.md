@@ -112,6 +112,8 @@ relatório.
 | `perfil_estilo/perfil_1511.md`, `perfil_1511.csv` | o mesmo perfil com os dois treinos longos sem KL (`b9_livre`, `b9_livre_organizado`) ao lado da liga s1, do aluno do passe, de M2, da rodada 3 e do r4 (DIARIO, 15/11) |
 | `perfil_estilo/enxame_adversarios_1911.csv` | o enxame de cada adversário contra o mesmo time, o r4, em 64 partidas no cuju: a fração dos passos com 3 ou mais jogadores dele a menos de 10 m da bola, quantos ficam perto da bola e a distância entre eles, para o GRF MARL, o Omega, o template, a IA e os nossos times. Mostra que o r4, com 19%, fica perto do professor e do Omega, com 13% (DIARIO, 19/11) |
 | `perfil_estilo/perfil_seeds_1811.csv` | 5 seeds de cada receita, PPO padrão (`b1_ref`), receita v2, 1→4 e destilação + KL fixo, pelo `final.pt`, com 64 partidas contra o template, o Omega e o PassingMain_v2, no LAB150, job 1783. Base da comparação com IQM e IC 95% por bootstrap (DIARIO, 19/11) |
+| `perfil_estilo/perfil_2711.md`, `perfil_2711.csv` | o mesmo perfil do r4, do b11 s1, do r8 e do `r10_de_sopa`, no Mac, em 27/11: os quatro jogam o 2-2 espaçado, com 41% a 43% das ações iguais às do PassingMain_v2 (DIARIO, 27/11) |
+| `perfil_estilo/cruzamentos_2711.csv` | cruzamentos por partida, a fração que chega a um companheiro e a fração dos gols numa posse com cruzamento, nossos e do adversário, de 8 times da linhagem, até o `r10_de_sopa`, contra o Omega, o PassingMain_v2 e o template, 64 partidas cada, no Mac, com a classe `Cruzamento` do `treino/avaliacao.py` (DIARIO, 27/11) |
 | `perfil_estilo/acerto_prof_rodadas.csv` | as ações iguais às do PassingMain_v2 a cada update das rodadas 1 a 4 da liga (KL 0,1, 0,05, 0, 0,02), tiradas dos `progresso.csv` (figura 3 do relatório) |
 | `perfil_estilo/perfil_1311.md`, `perfil_1311.csv` | como jogam os campeões de cada fase, do `v2_s1` (04/11) ao `my_team` (rodada 4), mais a rodada 3 sem KL (`experimentos/scripts/perfil_estilo.py`): 64 partidas no cuju contra o template, o Omega e o PassingMain_v2, com posse, chutes, passes, formato do time, enxame, pressão, a fração de cada ação e as ações iguais às das referências. Mostra três famílias de estilo (DIARIO, 13/11) |
 
@@ -188,7 +190,7 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `r8_jogada/r8_jogada02.pt` | **o campeão** (desde 25/11, no `my_team/`): o `final.pt` do `r8_jogada02`, a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2, seed 1. PASSA no portão contra o b11 s1 com +0,25 [+0,02, +0,47] e é o melhor contra os 9 GRF MARL no torneio de 24–25/11, +3,07 (DIARIO, 25/11) |
+| `r8_jogada/r8_jogada02.pt` | o campeão de 25/11 a 29/11, no `my_team/`: o `final.pt` do `r8_jogada02`, a receita do `b15_passe_lr3e5` com `r_gol_jogada` de 0,2, seed 1. PASSA no portão contra o b11 s1 com +0,25 [+0,02, +0,47] e é o melhor contra os 9 GRF MARL no torneio de 24–25/11, +3,07 (DIARIO, 25/11) |
 | `r8_jogada/fechamento_2511.md` | o `LEIA.md` do fechamento de 25/11 no job 2073: o portão do `r8_jogada02` e as checagens do começo |
 | `r8_jogada/jogada_medida.json` | saldo, passes curtos, bolas longas, dribles, enxame e fração de gols com passe do b11 s1, do `r7_lr1e4`, do `b15_passe_lr3e5` e do `r8_jogada02`, em 64 partidas contra a IA 0,05 e 64 contra o b11 s1 (DIARIO, 25/11) |
 | `r8_jogada/confronto_*_seed777.json` | o `r8_jogada02` contra o `r7_lr1e4` e contra o b11 s1, 512 partidas cada, seed 777 (DIARIO, 25/11) |
@@ -203,8 +205,9 @@ relatório.
 
 | Arquivo | O que é |
 |---|---|
-| `r10_geracao/r10_de_sopa.pt` | candidato a `my_team`: o `final.pt` do `r10_de_sopa`, 1,5B passos a partir da `sopa_4` com a receita do `r8_jogada02`, lr de 1e-4 a 3e-5 e o pool com os mais fortes, seed 1. PASSA no portão contra o b11 s1 com +0,62 [+0,44, +0,81] e vence o `r8_jogada02` por +0,41 [+0,27, +0,55] em 512 partidas (DIARIO, 27/11) |
+| `r10_geracao/r10_de_sopa.pt` | **o campeão** (desde 29/11, no `my_team/`): o `final.pt` do `r10_de_sopa`, 1,5B passos a partir da `sopa_4` com a receita do `r8_jogada02`, lr de 1e-4 a 3e-5 e o pool com os mais fortes, seed 1. PASSA no portão contra o b11 s1 com +0,62 [+0,44, +0,81] e vence o `r8_jogada02` por +0,41 [+0,27, +0,55] em 512 partidas (DIARIO, 27/11) |
 | `r10_geracao/r10_de_r8.pt` | o `final.pt` do `r10_de_r8`, a mesma receita a partir do `r8_jogada02`. PASSA no portão com +0,57 [+0,36, +0,77], vence o `r8_jogada02` por +0,29 [+0,15, +0,43] e empata com o `r10_de_sopa` (DIARIO, 27/11) |
+| `r10_geracao/arena_2711.md` | o `r10_de_sopa` no GRF original, no Mac, 27/11: 60 partidas contra o r8 e contra o b11 e 20 contra o Omega |
 | `r10_geracao/sopa_4.pt` | o ponto de partida do `r10_de_sopa`: a média dos pesos do `r7_lr1e4`, do `r8_jogada02`, do `b15_controle_lr1e4_s2` e do `b15_passe_lr3e5`, feita com `experimentos/scripts/sopa.py`. São os pesos usados no treino; o campo `sopa_de` traz os caminhos do lab |
 | `r10_geracao/sopa_*.json` | a `sopa_4` e a sopa do `r7_lr1e4` com o `r8_jogada02`, sem treino, contra o `r8_jogada02` e o b11 s1, 256 partidas cada no notebook (DIARIO, 27/11) |
 | `r10_geracao/fechamento_2611_r10_de_sopa.md`, `fechamento_2611_r10_de_r8.md` | os `LEIA.md` dos fechamentos de 26/11 nos jobs 2215 e 2214: o portão contra o b11 s1 e as checagens do começo |
