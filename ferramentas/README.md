@@ -63,7 +63,12 @@ python3 ferramentas/md_para_html.py relatorio/relatorio.md
 O `md_para_html.py` cobre o subconjunto de Markdown dos relatórios: títulos (`#` a `###`),
 parágrafos, `código`, **negrito**, *itálico*, links, linhas de figuras e **tabelas de pipe**.
 Também aplica o CSS de impressão A4. Uma linha com 1 a 4 figuras vira `.cols1`…`.cols4`. Em tabelas,
-células curtas com número não quebram.
+células curtas com número não quebram. As tabelas saem no estilo booktabs dos artigos em LaTeX, com filetes só em cima,
+sob o cabeçalho e embaixo, e cada coluna alinhada pelo separador do Markdown (`---:` à direita, `:---:` no centro). A
+legenda é o parágrafo logo depois da tabela ou da figura que começa com `Tabela n: ` ou `Figura n: `, e sai embaixo dela,
+na mesma coluna. Em coluna dupla, uma tabela larga com legenda sai das colunas e fecha a página, com quebra depois
+dela. O texto de antes se divide igual entre as duas colunas, acima da tabela. Dentro das colunas, o Chrome ignora a
+quebra de página depois de um `column-span`.
 
 Confira a contagem de páginas antes de entregar:
 

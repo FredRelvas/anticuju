@@ -407,6 +407,14 @@ outras atividades da disciplina.
    texto; parágrafos curtos; na seção 3, cada subseção é uma pergunta e termina com um parágrafo **Resposta.** curto.
    O caminho dos dados de cada figura e tabela vai num comentário HTML (`<!-- dados: ... -->`), que o
    `md_para_html.py` tira do PDF.
+8. **Tabelas e legendas como num artigo em LaTeX** (pedido do Fred, 23/11): estilo booktabs, com filetes só em cima, sob
+   o cabeçalho e embaixo; cabeçalho e células de texto com maiúscula inicial; colunas de número alinhadas à direita
+   (`---:` no separador). A legenda vai **embaixo** da tabela e da figura, começando por `Tabela n: ` ou `Figura n: `,
+   sem negrito. A fonte continua sem serifa, Helvetica 10pt: a Times foi testada em 24/11 e o Fred não gostou.
+   **Tabela na largura toda fecha a página** (24/11): no meio da página, o leitor não sabe se o texto continua na outra
+   coluna ou depois da tabela. O `md_para_html.py` tira a tabela das colunas e quebra a página depois dela. No `.md`,
+   ela vai logo depois do parágrafo que enche a página, e duas seguidas fecham a página juntas. Toda mudança de texto
+   mexe nisso: renderizar e conferir onde cada tabela caiu.
 
 **Pipeline de relatório** em `ferramentas/`: `grafico.py` é o motor de SVG puro (sem matplotlib) e
 `figuras_preparacao.py` é o modelo de script de figuras (lê os CSVs de `relatorio/dados/` e de `runs/`) — **copie e

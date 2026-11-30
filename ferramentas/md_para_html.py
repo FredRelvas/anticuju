@@ -6,6 +6,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent   # raiz do repo
 # Com --colunas 2, tudo depois do primeiro '## ' vai em coluna dupla (o título e o resumo ficam na largura toda), e
 # as tabelas com 6 colunas ou mais e as linhas com 2+ figuras ocupam a largura toda; uma figura sozinha fica na coluna.
 # Um parágrafo que começa com '[n] ' é uma referência bibliográfica: sai em letra menor, alinhado à esquerda.
+# As tabelas seguem o estilo booktabs dos artigos em LaTeX: filete grosso em cima e embaixo, fino sob o cabeçalho, nenhum
+# entre as linhas, e cada coluna alinhada pelo separador do Markdown (---: à direita, :---: no centro). Um parágrafo que
+# começa com 'Tabela n: ' ou 'Figura n: ' logo depois de uma tabela ou figura é a legenda dela: sai embaixo, em letra
+# menor, e as duas ficam juntas na mesma coluna.
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else 'relatorio.md'
 COLUNAS = int(sys.argv[sys.argv.index('--colunas') + 1]) if '--colunas' in sys.argv else 1
@@ -27,6 +31,7 @@ def inline(t):
     return t
 
 LISTA = re.compile(r'^(- |\d+\. )')
+LEGENDA = re.compile(r'^(Tabela|Figura) \d+: ')
 
 def lista(b):
     """Um bloco com itens de lista ('- ' ou '1. '), talvez depois de uma frase de abertura; as linhas recuadas
@@ -61,13 +66,21 @@ for b in blocks:
     elif b.startswith('|'):
         linhas = [l.strip() for l in b.split(chr(10)) if l.strip().startswith('|')]
         celulas = [[c.strip() for c in l.strip('|').split('|')] for l in linhas]
-        # a segunda linha e o separador (|---|---|), nao e conteudo
-        corpo = [c for c in celulas[1:] if not all(set(x) <= set('-: ') for x in c)]
-        cab = ''.join(f'<th>{inline(c)}</th>' for c in celulas[0])
-        def cel(c):
-            nw = ' class="nw"' if len(c) <= 18 and any(d.isdigit() for d in c) else ''
-            return f'<td{nw}>{inline(c)}</td>'
-        tr = ''.join('<tr>' + ''.join(cel(c) for c in linha) + '</tr>' for linha in corpo)
+        # a segunda linha e o separador (|---|---:|:---:|): nao e conteudo, mas diz o alinhamento de cada coluna
+        sep = next((c for c in celulas[1:] if all(set(x) <= set('-: ') for x in c)), [])
+        corpo = [c for c in celulas[1:] if c is not sep]
+        alin = ['c' if x.startswith(':') and x.endswith(':') else 'd' if x.endswith(':') else '' for x in sep]
+        alin += [''] * len(celulas[0])
+        def classe(*nomes):
+            nomes = [n for n in nomes if n]
+            return f' class="{" ".join(nomes)}"' if nomes else ''
+        # cabeçalho curto numa linha só, como nos artigos; o longo quebra
+        cab = ''.join(f'<th{classe(alin[i], "nw" if len(c) <= 12 else "")}>{inline(c)}</th>'
+                      for i, c in enumerate(celulas[0]))
+        def cel(i, c):
+            nw = 'nw' if len(c) <= 18 and any(d.isdigit() for d in c) else ''
+            return f'<td{classe(nw, alin[i])}>{inline(c)}</td>'
+        tr = ''.join('<tr>' + ''.join(cel(i, c) for i, c in enumerate(linha)) + '</tr>' for linha in corpo)
         larga = ' class="larga"' if len(celulas[0]) >= 6 else ''
         out.append(f'<table{larga}><thead><tr>{cab}</tr></thead><tbody>{tr}</tbody></table>')
     elif b.startswith('!['):
@@ -76,9 +89,21 @@ for b in blocks:
         cells = ''.join(f'<figure><img src="{s}" alt="{html.escape(a)}"></figure>' for a, s in imgs)
         out.append(f'<div class="figs cols{n}">{cells}</div>')
     else:
-        ref = ' class="ref"' if re.match(r'^\[\d+\] ', b) else ''
+        ref = ' class="ref"' if re.match(r'^\[\d+\] ', b) else ' class="legenda"' if LEGENDA.match(b) else ''
         out.append(f'<p{ref}>{inline(" ".join(l.strip() for l in b.split(chr(10))))}</p>')
 
+# a legenda vai embaixo da tabela ou da figura e fica na mesma coluna que ela; se a tabela ou a linha de figuras ocupa
+# a largura toda, a legenda também
+agrupado = []
+for o in out:
+    if o.startswith('<p class="legenda">') and agrupado and agrupado[-1].startswith(('<table', '<div class="figs')):
+        anterior = agrupado.pop()
+        abre = anterior.split('>', 1)[0]
+        larga = ' larga' if 'larga' in abre or ('figs' in abre and 'cols1' not in abre) else ''
+        agrupado.append(f'<div class="bloco{larga}">{anterior}{o}</div>')
+    else:
+        agrupado.append(o)
+out = agrupado
 CSS = """
 @page { size: A4; margin: 14mm 15mm 12mm 15mm; }
 * { box-sizing: border-box; }
@@ -104,22 +129,40 @@ a { color:#1c5cab; text-decoration: none; word-break: break-all; }
 .figs.cols3 figure:last-child { flex-basis: 62%; }
 .figs img { width:100%; height:auto; display:block; }
 strong { font-weight:650; }
-table { border-collapse: collapse; width:100%; font-size: 8.8pt; margin: 4pt 0 7pt;
-        break-inside: avoid; }
-th { text-align:left; font-weight:650; border-bottom: 1px solid #b9b8b4; padding: 2.2pt 4pt; }
-td { border-bottom: 1px solid #e8e7e4; padding: 2.2pt 4pt; vertical-align: top; }
+/* tabelas no estilo booktabs: filete grosso em cima e embaixo, fino sob o cabeçalho, nenhum entre as linhas; a tabela
+   tem a largura do conteúdo, centrada, como nos artigos em LaTeX */
+table { border-collapse: collapse; font-size: 8.8pt; margin: 4pt auto 7pt; break-inside: avoid;
+        border-top: 1.1pt solid #111; border-bottom: 1.1pt solid #111; }
+th { text-align:left; font-weight:650; border-bottom: .6pt solid #111; padding: 2.6pt 4pt 2.2pt;
+     vertical-align: bottom; }
+td { padding: 1.3pt 4pt; vertical-align: top; }
+tbody tr:first-child td { padding-top: 2.8pt; }
+tbody tr:last-child td { padding-bottom: 2.6pt; }
+th.d, td.d { text-align: right; }
+th.c, td.c { text-align: center; }
+/* a tabela ou figura com a legenda embaixo, juntas na mesma coluna */
+.bloco { break-inside: avoid; margin: 5pt 0 10pt; }
+.bloco table, .bloco .figs { margin-bottom: 0; }
+p.legenda { font-size: 8.6pt; line-height: 1.32; margin: 4pt 0 0; }
 td code, th code { font-size: 8.2pt; }
 /* celulas curtas com numero nao quebram: sem isso um valor como 2,5e-4 vira
    duas linhas. Marcado por conteudo (ver `cel` acima), e nao por posicao: uma
    coluna de texto longo na mesma posicao estouraria a largura da pagina. */
-td.nw { white-space: nowrap; }
+td.nw, th.nw { white-space: nowrap; }
 ul, ol { margin: 0 0 6pt; padding-left: 13pt; }
 li { margin: 0 0 2pt; text-align: justify; hyphens: auto; }
 p.nota { font-size: 8.8pt; color:#555; border-left: 2px solid #d8d7d3; padding-left: 6pt; }
 .duas { column-count: 2; column-gap: 6mm; }
 .duas table { font-size: 7.6pt; }
-.duas th, .duas td { padding: 1.6pt 2.6pt; }
-.duas table.larga, .duas .figs:not(.cols1) { column-span: all; }
+.duas th { padding: 2.2pt 2.6pt 1.8pt; }
+.duas td { padding: 1.1pt 2.6pt; }
+.duas table.larga, .duas .figs:not(.cols1), .duas .bloco.larga { column-span: all; }
+.duas .bloco table.larga, .duas .bloco .figs { column-span: none; }
+/* tabela com legenda na largura toda: fora das colunas, e fecha a página (ver o fim do script) */
+.fora { break-after: page; }
+.fora table { font-size: 7.6pt; }
+.fora th { padding: 2.2pt 2.6pt 1.8pt; }
+.fora td { padding: 1.1pt 2.6pt; }
 /* em coluna dupla, uma figura sozinha fica na coluna, na largura dela (as do figuras_relatorio.py tem 87 mm) */
 .duas .figs.cols1 figure { flex-basis: 100%; }
 .duas h2 { break-after: avoid; }
@@ -127,7 +170,20 @@ p.nota { font-size: 8.8pt; color:#555; border-left: 2px solid #d8d7d3; padding-l
 titulo = next((b[2:].strip() for b in blocks if b.startswith('# ')), SRC)
 if COLUNAS > 1:                       # o título e o resumo na largura toda; o resto em colunas
     i = next((k for k, o in enumerate(out) if o.startswith('<h2>')), len(out))
-    out = out[:i] + ['<div class="duas">'] + out[i:] + ['</div>']
+    # Uma tabela ou figura com legenda na largura toda fecha a página. Com texto embaixo dela, o leitor não sabe se
+    # continua na outra coluna ou se pula a tabela (Fred, 24/11). Ela sai das colunas, e o texto de antes se divide
+    # igual entre as duas, acima dela. No .md, ela vai logo depois do parágrafo que enche a página, e duas seguidas
+    # fecham a página juntas. Dentro das colunas, o Chrome ignora a quebra de página depois de um column-span.
+    novo, k = ['<div class="duas">'], i
+    while k < len(out):
+        if out[k].startswith('<div class="bloco larga">'):
+            grupo = []
+            while k < len(out) and out[k].startswith('<div class="bloco larga">'):
+                grupo.append(out[k]); k += 1
+            novo += ['</div>', '<div class="fora">'] + grupo + ['</div>', '<div class="duas">']
+        else:
+            novo.append(out[k]); k += 1
+    out = out[:i] + novo + ['</div>']
 doc = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
        f'<title>{html.escape(titulo)}</title><style>{CSS}</style></head><body>'
        + '\n'.join(out) + '</body></html>')
