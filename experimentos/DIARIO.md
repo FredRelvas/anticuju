@@ -126,6 +126,7 @@ procure pela data ou pelo título.
 | 27/11 | O b11 vai ao torneio amistoso como DFDM | Decisão do Fred: medir o campeonato sem mostrar os melhores. O b11 vence o GRF MARL e o Omega, e o melhor rende ~0,5 gol por partida acima dele contra os mesmos adversários. Pacote em `teams/amistoso/DFDM.zip`, com o nome e os membros no manifest, `arena.check` PASS. |
 | 27/11 | O `r10_de_sopa` no GRF original e o nome DFDM | Na arena, 20 vitórias em 20 contra o Omega, 88-6; contra o r8, +0,07 [−0,33, +0,46], e contra o b11, +0,28 [−0,09, +0,66], em 60 partidas cada, abaixo do cuju, mas dentro dos intervalos. Mesmo estilo da linhagem, 81% de passes certos e o que mais cruza. O time se chama DFDM, e o `my_team` foi reexportado com o nome e os membros. |
 | 29/11 | O `r10_de_sopa` vira o `my_team`, empacotado para a entrega | Decisão do Fred: é a entrega final e vai também ao amistoso. Vence o r8 por +0,41 no cuju e o Omega em 20 de 20 na arena. Exportado como DFDMv2, para diferir do b11 do amistoso, com os membros; `arena.check` PASS no `my_team` e no `teams/entrega/DFDMv2.zip` aberto. |
+| 30/11 | O relatório passa a ter o `r10_de_sopa` como agente final | Pedido do Fred, com seis ajustes do texto. Refeitos com o r10: a dificuldade da IA, de +5,53 a +0,70, com o mesmo estilo em todas, porque a dificuldade é só do adversário; o perfil do b11, do r8 e do r10 com 64 partidas, para as figuras; e a arena, 20 partidas contra cada uma das 11 versões anteriores, o `random` e o `builtin`, sem perder no saldo de nenhuma e empatando com o b11 e o r8. Seção 3.5 nova, os treinos longos e a sopa, e o parágrafo do uso do Claude Opus 5.5. O PDF tem 6 páginas. |
 <!-- /indice -->
 
 <details>
@@ -4847,3 +4848,115 @@ vence o r8 por +0,41 [+0,27, +0,55] e todos os outros times que enfrentou, em 51
   quanto no amistoso. A descrição fica como está. O `my_team` foi reexportado com `--time DFDMv2`; só o nome muda no
   manifest, e passa no `arena.check`. O zip agora é `teams/entrega/DFDMv2.zip`, com a pasta `DFDMv2/`, e também passa
   depois de aberto.
+
+## 2026-11-30 — O relatório passa a ter o `r10_de_sopa` como agente final
+
+**O pedido.** O Fred trouxe seis ajustes do relatório: a frase do DAgger, as porcentagens dos adversários, tabelas mais
+fáceis, se a IA mais forte deixa os nossos jogadores mais fortes ou muda o estilo (tabela 7 antiga), o que faríamos em
+seguida a partir das sopas e dos últimos agentes, e o uso do Claude Opus 5.5 no projeto. O relatório ainda descrevia o
+r4 como agente final, e a submissão é o `r10_de_sopa` desde 29/11. Decisão do Fred: o agente final do relatório passa a
+ser o r10, com as fases 7 a 9, e as tabelas do agente final refeitas com ele.
+
+**A dificuldade da IA, no Mac.** `python -m treino.avaliacao relatorio/dados/r10_geracao/r10_de_sopa.pt --partidas 64
+--parado-max 30 --parado-modo template --dificuldade 0.05 0.3 0.6 0.95 1.0`, em
+`relatorio/dados/agente_final/dificuldade_r10.json`. A dificuldade vale só para o time adversário: no
+`treino/avaliacao.py`, o cuju recebe `difficulty=[(None, d)]`, e o nosso goleiro fica na do cenário, 0,05.
+
+| IA | V–E–D | saldo [IC 95%] | chutes | gols a cada 100 chutes | posse deles | companheiros | passes pedidos |
+|---|---|---|---|---|---|---|---|
+| 0,05 | 64–0–0 | +5,53 [+5,11, +5,95] | 30,2 | 19 | 31% | 22,2 m | 17,5 |
+| 0,3 | 60–3–1 | +3,39 [+2,94, +3,84] | 25,9 | 14 | 34% | 21,8 m | 19,3 |
+| 0,6 | 59–5–0 | +2,77 [+2,36, +3,17] | 23,3 | 13 | 37% | 20,9 m | 15,1 |
+| 0,95 | 36–23–5 | +0,97 [+0,63, +1,31] | 21,8 | 6 | 37% | 21,1 m | 16,1 |
+| 1,0 | 35–21–8 | +0,70 [+0,44, +0,97] | 19,2 | 6 | 39% | 20,6 m | 16,4 |
+
+- **O estilo não muda com a dificuldade.** Distância entre companheiros, enxame (22–23%) e passes ficam iguais. O que
+  muda é o adversário, que fica mais com a bola, e o r10 chuta menos e converte menos. O r4 fazia o mesmo, de +3,77 a
+  +0,55, com 8,7 e 3,4 gols a cada 100 chutes.
+- O r10 converte o dobro do r4 contra a IA 0,05, 19 contra 9 a cada 100 chutes, com dois terços dos chutes.
+
+**O perfil do b11, do r8 e do r10, no Mac.** `experimentos/scripts/perfil_estilo.py --saida runs/perfil_estilo/3011
+--partidas 64` com os três, o mesmo protocolo do `perfil_1311` (64 partidas, seed 5151), para entrarem na figura 1 e na
+figura 2 ao lado dos outros campeões. Cópia em `relatorio/dados/perfil_estilo/perfil_3011.*`.
+
+| contra | b11 | r8 | r10 |
+|---|---|---|---|
+| template | +13,67 | +13,31 | +13,89 |
+| Omega | +1,81 | +2,95 | +3,42 |
+| PassingMain_v2 | +2,59 | +3,52 | +3,59 |
+| chutes por partida, template / Omega / PassingMain_v2 | 82 / 15 / 21 | 69 / 20 / 22 | 75 / 21 / 24 |
+| distância entre companheiros, média dos três | 24,3 m | 25,7 m | 24,6 m |
+| passes pedidos, média dos três | 36 | 45 | 39 |
+| ações iguais às do PassingMain_v2 | 41–43% | 41–43% | 42–44% |
+
+- **A linhagem sobe contra os dois times organizados**, do r4, +1,08 e +1,61 no `perfil_1311`, ao r10, +3,42 e +3,59.
+  Contra o template, os três ficam em +13 a +14, contra +8,2 do r4.
+- O estilo é o mesmo 2-2 do r4, e o r10 cria 21 a 24 chutes contra os organizados, um terço dos 75 contra o template.
+
+**O torneio na arena, no Mac.** `docker compose run --rm arena python -m arena.tournament my_team teams/b8_principal_r4
+teams/b11_longo_gamma997 teams/r8_jogada02 teams/campeao_b2_tpl_ppo1_v2_s1 teams/b2b_b2b_v2_1para4_s3 teams/b2b_b3_liga_s1
+teams/b4_b4_dest_passe teams/b4b_b4b_kl_fixo_s2 teams/b4c_geracao2 teams/b8_principal_r1 teams/b8_principal_r2 --anchors
+random,builtin --out relatorio/arena/final_r10/torneio -n 20 --workers 6`, 14 times, 20 partidas por par.
+- As 1.100 partidas do torneio de 19/11 foram copiadas para a pasta nova, com o `anticuju` de então renomeado
+  `b8_principal_r4`: os pesos do `teams/b8_principal_r4` têm o mesmo md5 do `my_team` daquela data (`a7b4e4bb…`, conferido
+  no git em `ca9a17f^`), e o `agent.py` só difere na 1ª linha. Rodaram as 720 partidas novas, do r10, do b11 e do r8.
+- O r8 é o `my_team` de 25 a 29/11, tirado do git em `e179e6d` para `teams/r8_jogada02`, com `team: r8_jogada02`; o b11 é
+  o `teams/b11_longo_gamma997`, com o mesmo md5 do `my_team` de `ca9a17f`. O r10 é o próprio `my_team`, DFDMv2.
+
+Resultado do r10, 20 partidas contra cada um, com o IC 95% pela normal, a mesma conta da tabela de 19/11, que ela
+reproduz:
+
+| adversário | V–E–D | saldo do r10 [IC 95%] |
+|---|---|---|
+| `r8_jogada02` | 6–9–5 | +0,05 [−0,72, +0,82] |
+| `b11_longo_gamma997` | 10–4–6 | +0,50 [−0,29, +1,29] |
+| `b8_principal_r4` | 15–2–3 | +1,25 [+0,46, +2,04] |
+| rodada 2 | 16–3–1 | +1,75 [+1,07, +2,43] |
+| rodada 1 | 17–3–0 | +1,80 [+1,12, +2,48] |
+| geração 2 | 18–2–0 | +2,55 [+1,80, +3,30] |
+| KL fixo s2 | 18–2–0 | +2,75 [+2,01, +3,49] |
+| aluno do passe | 18–1–1 | +2,70 [+1,89, +3,51] |
+| liga s1 | 20–0–0 | +6,10 [+5,36, +6,84] |
+| 1→4 s3 | 20–0–0 | +12,40 [+11,33, +13,47] |
+| receita v2 | 20–0–0 | +11,10 [+9,67, +12,53] |
+| `builtin` | 20–0–0 | +5,60 [+4,77, +6,43] |
+| `random` | 20–0–0 | +12,75 [+11,19, +14,31] |
+
+- **O r10 não perde no saldo de nenhuma versão anterior.** Vence as fases 1 a 6 com o IC acima de zero, por menos quanto
+  mais recente a versão, e empata com o b11 e o r8, como nas 60 partidas contra cada um de 27/11.
+- Nenhuma derrota por WO nas 260 partidas do r10. O `act` levou 0,47 ms em média e 147 ms no pior caso, com o Mac
+  dividido entre o torneio e o perfil.
+- O Mac ficou sobrecarregado no começo, com o perfil e a varredura ao mesmo tempo: as partidas levaram ~31 s, contra ~18 s
+  em 19/11.
+- **O torneio terminou com 1.820 partidas**, 720 novas, sem nenhuma derrota por WO. No rating Bradley–Terry, a ordem é a
+  das fases: r10 1677 [1611, 1754], r8 1657 [1593, 1752], b11 1571 [1503, 1654], r4 1420 [1363, 1495], rodada 2 1354,
+  rodada 1 1321, KL fixo s2 1252, geração 2 1212, aluno do passe 1181, liga s1 845, 1→4 s3 509, receita v2 342,
+  `builtin` −16 e `random` −326. Os ICs do r10 e do r8 se sobrepõem, como o empate entre eles. O r8 empata com o b11,
+  +0,45 [−0,30, +1,20], e os dois vencem o r4, +1,65 e +1,45.
+
+**O relatório.** Com 6 páginas, conferidas no PDF.
+- O título passa a DFDMv2, sem a nota de rascunho. O agente final é o `r10_de_sopa`, numa linhagem de nove fases.
+- A tabela 1 ganha as fases 7 a 9 e perde a coluna do lote, que virou a tabela 2, uma linha por grupo de fases. Os
+  detalhes do self-play saíram do texto: a fração de versões fixas vai na legenda da tabela 2 e as cópias, na tabela 3,
+  que agora dá a lr, o γ e o β de cada fase.
+- O DAgger foi reescrito: o sorteio entre a ação do professor e a do aluno é por partida e por passo, com metade de
+  chance no começo, caindo a zero no meio da fase (`treino/ppo.py`, `dagger_ini` = 0,5).
+- Na seção 1, o shaping de passe das fases 8 e 9 e o γ = 0,997. Na 3.4, o resultado do `b10_origem_enxame`, que saiu de
+  "o que testaríamos". A 3.5 é nova, os treinos longos e a sopa, com a tabela 7.
+- A tabela 9 é a dificuldade do r10, com os chutes e os gols a cada 100 chutes, e um parágrafo responde à pergunta do
+  Fred: a dificuldade é só do adversário, e o estilo não muda. A tabela 10 é a arena do r10, sem a coluna do rating, com
+  as três versões que imitam o template numa linha.
+- A figura 1 ganha o b11, o r8 e o r10; a figura 2, o r10; a figura 3 ficou só com os treinos longos sem âncora, porque
+  a tabela 6 já traz as ações iguais às do professor por rodada. A tabela 8 perdeu as linhas dos exploiters e do shaping,
+  que estão nas seções 1 e 2.
+- A discussão fala do treino longo e do passe, das seeds do r10, do que testaríamos a partir da sopa, com o AlphaStar
+  [10], e tem um parágrafo do uso do Claude Opus 5.5. Referências novas: a sopa de modelos [9] e o AlphaStar [10].
+- Depois, a pedido do Fred, a tabela 5, das famílias de estilo, saiu: a figura 2 já mostra o espaçamento e o saldo
+  contra o Omega, e o texto da 3.3 fica com os números que decidem, 7–9 m contra 26 m e 30 a 40 passes, e diz que o
+  enxame foi visto nos vídeos e medido pelo perfil. A tabela das rodadas da liga, que era a 6, ficou com r2 a r4 e cinco
+  colunas, numa coluna só: os dois treinos de 2,5B estão na figura 3, que ganhou os nomes dos runs, e os 9% de ações
+  iguais às do professor foram para o texto da 3.4. As tabelas seguintes perdem um número, e o PDF segue com 6 páginas.
+- O parágrafo "A submissão" ganhou o link do repositório, para o professor conferir o código, as configs e os
+  checkpoints. O Fred vai tornar o `github.com/FredRelvas/anticuju` público, e o CLAUDE.md, o README e o
+  `remoto/README.md` deixam de dizer que ele é privado. Antes, conferimos o histórico do git: nenhuma ocorrência da
+  chave do W&B, do `.env`, da `referencia/`, dos papers, do modelo do André, de IP ou de nome de máquina do lab.

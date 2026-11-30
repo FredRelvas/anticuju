@@ -13,7 +13,7 @@ entregou (cópia local, fora do git). Não é uma máquina com GPUs para usar di
   pulados e o PPO continua do último `retomada.pt`).
 
 ```bash
-# uma vez, na máquina de acesso (o repositório é privado: credencial na seção "Acesso ao repositório")
+# uma vez, na máquina de acesso (o repositório é público desde 30/11: o clone não pede credencial)
 git clone https://github.com/FredRelvas/anticuju.git ~/anticuju && cd ~/anticuju
 bash remoto/lab150/instalar.sh                 # uv + venv com as versões fixas, na pasta pessoal
 
@@ -128,9 +128,10 @@ Host rl4090
     ServerAliveInterval 60
 ```
 
-## Acesso ao repositório (ele é privado)
+## Acesso ao repositório
 
-A máquina remota precisa de uma credencial do GitHub para o `git clone`/`git pull`. Escolha uma:
+Desde 30/11 o repositório é público, e o `git clone`/`git pull` não pede credencial. Até lá ele era privado, e a
+máquina remota precisava de uma credencial do GitHub. Para dar `git push` de uma máquina remota, escolha uma:
 
 - **Deploy key só de leitura** (recomendado numa máquina compartilhada): `ssh-keygen -t ed25519 -f
   ~/.ssh/anticuju -N ""` na máquina, e cadastre o `.pub` em *Settings → Deploy keys* do repositório

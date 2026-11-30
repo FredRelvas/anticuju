@@ -7,7 +7,8 @@ Cada figura tem a largura de uma coluna do PDF (87 mm). O SVG tem 440 px, então
 cores de texto.
 
 De onde vem cada figura (tudo versionado em relatorio/dados/):
-- 1 e 2: perfil_estilo/perfil_1311.csv e perfil_1511.csv (64 partidas por par no cuju, determinísticas);
+- 1 e 2: perfil_estilo/perfil_1311.csv, perfil_1511.csv e perfil_3011.csv, com o b11, o r8 e o r10 (64 partidas por par
+  no cuju, determinísticas, seed 5151);
 - 3a: perfil_estilo/acerto_prof_rodadas.csv (tirado dos progresso.csv das rodadas da liga);
 - 3b: b9_livre/curvas.csv (as avaliações durante os treinos longos, 64 partidas por ponto).
 """
@@ -136,27 +137,28 @@ def media_movel(pts, jan):
 # --------------------------------------------------------------------------------------------------------------
 # Figura 1: o saldo de cada campeão contra três adversários fixos, em ordem de data
 
-TIMES = [('v2_s1', 'v2'), ('1para4_s3', '1→4'), ('liga_s1', 'liga'), ('dest_passe', 'aluno'), ('kl_fixo_s2', 'KL 0,2'),
-         ('geracao2', 'ger. 2'), ('M1', 'r1'), ('M2', 'r2'), ('r3_semKL', 'r3'), ('r4', 'r4')]
+TIMES = [('v2_s1', 'v2'), ('1para4_s3', '1→4'), ('liga_s1', 'liga'), ('dest_passe', 'aluno'), ('kl_fixo_s2', 'KL'),
+         ('geracao2', 'ger. 2'), ('M1', 'r1'), ('M2', 'r2'), ('r3_semKL', 'r3'), ('r4', 'r4'), ('b11', 'b11'), ('r8', 'r8'),
+         ('r10', 'r10')]
 ADVERSARIOS = [('template', 'template', RAMP5[0]), ('omega', 'Omega', RAMP5[1]),
                ('PassingMain_v2', 'PassingMain_v2', RAMP5[2])]
 
 
 def figura_saldo():
-    d = perfil('perfil_1311.csv')
+    d = {**perfil('perfil_1311.csv'), **perfil('perfil_3011.csv')}
     f = Fig('rel_fig1_saldo.svg', 300, 'Saldo por partida contra três adversários fixos', mb=50)
     f.legenda([(rot, cor, 'ponto') for _a, rot, cor in ADVERSARIOS])
-    f.eixo_y((-7, 11), [-6, -3, 0, 3, 6, 9], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida')
+    f.eixo_y((-7, 15), [-6, -3, 0, 3, 6, 9, 12, 15], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida')
     n = len(TIMES)
     cw = (f.x1 - f.x0) / n
     cx = lambda i: f.x0 + cw * (i + 0.5)
     # a coluna do my_team, atrás de tudo (entra logo depois do fundo)
     i4 = n - 1
     f.p.insert(2, f'<rect x="{cx(i4) - cw / 2:.1f}" y="{f.y0 - 4}" width="{cw:.1f}" height="{f.y1 - f.y0 + 4}" fill="{FAIXA}"/>')
-    f.texto(cx(i4), f.y0 + 8, 'my_team', 10.5, INK2, 'middle')
+    f.texto(f.x1 - 3, f.y1 - 8, 'my_team', 10, INK2, 'end')     # embaixo: em cima fica o ponto contra o template
     f.referencia(0, '')
     for i, (t, rot) in enumerate(TIMES):
-        f.texto(cx(i), f.y1 + 16, rot, F_TICK, INK2, 'middle')
+        f.texto(cx(i), f.y1 + 16, rot, 10, INK2, 'middle')
         for k, (adv, _r, cor) in enumerate(ADVERSARIOS):
             r = d[t][adv]
             s, ep = float(r['saldo']), float(r['saldo_ep'])
@@ -187,7 +189,8 @@ PONTOS = [  # (time, arquivo, rótulo, família)
     ('geracao2', 'perfil_1311.csv', 'ger. 2', 'destilar + KL'),
     ('M1', 'perfil_1311.csv', 'r1', 'destilar + KL'),
     ('M2', 'perfil_1311.csv', 'r2', 'destilar + KL'),
-    ('r4', 'perfil_1311.csv', 'r4, my_team', 'destilar + KL'),
+    ('r4', 'perfil_1311.csv', 'r4', 'destilar + KL'),
+    ('r10', 'perfil_3011.csv', 'r10, my_team', 'destilar + KL'),
     ('r3_semKL', 'perfil_1311.csv', 'r3', 'sem KL'),
     ('b9_livre', 'perfil_1511.csv', '2,5B com template', 'sem KL'),
     ('b9_livre_organizado', 'perfil_1511.csv', '2,5B sem template', 'sem KL'),
@@ -195,10 +198,10 @@ PONTOS = [  # (time, arquivo, rótulo, família)
 
 
 def figura_estilo():
-    perfis = {a: perfil(a) for a in ('perfil_1311.csv', 'perfil_1511.csv')}
-    f = Fig('rel_fig2_estilo.svg', 300, 'Espaçamento do time e saldo contra o Omega', mb=36)
+    perfis = {a: perfil(a) for a in ('perfil_1311.csv', 'perfil_1511.csv', 'perfil_3011.csv')}
+    f = Fig('rel_fig2_estilo.svg', 248, 'Espaçamento do time e saldo contra o Omega', mb=36)
     f.legenda([(rot, cor, 'ponto') for rot, cor in FAMILIAS.items()])
-    f.eixo_y((-6.6, 2), [-6, -4, -2, 0, 2], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida × Omega')
+    f.eixo_y((-6.6, 4.4), [-6, -4, -2, 0, 2, 4], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida × Omega')
     f.eixo_x((4, 36), [5, 10, 15, 20, 25, 30, 35], lambda v: f'{v:g}', 'distância média entre companheiros, m')
     f.referencia(0, '', x_fim=f.sx(28.5))
     pts = []
@@ -213,7 +216,7 @@ def figura_estilo():
     for x, y, rot, fam, t in pts:
         f.ponto(x, y, FAMILIAS[fam], 5)
     # rótulos: os do 2-2 numa coluna à direita, os sem KL numa coluna à esquerda, os do enxame ao lado do ponto
-    dois_dois = [(x, y, rot, t == 'r4') for x, y, rot, fam, t in pts if fam == 'destilar + KL']
+    dois_dois = [(x, y, rot, t == 'r10') for x, y, rot, fam, t in pts if fam == 'destilar + KL']
     f.rotulos_empilhados(dois_dois, f.sx(29.5), 'start', gap=14)
     sem_kl = [(x, y, rot, False) for x, y, rot, fam, t in pts if fam == 'sem KL']
     f.rotulos_empilhados(sem_kl, f.sx(12.5), 'end', gap=14, desloc=-21)
@@ -247,7 +250,7 @@ def figura_kl():
     longos = {}
     for r in csv.DictReader(open(DADOS / 'b9_livre' / 'curvas.csv', encoding='utf-8')):
         longos.setdefault(r['run'], []).append((int(r['passos']), float(r['x_r4'])))
-    f = Fig('rel_fig3b_longos.svg', 250, 'Treinos longos sem KL: saldo contra o r4, o my_team', mr=86, mt=34)
+    f = Fig('rel_fig3b_longos.svg', 196, 'Treinos longos sem KL: saldo contra o r4', mr=86, mt=34)
     f.eixo_y((-2.5, 0.5), [-2, -1, 0], lambda v: f'{v:+g}'.replace('+0', '0'), 'saldo por partida × r4')
     f.eixo_x((0, 2.5e9), [0, 0.5e9, 1e9, 1.5e9, 2e9, 2.5e9], lambda v: num(v / 1e9) + 'B' if v else '0',
              'passos de treino a partir do r4')

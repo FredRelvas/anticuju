@@ -196,7 +196,7 @@ Para consolidar:
 **Treino** (Mac ou Linux; Python 3.12 via [uv](https://docs.astral.sh/uv/)):
 
 ```bash
-git clone https://github.com/FredRelvas/anticuju.git && cd anticuju   # repositório privado: precisa ser colaborador
+git clone https://github.com/FredRelvas/anticuju.git && cd anticuju
 uv venv --python 3.12 .venv && source .venv/bin/activate
 uv pip install -r requirements-treino.txt
 python -m cuju.check          # autoteste do cuju: tem que terminar em PASSED

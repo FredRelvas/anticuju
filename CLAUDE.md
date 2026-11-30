@@ -80,8 +80,9 @@ quatro membros (decisão do Fred, 27/11/2026). O `my_team/manifest.yml` traz o n
 `treino/exportar.py` escreve com `--time DFDMv2 --membros "Daniel Rios Borges; Davi de Souza Andrade; Frederico Barbosa
 Relvas; Marcos Vinicius Moreira dos Anjos"`: toda troca do `my_team` passa os dois. Desde 29/11, a submissão final se
 chama **DFDMv2**, para não repetir o DFDM do b11, que foi ao torneio amistoso (decisão do Fred). O repositório
-`github.com/FredRelvas/anticuju` é **privado** (decisão de 01/11/2026); o dono é o Fred, que convida
-os membros como colaboradores. É como o grupo acompanha o trabalho; o `README.md` é a porta de entrada dele.
+`github.com/FredRelvas/anticuju` foi **privado** de 01/11 a 30/11/2026 e é **público** desde então, porque o relatório
+traz o link para o professor conferir o código (decisão do Fred). O dono é o Fred, que convida os membros como
+colaboradores. É como o grupo acompanha o trabalho; o `README.md` é a porta de entrada dele.
 
 ---
 
@@ -493,4 +494,4 @@ nem matplotlib, e o `pip` do sistema falha com erro de SSL (o `uv` funciona). De
   `arena.check` de quem virar `my_team`. Medir sempre vício (reservados) e estilo (pedido do Fred). Desde 19/11, o portão tem dois grupos de reservados, o antigo, de enxame, e o de estilos diferentes, e quem passa roda as checagens do começo: estátuas, aleatório, IA em 5 dificuldades e campo espelhado.
 - **Decisão de modelagem:** fim de partida **terminal**, com o relógio na observação (MDP com tempo
   no estado). O bootstrap é a hipótese `b1_bootstrap`.
-- Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (**privado**).
+- Primeiro commit (`7215fb5`, 02/11/2026) em `github.com/FredRelvas/anticuju` (privado até 30/11, público desde então).
